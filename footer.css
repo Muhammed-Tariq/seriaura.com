@@ -5,7 +5,7 @@
 .footer-identity{flex:0 1 540px}
 .footer-brand.brand{width:540px;max-width:100%;height:auto;margin:0;padding:0}
 .footer-brand .brand-crop{transform:translateZ(0) scale(1.3)}
-@media(min-width:901px){.footer-brand .brand-crop{transform-origin:left center}}
+@media(width > 900px){.footer-brand .brand-crop{transform-origin:left center}}
 .footer-brand .logo{transition:opacity .25s ease}
 .footer-brand .logo-orange{opacity:0}
 .footer-brand:hover .logo-white,.footer-brand:focus-visible .logo-white{opacity:0}
@@ -161,6 +161,13 @@
 @media(max-width:1100px){
   .social-hub{--social-size:66px}
   .site-footer .social-icon{width:29px;height:29px}
+}
+@media(900px < width <= 1100px){
+  /* Reserve the painted widths of the enlarged logo and the fading grid lines. */
+  .footer-identity{flex:1;min-width:0}
+  .footer-brand.brand{width:min(440px,calc(100% / 1.3))}
+  .footer-connect{flex:none}
+  .social-links{margin-inline-start:var(--grid-fade)}
 }
 /* Every page uses the Home footer proportions. */
 @media(width > 1100px){

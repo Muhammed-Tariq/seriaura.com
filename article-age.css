@@ -5,7 +5,7 @@
 .age-day-tile{width:calc(var(--age-size) * 1.6);min-width:calc(var(--age-digits,3) * 1ch + 8px);isolation:isolate;overflow:hidden;flex:none}
 .age-day-tile::before{content:'';position:absolute;inset:-100%;z-index:-2;background:conic-gradient(transparent 0deg 30deg,#a5a5a520 75deg,#a5a5a585 120deg,#a5a5a5 180deg,#a5a5a585 240deg,#a5a5a520 285deg,transparent 330deg 360deg);animation:age-orbit 5s linear infinite}
 .age-day-tile::after{content:'';position:absolute;inset:var(--age-border,2px);z-index:-1;background:var(--ground,#1b1b1b)}
-.article-age b{font:inherit;line-height:1;letter-spacing:0;text-align:center}
+.article-age b{font:inherit;line-height:1;text-box:trim-both cap alphabetic;letter-spacing:0;text-align:center}
 .article-age small{font:400 8px/8px 'Space Grotesk',Arial,sans-serif;color:var(--muted)}
 .age-clock{display:flex;align-items:center;gap:10px}
 .age-clock-unit{min-width:2ch}

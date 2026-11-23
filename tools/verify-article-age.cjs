@@ -18,8 +18,17 @@ require('./verify-layout-choices.cjs');
     assert(fit.height<=26&&!fit.overflow&&!fit.pageOverflow,JSON.stringify(fit));assert.equal(new Set(fit.fonts).size,1);
     const parts=await page.locator('.post-context').evaluate(el=>{const tile=el.querySelector('.age-day-tile').getBoundingClientRect(),date=el.querySelector('time').getBoundingClientRect(),reading=el.querySelector('.reading-time').getBoundingClientRect(),icon=el.querySelector('.post-flower').getBoundingClientRect();return {rectangular:tile.width>tile.height,heights:Math.abs(tile.height-date.height),ordered:date.right<=reading.left&&reading.right<=tile.left,square:Math.abs(icon.width-icon.height)};});
     assert(parts.rectangular&&parts.heights<1&&parts.ordered&&parts.square<1,JSON.stringify(parts));
-    const clock=await page.locator('.article-age').evaluate(el=>{const digits=[...el.querySelectorAll('b')].map(node=>{const box=node.getBoundingClientRect();return box.top+box.height/2;}),border=getComputedStyle(el.querySelector('.age-day-tile'),'::after');return {offset:Math.max(...digits)-Math.min(...digits),edges:[border.top,border.right,border.bottom,border.left]};});
-    assert(clock.offset<.5,JSON.stringify(clock));assert.equal(new Set(clock.edges).size,1,'All four rectangle edges have the same inset');
+    const clock=await page.locator('.article-age').evaluate(el=>{
+     const centres=[...el.querySelectorAll('b')].map(node=>{
+      const box=node.getBoundingClientRect();
+      return box.top+box.height/2;
+     });
+     const border=getComputedStyle(el.querySelector('.age-day-tile'),'::after');
+     return {centres,edges:[border.top,border.right,border.bottom,border.left]};
+    });
+    const [days,...clockUnits]=clock.centres;
+    assert(clockUnits.every(centre=>Math.abs(days-centre)<.5),'Boxed days align with the clock digits');
+    assert.equal(new Set(clock.edges).size,1,'All four rectangle edges have the same inset');
    }
    await page.goto(base+'/home');await page.locator('main .writing-instrument').first().waitFor();
    for(const style of ['byline','ledger','inset']){
