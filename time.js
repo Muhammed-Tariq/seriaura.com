@@ -119,7 +119,8 @@
   let horizonHovered=false,horizonFocused=false,horizonPinned=false;
   let horizonFrame=0,horizonDisplayed=null,horizonTarget=0,horizonStamp=0;
   function paintLife(value){
-    horizonDisplayed=value;lifeBar.value=value;lifePercent.textContent=value.toFixed(2)+'%';
+    horizonDisplayed=value;lifeBar.value=value;
+    writeNumber(lifePercent, value.toFixed(2)+'%', !document.hidden);
     const normal=lifeProgress(Date.now(),config.birth,window.LayoutChoices?.get().lifeYears||85),short=lifeProgress(Date.now(),config.birth,85,true);
     const blend=Math.max(0,Math.min(1,(value-normal)/Math.max(.001,short-normal)));
     const colour=[255,139,25].map((channel,i)=>Math.round(channel+([186,48,72][i]-channel)*blend));
@@ -224,26 +225,28 @@
     observer.observe(row); syncMedia();
   }
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
-  const writeDays = (node, text) => {
+  const writeNumber = window.writeRollingNumber;
+  const writeDays = (node, text, roll) => {
     if (node.textContent === text) return;
     node.style.setProperty('--digits', text.length);
     node.classList.toggle('is-single-digit', /^\d$/.test(text));
-    node.textContent = text;
+    writeNumber(node, text, roll);
   };
   let timer, frame, activeClock, inView = false, lastSecond = -1;
-  function render() {
+  function render(roll) {
     const now = Date.now();
     // The colon reaches zero on the same wall-clock boundary as the digits.
     // Deriving opacity from time avoids independent CSS animation phases/drift.
     if (activeClock) activeClock.style.setProperty('--colon-opacity', motion.matches ? '.7' : String((1 - Math.cos(now % 1000 / 1000 * Math.PI * 2)) / 2));
-    write(age, ageInYears(now, config.birth).toFixed(7));
+    writeNumber(age, ageInYears(now, config.birth).toFixed(7), roll);
     const complete = gapPercent(now, config.gapStart, config.gapEnd);
-    write(percent, complete.toFixed(5)); progress.value = complete;
+    writeNumber(percent, complete.toFixed(5), roll); progress.value = complete;
     const second = Math.floor(now / 1000);
     if (second === lastSecond) return;
     lastSecond = second;
     updateLife();
     const nearest = events.find(event => event.at && scheduledAt(event) > now);
+    const previousClock = activeClock;
     activeClock = rows.find(parts => parts.event === nearest)?.clock;
     if (nextTitle) nextTitle.hidden = !nearest;
     const effect = nearest ? countdownEffect(scheduledAt(nearest) - now,nearest.effects) : 'original';
@@ -264,9 +267,10 @@
         destination.insertBefore(parts.row, after || null);
       }
       const days = value.started ? elapsedDays(now, parts.event.at) : value.days;
-      writeDays(parts.days, String(days));
+      writeDays(parts.days, String(days), roll);
       write(parts.label, value.started ? (days === 1 ? 'day since' : 'days since') : days === 1 ? 'day' : 'days');
-      for (const unit of ['hours','minutes','seconds']) write(parts[unit], String(value[unit]).padStart(2,'0'));
+      const rollClock = roll && parts.event === nearest && activeClock === previousClock;
+      for (const unit of ['hours','minutes','seconds']) writeNumber(parts[unit], String(value[unit]).padStart(2,'0'), rollClock);
     });
     completedSection.hidden = !completedList.children.length;
     featureMedia(nearest);
@@ -277,11 +281,11 @@
     panel.hidden = false;
     const active = inView && !document.hidden;
     panel.classList.toggle('is-paused', !active);
-    render();
+    render(false);
     syncMedia();
     if (!active) return;
     const tick = () => {
-      render();
+      render(true);
       schedule();
     };
     // Paint the seven-decimal age on the next frame; the five-decimal gap

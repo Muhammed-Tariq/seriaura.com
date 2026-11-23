@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const cheerio=require('cheerio');
+const {Text}=require('domhandler');
 const {lifeProgress,gapPercent,easedProgress}=require('../time.js');
 const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
@@ -26,6 +27,13 @@ function verifyHorizonAnimation(){
     if(!node)return null;if(cache.has(node))return cache.get(node);
     const listeners=new Map();
     const el={
+      node,
+      get className(){return $(node).attr('class');},set className(value){$(node).attr('class',value);},
+      get firstElementChild(){return wrap($(node).children()[0]);},
+      get childNodes(){return (node.children||[]).map(wrap);},
+      append:child=>$(node).append(child.node),
+      replaceWith:child=>$(node).replaceWith(typeof child==='string'?new Text(child):child.node),
+      replaceChildren:child=>$(node).empty().append(child.node),
       get textContent(){return $(node).text();},set textContent(value){$(node).text(value);},
       get value(){return Number($(node).attr('value'));},set value(value){$(node).attr('value',String(value));},
       get children(){return $(node).children().toArray().map(wrap);},
@@ -39,12 +47,14 @@ function verifyHorizonAnimation(){
     };cache.set(node,el);return el;
   }
   const doc={hidden:false,documentElement:{clientWidth:390},currentScript:{src:'http://localhost/time.js'},querySelector:selector=>wrap($(selector)[0]),addEventListener:(name,fn)=>listen(docListeners,name,fn)};
+  doc.createElement=tag=>wrap($('<'+tag+'>')[0]);
+  doc.createTextNode=value=>wrap(new Text(value));
   const motionListeners=[];
   const motion={matches:false,addEventListener:(name,fn)=>motionListeners.push(fn)};
   const win={siteContent:{time:{events:[],birth,gapStart:'2026-06-01',gapEnd:'2027-10-01'}},LayoutChoices:{get:()=>({lifeYears:85})},addEventListener(){}};
   class TestDate extends Date{static now(){return now+stamp;}}
   const raf=fn=>{frames.set(++nextFrame,fn);return nextFrame;},cancel=id=>frames.delete(id);
-  new Function('document','window','matchMedia','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','performance','Date','clearTimeout',read('time.js'))(doc,win,query=>query.includes('reduced-motion')?motion:{matches:false,addEventListener(){}},class{observe(){}},raf,cancel,{now:()=>stamp},TestDate,()=>{});
+  new Function('document','window','matchMedia','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','performance','Date','clearTimeout',read('rolling-number.js')+'\n'+read('time.js'))(doc,win,query=>query.includes('reduced-motion')?motion:{matches:false,addEventListener(){}},class{observe(){}},raf,cancel,{now:()=>stamp},TestDate,()=>{});
   const button=doc.querySelector('.age-horizon'),hover=doc.querySelector('.age-stat'),bar=doc.querySelector('.life-progress');
   const baseline=bar.value;
   const labelMix=()=>Number(button.style.getPropertyValue('--scenario-mix'));
@@ -55,7 +65,11 @@ function verifyHorizonAnimation(){
   hover.dispatch('pointerenter',{pointerType:'mouse'});
   assert.equal(bar.value,baseline,'Hover must not jump to the target');
   assert.equal($('[data-horizon-label]').text(),'Short timeline scenario');
-  advance(225);assert(bar.value>baseline&&bar.value<lifeProgress(now,birth,85,true));synchronised();
+  advance(16);
+  const rollingDigit=$('[data-life-percent] .rolling-digit-track').last()[0];
+  assert(rollingDigit,'The changing percentage rolls');
+  advance(16);assert.equal($('[data-life-percent] .rolling-digit-track').last()[0],rollingDigit,'An in-flight roll survives a new frame');synchronised();
+  advance(193);assert(bar.value>baseline&&bar.value<lifeProgress(now,birth,85,true));synchronised();
   const midpoint=bar.value;hover.dispatch('pointerleave');assert.equal(bar.value,midpoint);
   advance(225);assert(bar.value<midpoint&&bar.value>baseline);synchronised();
   advance(1200);assert(Math.abs(bar.value-baseline)<.00001);synchronised();
@@ -112,7 +126,7 @@ function articleDOM(markup){
   const doc={readyState:'complete',hidden:false,querySelector:selector=>wrap($(selector)[0]),querySelectorAll:selector=>$(selector).toArray().map(wrap),createElement:tag=>wrap($('<'+tag+'>')[0]),addEventListener(){}};
   const win={addEventListener(){},dispatchEvent(){}};
   class TestDate extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
-  new Function('document','window','localStorage','location','setTimeout','clearTimeout','Date',read('article-age.js'))(doc,win,{getItem:()=>null,setItem(){}},{search:''},()=>0,()=>{},TestDate);
+  new Function('document','window','localStorage','location','setTimeout','clearTimeout','Date',read('rolling-number.js')+'\n'+read('article-age.js'))(doc,win,{getItem:()=>null,setItem(){}},{search:''},()=>0,()=>{},TestDate);
   return {$,api:win.ArticleAge};
 }
 const article=articleDOM(read('writings/excellence-born-of-insecurity/index.html'));

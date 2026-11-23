@@ -548,6 +548,78 @@ window.pageContent = {
       "alt": "A group gathered in a sunlit room around a person writing on a flip chart",
       "width": 5712,
       "height": 4284
+    },
+    {
+      "src": "../assets/vibes/IMG_2075.JPEG",
+      "alt": "A post reading “Just rolled a joint. It was my ankle.”",
+      "width": 1290,
+      "height": 241
+    },
+    {
+      "src": "../assets/vibes/IMG_2126.JPEG",
+      "alt": "A post showing a vehicle registration check and confirmation that an untaxed vehicle was reported",
+      "width": 1290,
+      "height": 1361
+    },
+    {
+      "src": "../assets/vibes/IMG_2133.JPEG",
+      "alt": "Rumpled white bedding and stacked pillows in a dark room",
+      "width": 1536,
+      "height": 2048
+    },
+    {
+      "src": "../assets/vibes/IMG_2135.JPEG",
+      "alt": "A post reimagining AI acronyms, including AGI as “Allah guided intuition”",
+      "width": 1290,
+      "height": 636
+    },
+    {
+      "src": "../assets/vibes/IMG_2157.JPEG",
+      "alt": "A table of recurring phrases in AI-generated writing, with an example of each",
+      "width": 1290,
+      "height": 1000
+    },
+    {
+      "src": "../assets/vibes/IMG_2160.JPEG",
+      "alt": "A post calling for Mumsnet to be banned in response to proposed restrictions on apps for under-16s",
+      "width": 1290,
+      "height": 1061
+    },
+    {
+      "src": "../assets/vibes/IMG_2166.JPEG",
+      "alt": "Railway tracks at night beside a lit platform where workers in orange high-visibility clothing are gathered",
+      "width": 2048,
+      "height": 1536
+    },
+    {
+      "src": "../assets/vibes/IMG_2167.JPEG",
+      "alt": "A post joking about which degrees of cousin different cultures find acceptable to date",
+      "width": 1290,
+      "height": 1019
+    },
+    {
+      "src": "../assets/vibes/IMG_2201.JPEG",
+      "alt": "A post joking about how awkward it feels to tickle someone who isn’t ticklish",
+      "width": 1290,
+      "height": 659
+    },
+    {
+      "src": "../assets/vibes/IMG_2202.JPEG",
+      "alt": "A post pairing a creature lying in grass with a man’s portrait under the caption “SCP-682 has been successfully terminated.”",
+      "width": 1290,
+      "height": 1343
+    },
+    {
+      "src": "../assets/vibes/IMG_2204.JPEG",
+      "alt": "A post joking that a founding father of the GPU had affairs in parallel rather than sequentially",
+      "width": 1290,
+      "height": 732
+    },
+    {
+      "src": "../assets/vibes/IMG_2218.JPEG",
+      "alt": "A post reading “2021 is a foreign country” above an excerpt predicting when AI might perform the same tasks as people",
+      "width": 1290,
+      "height": 521
     }
   ]
 };

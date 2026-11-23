@@ -32,7 +32,7 @@ const doc={hidden:false,documentElement:{clientWidth:390},currentScript:{src:'ht
 const win={siteContent:{time:config},location:{search:''},addEventListener(){}};
 let now=Date.parse('2026-11-13T12:00:00Z');
 class TestDate extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
-new Function('document','window','navigator','matchMedia','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','performance','Date','clearTimeout',fs.readFileSync('time.js','utf8'))(doc,win,{},()=>({matches:true,addEventListener(){}}),class{observe(){}disconnect(){}},()=>0,()=>{},{now:()=>0},TestDate,()=>{});
+new Function('document','window','navigator','matchMedia','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','performance','Date','clearTimeout',fs.readFileSync('rolling-number.js','utf8')+'\n'+fs.readFileSync('time.js','utf8'))(doc,win,{},()=>({matches:true,addEventListener(){}}),class{observe(){}disconnect(){}},()=>0,()=>{},{now:()=>0},TestDate,()=>{});
 const current=()=>$('.is-next').attr('data-event');
 assert.equal(current(),'bath');assert.equal($('video.event-film').length,1);
 now=Date.parse('2027-03-15T12:00:00Z');listeners.visibilitychange();assert.equal(current(),'brighton');assert.equal($('.completed-events [data-event=bath]').length,1);assert.match($('video.event-film').attr('poster'),/brighton-marathon-poster.webp/);

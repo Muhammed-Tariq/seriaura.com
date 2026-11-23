@@ -3,7 +3,7 @@
   .counting-page{max-width:none;padding:40px 5vw 72px}
   .counting-page .back-home{margin-bottom:36px}
   .counting-page h1{margin-bottom:32px}
-  .time-stats{column-gap:6vw}
+  .time-stats{column-gap:calc(3vw + 16px)}
   .time-label{font-size:18px}
   .time-value{font-size:clamp(38px,3.3vw,64px)}
   .countdown-events{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3vw;row-gap:36px;margin-top:36px}

@@ -38,11 +38,11 @@
   }
   motion?.addEventListener('change',syncColons);
   const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries){entry.target.classList.toggle('age-paused',!entry.isIntersecting);if(entry.isIntersecting)updateCounter(entry.target);}syncColons();}):null;
-  function updateCounter(note){
+  function updateCounter(note,roll=false){
     const value=elapsed(note.dataset.published);if(!value)return;
     for(const field of note.querySelectorAll('[data-age-unit]')){
       const unit=field.dataset.ageUnit,text=unit==='days'?String(value.days):String(value[unit]).padStart(2,'0');
-      if(field.textContent!==text)field.textContent=text;
+      window.writeRollingNumber(field,text,roll);
     }
     const label=value.days+' '+(value.days===1?'day':'days')+' old';
     note.setAttribute('aria-label','Article age: '+label+', '+value.hours+' hours, '+value.minutes+' minutes and '+value.seconds+' seconds');
@@ -51,7 +51,7 @@
   }
   function tick(){
     clearTimeout(timer);if(document.hidden)return;
-    for(const note of tracked){if(!note.isConnected){observer?.unobserve(note);tracked.delete(note);}else if(!note.classList.contains('age-paused'))updateCounter(note);}
+    for(const note of tracked){if(!note.isConnected){observer?.unobserve(note);tracked.delete(note);}else if(!note.classList.contains('age-paused'))updateCounter(note,true);}
     if(tracked.size)timer=setTimeout(tick,1000-Date.now()%1000);
   }
   function create(style,months,published=null,{sample=false,compact=false}={}){

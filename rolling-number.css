@@ -1,0 +1,14 @@
+.rolling-number,.rolling-digit,.rolling-digit-track{display:inline-block}
+.rolling-digit,.horizon-swipe{
+  mask:linear-gradient(to bottom,transparent,#000 28% 72%,transparent) center / 100% 100% no-repeat;
+}
+.rolling-digit{animation:countdown-digit-fade 380ms linear}
+/* Open the fade at either end of a tick so the resting digit is fully opaque. */
+@keyframes countdown-digit-fade{
+  from,to{mask-size:100% 170%}
+  18%,72%{mask-size:100% 100%}
+}
+.rolling-digit-track{position:relative;animation:countdown-digit-roll 380ms cubic-bezier(.3,0,.2,1)}
+.rolling-digit-track::after{content:attr(data-previous) / "";position:absolute;top:100%;inset-inline:0}
+@keyframes countdown-digit-roll{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.rolling-digit,.rolling-digit-track{animation:none}.rolling-digit{mask:none;clip-path:inset(0)}}
