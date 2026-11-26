@@ -148,3 +148,21 @@ dialog :focus-visible {outline:2px solid var(--muted);outline-offset:3px}
 .theme-choices label:hover,.theme-choices label:has(:checked) {background:var(--inset)}
 .theme-choices input {width:15px;height:15px;margin:0;accent-color:var(--muted)}
 .sidebar-footer .utility-buttons button {gap:8px;white-space:nowrap}
+/* Shared treatment for the game controls, including navigation links. */
+.game :is(button, .game-home), dialog button{font-family:inherit}
+.game :is(button, .game-home):focus-visible, dialog button:focus-visible{
+  outline:2px solid currentColor;outline-offset:2px
+}
+.game .sidebar-footer :is(button, .game-home){
+  display:inline-flex;align-items:center;justify-content:center;gap:.4em;
+  min-height:34px;padding:5px 9px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);
+  border-radius:6px;background:transparent;color:inherit;text-decoration:none;
+  font:inherit;font-size:13px;line-height:1.2;cursor:pointer
+}
+.game .sidebar-footer :is(button, .game-home):hover{
+  background:color-mix(in srgb,currentColor 9%,transparent)
+}
+.game .sidebar-footer .game-home{display:flex;width:100%;margin-bottom:6px}
+.game .sidebar-footer .game-home svg{
+  width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}

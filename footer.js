@@ -6,6 +6,9 @@
   const revealScript=document.createElement('script');revealScript.src=local('brand-reveal.js');revealScript.defer=true;document.head.append(revealScript);
   const footer = document.querySelector('.site-footer');
   if (!footer) return;
+  // Pages stamps the deployed copy with the last revision of the public files.
+  const updatedAt = '2026-11-26T04:12:07Z';
+  const startedAt = '2026-09-24T14:13:59+01:00'; // First commit containing the site.
   footer.innerHTML = `
     <div class="footer-top">
       <div class="footer-identity">
@@ -20,8 +23,29 @@
         </div>
       </div>
     </div>
-    <div class="footer-bottom"><small>© ${new Date().getFullYear()} Seriaura. All rights reserved.</small><a class="footer-credits" href="${local('credits/')}">Credits</a></div>
+    <div class="footer-bottom"><small class="footer-history"></small><a class="footer-credits" href="${local('credits/')}">Credits</a></div>
     <div class="copy-status" role="status" aria-live="polite" aria-atomic="true"></div>`;
+  const history = footer.querySelector('.footer-history');
+  const stamp = new Intl.DateTimeFormat('en-GB', {
+    day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Europe/London', timeZoneName:'short'
+  });
+  for (const [label, iso, icon] of [
+    ['Website age', startedAt, '<path d="M5 3h14M5 21h14M7 3v2c0 3.5 2 5 5 7-3 2-5 3.5-5 7v2m10-18v2c0 3.5-2 5-5 7 3 2 5 3.5 5 7v2"/><path fill="currentColor" stroke="none" d="M9 7h6l-3 3zm-.2 12c.4-1.8 1.8-2.8 3.2-3.8 1.4 1 2.8 2 3.2 3.8z"/>'],
+    ['Last updated', updatedAt, '<path d="M3 5v5h5M3.6 10a8.5 8.5 0 1 1 .9 6M12 7v5l3 2"/>']
+  ]) {
+    const clock = document.createElement('time');
+    clock.className = 'footer-clock';
+    clock.dateTime = iso;
+    clock.tabIndex = 0;
+    clock.title = (iso === startedAt ? 'Created on ' : 'Last updated on ') + stamp.format(new Date(iso));
+    clock.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><span class="clock-label" aria-hidden="true"><span>${label}</span></span>`;
+    if (window.ArticleAge.elapsed(iso)) {
+      clock.append(window.ArticleAge.create('ledger', 0, iso, {clockLabel:label}));
+    } else {
+      clock.append(stamp.format(new Date(iso)));
+    }
+    history.append(clock);
+  }
   // social-art:start
   // Local icon geometry; regenerated with node tools/build-social-icons.cjs.
   const socialIconArt = {

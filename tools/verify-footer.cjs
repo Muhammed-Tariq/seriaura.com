@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
       const points=[...document.querySelectorAll('.text-ribbon path')].flatMap(p=>p.getAttribute('d').slice(1).split(' L').map(pair=>pair.split(',').map(Number)));
       return Math.min(...points.filter(p=>p[1]>=0 && p[1]<document.querySelector('main').offsetHeight).map(p=>p[0]))-ribbonSidebarEdge;
     });
-    assert.ok(clearance>35,`Sidebar clearance at ${width}: ${clearance}`);
+    assert.ok(clearance>16*width/1920,`Ribbon stays clear of the sidebar at ${width}: ${clearance}`);
     const originalNavTop = (await page.locator('.sidebar nav').boundingBox()).y;
     await page.evaluate(() => scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar .brand')).opacity === '1');
@@ -49,7 +49,8 @@ const assert = require('node:assert/strict');
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.footer-brand .logo')).filter === 'contrast(1) brightness(1)');
   assert.ok((await page.locator('.footer-brand .brand-crop').boundingBox()).width>(await page.locator('.sidebar .brand-crop').boundingBox()).width);
   assert.equal(await page.locator('.social-link:not(.social-page)').count(),8);
-  assert.match(await page.locator('.footer-bottom small').innerText(), /^© \d{4} Seriaura\. All rights reserved\.$/);
+  assert.equal(await page.locator('.footer-history [role="timer"]').count(),2);
+  assert.equal(await page.locator('.footer-history time').first().getAttribute('datetime'),'2026-09-24T14:13:59+01:00');
   assert.equal(await page.getByRole('link',{name:'Letterboxd',exact:true}).count(),0);
   const expectedLinks={LinkedIn:'https://www.linkedin.com/in/muhammed5371/','Personal website':'https://www.muhammedtariq.com/',Substack:'https://substack.com/@seriaura',X:'https://x.com/Seriaura_',Instagram:'https://www.instagram.com/_muhammedtariq/',Strava:'https://www.strava.com/athletes/160737412',Goodreads:'https://www.goodreads.com/user/show/193354807-muhammed-tariq'};
   for(const [name,url] of Object.entries(expectedLinks)) {

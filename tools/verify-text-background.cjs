@@ -88,7 +88,7 @@ const {createServer}=require('./serve.cjs');
      const canvas=document.querySelector('.lyric-rest'),ctx=canvas.getContext('2d'),d=siteTextBackground.diagnostics(),w=innerWidth;
      for(let y=0;y<Math.min(1000,d.stripHeight);y+=30){
       for(let x=0;x<w;x+=30){
-       const cleared=w<=1100?y<ribbonPhoneFrame(x,w).y-60:x<ribbonX(y,w)-150;
+       const cleared=w<=1100?y<ribbonPhoneFrame(x,w).y-60:x<ribbonArtX(y,w)-150;
        if(cleared&&ctx.getImageData(Math.floor(x*d.ratio),Math.floor((y-d.stripTop)*d.ratio),1,1).data[3])return false;
       }
      }
@@ -127,11 +127,10 @@ const {createServer}=require('./serve.cjs');
       const w=innerWidth,phone=w<=1100,probe=document.createElement('canvas').getContext('2d');
       probe.font=`800 ${phone?7:9.5*w/1920}px "Source Code Pro"`;
       const descent=probe.measureText('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?').actualBoundingBoxDescent;
-      const t=phone?w/2:500*w/1920,frame=phone?ribbonPhoneFrame(t,w):{y:t,slope:ribbonSlope(t,w)};
-      const x=phone?t:ribbonX(t,w),y=frame.y,length=Math.hypot(1,frame.slope);
+      const t=phone?w/2:500*w/1920,frame=phone?ribbonPhoneFrame(t,w):ribbonArtFrame(t,w);
+      const x=phone?t:frame.x,y=phone?frame.y:t,length=Math.hypot(1,frame.slope);
       const nx=phone?-frame.slope/length:1/length,ny=phone?1/length:-frame.slope/length;
-      const progress=phone?t/w:t/ribbonExtent;
-      const high=(phone?22:67.5*w/1920)*ribbonTrackScale(progress)+descent*ribbonGlyphScale(progress);
+      const high=phone?22*ribbonTrackScale(t/w)+descent*ribbonGlyphScale(t/w):52.5*w/1920*frame.swell+descent*frame.glyphScale;
       const bx=x+nx*high,by=y+ny*high;
       const canvas=document.createElement('canvas');canvas.width=canvas.height=256;canvas.dataset.maskProbe='true';
       const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,256,256);

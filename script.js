@@ -4,6 +4,17 @@ const content = window.siteContent;
 const ribbonDesign = {id: 'lean', left: 420, right: 1600, turn: 500, span: 1700};
 const intro = document.querySelector('#intro-copy');
 const originalCopy = intro.innerHTML;
+const interests = document.querySelector('#misc-interests');
+const items = [...interests.children];
+for (let i = items.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [items[i], items[j]] = [items[j], items[i]];
+}
+// Stable partition of the shuffle using the same subpage arrows as the prose.
+const hasSubpage = item => Number(!!item.querySelector('.subpage-indicator'));
+items.sort((a, b) => hasSubpage(a) - hasSubpage(b));
+interests.replaceChildren(...items.flatMap((item, i) =>
+  i === 0 ? [item] : [i === items.length - 1 ? ', and ' : ', ', item]));
 // Preserve the authored heading for the ribbon's layout measurement.
 const homeTitle = document.querySelector('#page-title').innerHTML;
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -283,13 +294,13 @@ function ribbonWave(phase) {
   const c = Math.cos(phase), s = Math.sin(phase);
   return {value: c + .18 * s * s, slope: -s + .36 * s * c};
 }
-function ribbonX(y, width) {
+function ribbonWaveX(y, width) {
   const scale = width / 1920;
   const phase = (y / scale - ribbonDesign.turn) * Math.PI / ribbonDesign.span;
   return (ribbonDesign.left + (ribbonDesign.right - ribbonDesign.left) / 2 * (1 - ribbonWave(phase).value)) * scale;
 }
 
-function ribbonSlope(y, width) {
+function ribbonWaveSlope(y, width) {
   const phase = (y / (width / 1920) - ribbonDesign.turn) * Math.PI / ribbonDesign.span;
   return -(ribbonDesign.right - ribbonDesign.left) / 2 * ribbonWave(phase).slope * Math.PI / ribbonDesign.span;
 }
@@ -316,6 +327,64 @@ function ribbonTrackScale(progress) {
 }
 function ribbonGlyphScale(progress) {
   return .90 + .24 * ribbonSwell(progress);
+}
+
+// One sweep between the first two turns. Matching curvature as well as tangent
+// at the far turn lets the outside tracks round it without a visible seam.
+function ribbonArtX(y, width) {
+  const scale = width / 1920, height = y / scale;
+  const nearTurn = 522, farTurn = ribbonDesign.turn + ribbonDesign.span;
+  if (height >= farTurn) return ribbonWaveX(y, width);
+  const nearX = 398;
+  if (height <= nearTurn) {
+    const t = (height - nearTurn) / 650;
+    return (nearX + t*t*(285 + 75*t*t)) * scale;
+  }
+  const span = farTurn - nearTurn, t = (height - nearTurn) / span;
+  const nearCurvature = 570 / 650**2;
+  const farCurvature = -1.36 * (ribbonDesign.right - ribbonDesign.left) / 2 * (Math.PI / ribbonDesign.span)**2;
+  const sweep = t**3 * (10 - 15*t + 6*t*t);
+  const ends = .5 * (span*t*(1-t))**2 * ((1-t)*nearCurvature + t*farCurvature);
+  return (nearX + (ribbonDesign.right - nearX)*sweep + ends) * scale;
+}
+
+function ribbonX(y, width) {
+  return content.ribbonStyle === 'spacing' ? ribbonWaveX(y, width) : ribbonArtX(y, width);
+}
+function ribbonSlope(y, width) {
+  const step = width / 1920 * .1;
+  if (content.ribbonStyle === 'spacing' || y >= (ribbonDesign.turn + ribbonDesign.span) * width / 1920) return ribbonWaveSlope(y, width);
+  return (ribbonArtX(y+step, width) - ribbonArtX(y-step, width)) / (2*step);
+}
+
+function ribbonArtFrame(y, width) {
+  const progress = y / ribbonExtent;
+  if (content.ribbonStyle === 'spacing') {
+    return {x:ribbonX(y, width), slope:ribbonSlope(y, width), swell:ribbonTrackScale(progress), glyphScale:ribbonGlyphScale(progress), stretch:1};
+  }
+  const scale = width / 1920, height = y / scale;
+  const ease = t => t*t*(3-2*t);
+  const near = ease(Math.max(0, Math.min(1, height / 1080)));
+  const blend = ease(Math.max(0, Math.min(1, (height - 1080) / 820)));
+  const mix = (front, rest) => front + (rest-front)*blend;
+  // Widen the tracks again as the ribbon rounds the opposite side of the page.
+  // The raised cosine meets the existing width with a flat tangent at both ends.
+  const farTurn = ribbonDesign.turn + ribbonDesign.span;
+  const distanceFromTurn = Math.min(1, Math.abs(height - farTurn) / (ribbonDesign.span * .38));
+  const secondSwell = .28 * (1 + Math.cos(Math.PI * distanceFromTurn)) / 2;
+  const baseWidth = mix(.55 + .67*near, ribbonTrackScale(progress));
+  const magnification = 1 + secondSwell / baseWidth;
+  return {
+    x: ribbonArtX(y, width),
+    slope: ribbonSlope(y, width),
+    swell: baseWidth * magnification,
+    glyphScale: mix(.76 + .57*near, ribbonGlyphScale(progress)) * magnification,
+    stretch: mix(.82 + .52*near, 1) * magnification
+  };
+}
+
+function ribbonTracks(isPhone) {
+  return isPhone ? 5 : content.ribbonStyle === 'spacing' ? 10 : 8;
 }
 function ribbonHalfWidth(y, width, margin = 0) {
   const scale = width / 1920;
@@ -468,21 +537,22 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
   const fontSize = isPhone ? 7 : 9.5 * scale;
   const documentTop = group.ownerSVGElement.getBoundingClientRect().top + scrollY;
   const samples = [];
-  function add(x, y, slope, progress) {
+  function add(x, y, slope, swell, glyphScale, stretch = 1) {
     const length = Math.hypot(1, slope);
     const previous = samples.at(-1);
     samples.push({x, y, nx: isPhone ? -slope / length : 1 / length,
-      ny: isPhone ? 1 / length : -slope / length, swell: ribbonTrackScale(progress), glyphScale: ribbonGlyphScale(progress),
-      distance: previous ? previous.distance + Math.hypot(x - previous.x, y - previous.y) : 0});
+      ny: isPhone ? 1 / length : -slope / length, swell, glyphScale,
+      distance: previous ? previous.distance + Math.hypot(x - previous.x, y - previous.y) / stretch : 0});
   }
   if (isPhone) {
     for (let x = -100; x <= width + 100; x += 3) {
       const frame = ribbonPhoneFrame(x, width);
-      add(x, frame.y, frame.slope, x / width);
+      add(x, frame.y, frame.slope, ribbonTrackScale(x / width), ribbonGlyphScale(x / width));
     }
   } else {
     for (let y = depth; y >= -240 * scale; y -= 6 * scale) {
-      add(ribbonX(y, width), y, ribbonSlope(y, width), y / ribbonExtent);
+      const frame = ribbonArtFrame(y, width);
+      add(frame.x, y, frame.slope, frame.swell, frame.glyphScale, frame.stretch);
     }
   }
   const probe = document.createElementNS(svgNS, 'text');
@@ -522,7 +592,7 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
   if (!ribbonGraphicsUnavailable && !ribbonGraphics?.lost) {
     try {
       ribbonGraphics ||= new RibbonGraphics(group.ownerSVGElement);
-      ribbonGraphics.build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone});
+      ribbonGraphics.build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeDepth:isPhone ? 0 : 880 * scale});
       group.replaceChildren();
       group.ownerSVGElement.dataset.renderer = 'webgl';
       ribbonPainter = seconds => ribbonGraphics.paint(seconds, ribbonViewportTop, ribbonViewportHeight);
@@ -568,6 +638,7 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
         const distance = (i + fraction) * advance;
         const frame = frameAt(distance);
         const point = position(frame, row.offset);
+        if (!isPhone) slot.glyph.setAttribute('opacity', .47 + .53 * Math.max(0, Math.min(1, point.y / (880 * scale))));
         const before = position(frameAt(distance - advance / 2), row.offset);
         const after = position(frameAt(distance + advance / 2), row.offset);
         // Recycle fixed slots by one character at a time: no reset of the whole
@@ -684,7 +755,7 @@ function layoutRibbon() {
   const defs = svg.querySelector('defs');
   const group = svg.querySelector('g');
   defs.replaceChildren(); group.replaceChildren();
-  const tracks = isPhone ? 5 : 10;
+  const tracks = ribbonTracks(isPhone);
   const spacing = isPhone ? 11 : 15 * scale;
   group.setAttribute('fill', '#f1f0ed');
   svg.dataset.ribbonStyle = ribbonStyle;
@@ -707,10 +778,10 @@ function layoutRibbon() {
     } else {
       // Offset perpendicular to the curve, so diagonal stretches retain their width.
       for (let y = ribbonDepth; y >= -240 * scale; y -= 6 * scale) {
-        const slope = ribbonSlope(y, width);
+        const {x, slope, swell} = ribbonArtFrame(y, width);
         const length = Math.hypot(1, slope);
-        const taperedOffset = offset * ribbonTrackScale(y / ribbonExtent);
-        points.push(`${ribbonX(y, width) + taperedOffset / length},${y - taperedOffset * slope / length}`);
+        const taperedOffset = offset * swell;
+        points.push(`${x + taperedOffset / length},${y - taperedOffset * slope / length}`);
       }
     }
     path.id = `ribbon-${row}`;

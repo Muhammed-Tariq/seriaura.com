@@ -37,6 +37,7 @@ class RibbonGraphics {
       uniform vec2 u_inkSize;
       uniform float u_length;
       uniform float u_time;
+      uniform float u_fadeDepth;
       uniform vec4 u_glowCenters;
       uniform vec4 u_glowStyle;
       uniform vec4 u_auraCurve;
@@ -86,14 +87,15 @@ class RibbonGraphics {
           vec4 glow=a.a>=b.a?a:b;
           ink=mix(ink,vec4(glow.rgb,1.),glow.a);
         }
-        gl_FragColor = ink * alpha;
+        float depthInk = u_fadeDepth > 0.0 ? mix(.47, 1., clamp(v_position.y / u_fadeDepth, 0., 1.)) : 1.;
+        gl_FragColor = ink * (alpha * depthInk);
       }`);
     this.program = gl.createProgram();
     gl.attachShader(this.program, vertex); gl.attachShader(this.program, fragment);
     gl.linkProgram(this.program);
     gl.deleteShader(vertex); gl.deleteShader(fragment);
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program));
-    this.uniforms = Object.fromEntries(['view','atlas','letters','lookupSize','atlasSize','inkSize','length','time','glowCenters','glowStyle','auraCurve','auraWidth','auraPass']
+    this.uniforms = Object.fromEntries(['view','atlas','letters','lookupSize','atlasSize','inkSize','length','time','fadeDepth','glowCenters','glowStyle','auraCurve','auraWidth','auraPass']
       .map(name => [name, gl.getUniformLocation(this.program, `u_${name}`)]));
     this.buffer = gl.createBuffer();
     this.attributes={position:gl.getAttribLocation(this.program,'a_position'),text:gl.getAttribLocation(this.program,'a_text')};
@@ -116,13 +118,14 @@ class RibbonGraphics {
     });
   }
 
-  build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone}) {
+  build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeDepth = 0}) {
     const gl = this.gl;
     this.width = width; this.documentTop = documentTop;
     this.minY = Infinity; this.maxY = -Infinity;
     this.bands = new Map();
     this.canvas.hidden = false;
     gl.useProgram(this.program);
+    gl.uniform1f(this.uniforms.fadeDepth, fadeDepth);
     this.textures.forEach(texture => gl.deleteTexture(texture));
     this.textures = [];
     const texture = (unit, filter, source, w, h) => {
@@ -137,15 +140,17 @@ class RibbonGraphics {
     };
     const characters = [...new Set(rows.flatMap(row => row.letters))];
     const ids = new Map(characters.map((character, i) => [character, i]));
-    // Oversampled glyph atlas keeps small, skewed type crisp on Retina screens.
-    const inkWidth = advance / fontSize * 64, inkHeight = 96;
+    // Match the opening's atlas to the projected type size. Filtering a 64px
+    // glyph straight down to a few pixels otherwise makes small strokes sparkle.
+    const atlasEm = fadeDepth ? Math.max(12, Math.ceil(fontSize * this.pixelRatio * 1.4)) : 64;
+    const inkWidth = advance / fontSize * atlasEm, inkHeight = Math.ceil(1.5 * atlasEm);
     const cellWidth = Math.ceil(inkWidth) + 4, cellHeight = inkHeight + 4;
     const atlas = document.createElement('canvas');
     atlas.width = cellWidth * 16; atlas.height = cellHeight * Math.ceil(characters.length / 16);
     const ctx = atlas.getContext('2d');
-    ctx.font = '800 64px "Source Code Pro"'; ctx.fillStyle = '#fff';
+    ctx.font = `800 ${atlasEm}px "Source Code Pro"`; ctx.fillStyle = '#fff';
     characters.forEach((character, i) => ctx.fillText(character,
-      (i % 16) * cellWidth + 2, Math.floor(i / 16) * cellHeight + 2 + 64 * 1.15));
+      (i % 16) * cellWidth + 2, Math.floor(i / 16) * cellHeight + 2 + atlasEm * 1.15));
     texture(0, gl.LINEAR, atlas);
     const length = rows[0].letters.length, lookupWidth = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     const lookupHeight = Math.ceil(length * rows.length / lookupWidth);

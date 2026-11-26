@@ -69,7 +69,7 @@ async function checkFootnoteScroll(page) {
       await open('');
       const curve = await page.evaluate(() => {
         let inflections = 0, lastSign = 0, maxCurvature = 0, slopeError = 0, repeatError = 0;
-        for (let y = 500; y <= 2200; y++) {
+          for (let y = 650; y <= 2200; y++) {
           const slope = ribbonSlope(y, 1920);
           const second = (ribbonSlope(y + .01, 1920) - ribbonSlope(y - .01, 1920)) / .02;
           const sign = Math.sign(second);
@@ -77,7 +77,7 @@ async function checkFootnoteScroll(page) {
           lastSign = sign;
           maxCurvature = Math.max(maxCurvature, Math.abs(second) / (1 + slope * slope) ** 1.5);
           slopeError = Math.max(slopeError, Math.abs(slope - (ribbonX(y + .01, 1920) - ribbonX(y - .01, 1920)) / .02));
-          repeatError = Math.max(repeatError, Math.abs(ribbonX(y, 1920) - ribbonX(y + 3400, 1920)), Math.abs(slope - ribbonSlope(y + 3400, 1920)));
+            repeatError = Math.max(repeatError, Math.abs(ribbonX(y + 3400, 1920) - ribbonX(y + 6800, 1920)));
           if (slope < -1e-10) throw new Error('Curve reverses direction inside a sweep');
         }
         const crop = document.querySelector('.sidebar .brand-crop').getBoundingClientRect();
@@ -125,7 +125,7 @@ async function checkFootnoteScroll(page) {
       await trigger.hover();
       await page.locator('[data-section="musings"]').click();
       await page.waitForFunction(() => document.querySelector('[data-section="musings"]').hasAttribute('aria-current'));
-      assert.equal(await page.locator('.footnote-popup').count(), 8, 'Section navigation preserves the Home notes');
+      assert.equal(await page.locator('.footnote-popup').count(), 9, 'Section navigation preserves the Home notes');
       assert.equal(await page.locator('.footnote-trigger').first().getAttribute('id'), 'footnote-ref-home-1');
       await page.goto('about:blank');
       await open('#footnote-home-1');

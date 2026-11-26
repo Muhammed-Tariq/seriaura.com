@@ -37,9 +37,6 @@
 /* Keep the index instrument proportional to its summary text at every width. */
 .home-writings{--writing-text-size:calc(16 * var(--unit))}
 .home-writings .blog-meta.writing-instrument{--age-size:calc(var(--writing-text-size) * 1.125);display:flex;align-items:center;flex-wrap:wrap;gap:calc(var(--writing-text-size) * .3125);min-width:0;font:400 calc(var(--writing-text-size) * .625)/1.2 'Space Grotesk',Arial,sans-serif;color:var(--muted)}
-.home-writings .writing-instrument .article-age{--age-size:calc(var(--writing-text-size) * 1.125);order:2;font-size:calc(var(--writing-text-size) * .875);gap:calc(var(--writing-text-size) * .4375);margin-left:0}
-.home-writings .writing-instrument .age-clock{gap:calc(var(--writing-text-size) * .4375)}
-.home-writings .writing-instrument .age-clock-unit::before{left:calc(var(--writing-text-size) * -.21875);font-size:calc(var(--writing-text-size) * .625)}
 .home-writings .writing-instrument :is(time,.reading-time,.post-importance){display:flex;align-items:center;justify-content:center;order:1;flex:none;min-height:var(--age-size);padding:0 calc(var(--writing-text-size) * .3125);border:1px solid #ffffff0c;border-radius:3px;background:#ffffff05;white-space:nowrap;font:inherit;color:inherit;margin:0}
 .home-writings .writing-instrument .post-flower{width:calc(var(--writing-text-size) * .825);height:calc(var(--writing-text-size) * .825)}
 @media(max-width:1100px){.home-writings{--writing-text-size:15px}}

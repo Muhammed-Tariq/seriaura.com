@@ -44,20 +44,22 @@
       const unit=field.dataset.ageUnit,text=unit==='days'?String(value.days):String(value[unit]).padStart(2,'0');
       window.writeRollingNumber(field,text,roll);
     }
-    const label=value.days+' '+(value.days===1?'day':'days')+' old';
-    note.setAttribute('aria-label','Article age: '+label+', '+value.hours+' hours, '+value.minutes+' minutes and '+value.seconds+' seconds');
+    const clockLabel=note.dataset.clockLabel;
+    const label=value.days+' '+(value.days===1?'day':'days')+(clockLabel?'':' old');
+    note.setAttribute('aria-label',(clockLabel||'Article age')+': '+label+', '+value.hours+' hours, '+value.minutes+' minutes and '+value.seconds+' seconds');
     note.style.setProperty('--age-digits',String(value.days).length);
-    note.title='Published '+new Date(note.dataset.published).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC; '+ageAmount(ageMonths(note.dataset.published))+' ago.';
+    if(!clockLabel)note.title='Published '+new Date(note.dataset.published).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC; '+ageAmount(ageMonths(note.dataset.published))+' ago.';
   }
   function tick(){
     clearTimeout(timer);if(document.hidden)return;
     for(const note of tracked){if(!note.isConnected){observer?.unobserve(note);tracked.delete(note);}else if(!note.classList.contains('age-paused'))updateCounter(note,true);}
     if(tracked.size)timer=setTimeout(tick,1000-Date.now()%1000);
   }
-  function create(style,months,published=null,{sample=false,compact=false}={}){
+  function create(style,months,published=null,{sample=false,clockLabel}={}){
     const note=document.createElement('span');note.className='article-age';note.dataset.ageStyle=validStyle(style)?style:defaults.style;
     if(!elapsed(published)){note.textContent=ageAmount(months)+' old';return note;}
     note.dataset.published=published;
+    if(clockLabel){note.dataset.clockLabel=clockLabel;note.setAttribute('role','timer');}
     note.innerHTML='<span class="age-day-tile"><b data-age-unit="days"></b></span><span class="age-clock">'+['hours','minutes','seconds'].map(unit=>'<span class="age-clock-unit"><b data-age-unit="'+unit+'"></b></span>').join('')+'</span>';
     updateCounter(note);if(!sample){tracked.add(note);observer?.observe(note);clearTimeout(timer);timer=setTimeout(tick,1000-Date.now()%1000);}return note;
   }
@@ -74,11 +76,8 @@
   function renderHome(){
     const choice=settings;
     for(const meta of document.querySelectorAll('.home-writings .blog-meta')){
-      removeNote(meta.querySelector('.writing-age'));formatMeta(meta);
-      const published=meta.querySelector('time')?.getAttribute('datetime'),months=ageMonths(published);
+      formatMeta(meta);
       meta.classList.add('writing-instrument');meta.dataset.ageStyle=choice.style;
-      if(months===null)continue;
-      const note=create(choice.style,months,published,{compact:true});note.classList.add('writing-age');meta.append(note);
     }
     window.dispatchEvent(new Event('readingartchange'));
     syncColons();

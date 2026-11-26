@@ -5,6 +5,7 @@
   :root{--body-size:calc(19 * var(--unit))}
   .sidebar{min-width:0;--sidebar-top:clamp(24px,3.7vw,72px);transition:transform .45s cubic-bezier(.22,.61,.36,1)}
   .sidebar.at-footer{transform:translateY(calc(var(--sidebar-top) - 50vh - var(--brand-height,0px)))}
+  html.site-loading .sidebar.at-footer{transform:translateY(-50%)}
   .sidebar.at-footer .brand{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s .25s}
   .sidebar .brand{width:calc(100% + 40 * var(--unit));margin-left:calc(-20 * var(--unit));padding:calc(24 * var(--unit)) calc(20 * var(--unit)) calc(37 * var(--unit))}
   nav{--marker-space:calc(.83em + 9 * var(--unit));position:relative;left:calc(50% + 18 * var(--unit));transform:translateX(-50%);width:max-content;border-left-width:calc(3 * var(--unit));margin:0;padding-left:calc(14 * var(--unit));gap:calc(8 * var(--unit))}
@@ -21,6 +22,7 @@
   html{scroll-padding-top:var(--mobile-nav-clearance,181px)}
   .sidebar{position:sticky;top:0;left:auto;transform:none;width:100%;min-width:0;background:var(--ground);transition:transform .25s ease}
   .sidebar.at-footer{transform:translateY(calc(-1 * var(--brand-height,76px)))}
+  html.site-loading .sidebar.at-footer{transform:none}
   .brand{width:210px;height:76px;margin:0 auto;padding:19px 20px}
   .sidebar .brand-crop{width:124%}
   .sidebar.at-footer .brand{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,visibility 0s .25s}

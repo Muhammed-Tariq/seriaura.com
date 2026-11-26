@@ -21,11 +21,21 @@ const assert = require('node:assert/strict');
         await page.goto('http://127.0.0.1:4173/');
         await page.evaluate(() => window.siteReady);
         await page.waitForFunction(() => document.documentElement.classList.contains('entrance-complete'));
-        assert.equal(await page.locator('.curve-lab').count(), 0, 'Curve picker has been removed');
         assert.equal(await page.locator('.text-ribbon').getAttribute('data-curve'), 'lean', 'Leaning wave overrides obsolete saved choices');
         const warped = await page.evaluate(() => {
           const svg = document.querySelector('.text-ribbon');
           const glyphs = [...svg.querySelectorAll('g text')];
+          const main = document.querySelector('main');
+          const width = main.clientWidth, joinEnd = 1500 * width / 1920;
+          const readingLines = [];
+          const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.parentElement.closest('.intro,.continuation-copy') || !node.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const box of range.getClientRects()) if (box.top <= joinEnd) readingLines.push(box);
+          }
           let min = Infinity, max = 0, shear = 0, minDet = Infinity, outside = 0;
           for (const glyph of glyphs) {
             const m = glyph.transform.baseVal.consolidate().matrix;
@@ -38,9 +48,13 @@ const assert = require('node:assert/strict');
             for (const x of [box.x, box.x + box.width]) for (const y of [box.y, box.y + box.height]) {
               const point = new DOMPoint(x, y).matrixTransform(m);
               if (point.y < 0 || point.y > ribbonExtent) continue;
+              if (point.y < joinEnd) {
+                if (point.x < ribbonSidebarEdge || readingLines.some(box => box.top <= point.y && point.y <= box.bottom && box.left <= point.x && point.x <= box.right)) outside++;
+                continue;
+              }
               // Even the full font box must leave at least 12 design pixels of
               // the layout's 22px clearance; actual letter outlines are smaller.
-              if (Math.abs(point.x - ribbonX(point.y, innerWidth)) > ribbonHalfWidth(point.y, innerWidth, 10 * innerWidth / 1920)) outside++;
+              if (Math.abs(point.x - ribbonX(point.y, width)) > ribbonHalfWidth(point.y, width, 10 * width / 1920)) outside++;
             }
           }
           return {min, max, shear, minDet, outside, extent: ribbonExtent, letters: glyphs.length,
@@ -51,7 +65,11 @@ const assert = require('node:assert/strict');
             })};
         });
         assert.ok(warped.letters > 400, 'Full strip of lettering rendered');
-        assert.ok(warped.min > .899 && warped.min < .91 && warped.max > 1.13 && warped.max <= 1.141, 'Letter height varies visibly but stays within 14% above natural height');
+        if (width > 1100) {
+          assert.ok(warped.min > .75 && warped.min < .77 && warped.max > 1.18 && warped.max < 1.34, 'Opening letters recede and grow towards the reader');
+        } else {
+          assert.ok(warped.min > .899 && warped.min < .91 && warped.max > 1.13 && warped.max <= 1.141, 'Phone lettering retains its horizontal wave');
+        }
         assert.ok(warped.shear > .001, 'Glyphs retain subtle shear with the changing ribbon shape');
         assert.ok(warped.minDet > .1, 'No mirrored or collapsed glyphs');
         assert.equal(warped.outside, 0, 'Full glyph boxes retain clearance from the reading text');

@@ -40,3 +40,6 @@ html[data-home-style=breadcrumb] .info-page .back-home::after{content:'/';displa
 @media(max-width:900px){
   html[data-footer-layout] .site-footer .footer-connect{padding-block:72px}
 }
+@media(max-width:600px){
+  html[data-footer-layout=split] .site-footer .footer-bottom{grid-template-columns:1fr;justify-items:center}
+}

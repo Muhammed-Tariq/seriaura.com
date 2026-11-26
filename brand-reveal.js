@@ -62,6 +62,33 @@
     host.addEventListener('blur',()=>{focused=false;sync();});
     const resize=new ResizeObserver(()=>{measure();paint();});resize.observe(layer);
     controls.push(sync);paint();
+    if (host.closest('.sidebar') && document.documentElement.classList.contains('site-loading') && !motion.matches) {
+      let start;
+      function sweep(now) {
+        if (hovered || focused || touched || motion.matches || document.hidden) {
+          sync();
+          return;
+        }
+        start ??= now;
+        const progress = (now - start) / 1000;
+        if (progress >= 1) {
+          if (!document.documentElement.classList.contains('site-loading')) {
+            value = 0;
+            x = y = .5;
+            paint();
+            return;
+          }
+          start = now;
+        }
+        // Start and finish beyond the feather's reach, even on a wide logo.
+        x = -1.6 + 4.2 * ((now - start) / 1000);
+        y = .5;
+        value = .48;
+        paint();
+        requestAnimationFrame(sweep);
+      }
+      requestAnimationFrame(sweep);
+    }
   }
   document.querySelectorAll('.brand,.primary-specimen').forEach(mount);
   motion.addEventListener('change',()=>controls.forEach(sync=>sync()));

@@ -14,12 +14,11 @@
     // composited can make long pages disappear/repaint during iPad scrolling.
     setTimeout(() => root.classList.add('entrance-complete'), 650);
   };
-  const fallback = setTimeout(reveal, 3500);
+  const fallback = setTimeout(reveal, 3500); // Recover independently of the logo animation.
   document.addEventListener('DOMContentLoaded', async () => {
     await Promise.allSettled([
       document.fonts.ready,
-      window.siteReady,
-      ...[...document.querySelectorAll('.brand img')].map(image => image.decode().catch(() => {}))
+      window.siteReady
     ]);
     // The closing grid and ribbon can settle over several ResizeObserver
     // passes. Resolve a deep link only after its document position is stable.

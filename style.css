@@ -29,8 +29,13 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-off
 .sidebar .brand{opacity:1;visibility:visible;transition:opacity .35s ease,visibility 0s}
 .menu-toggle{display:none}
 /* Hide the unenhanced links until the foldaway menu is ready, even on reload. */
-html.navigation-pending .sidebar{opacity:0;pointer-events:none}
+html:is(.site-loading,.navigation-pending) .sidebar{pointer-events:none}
+html:is(.site-loading,.navigation-pending) .sidebar>:not(.brand){visibility:hidden}
+html.site-loading .sidebar.at-footer .brand{visibility:visible;opacity:1}
 html.navigation-pending .sidebar,html.navigation-pending .sidebar *{transition:none!important}
+html:not(.entrance-complete) .sidebar .brand-crop{animation:site-appear .2s ease backwards}
+html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:site-appear .55s ease backwards}
+@media(prefers-reduced-motion:reduce){html.site-loading .sidebar .brand-crop,html.site-loading .info-layout::after,html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:none}}
 .brand{position:relative;display:flex;justify-content:center;align-items:center;width:calc(100% + 40px);margin-left:-20px;padding:24px 20px 37px;text-decoration:none}
 .brand-crop{display:block;position:relative;width:100%;aspect-ratio:1886/474;overflow:hidden;transform:translateZ(0)}
 /* Crossfade the supplied white and orange artwork without recolouring it. */

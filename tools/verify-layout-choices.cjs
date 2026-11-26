@@ -152,15 +152,11 @@ assert.equal(fresh.$('.article-age [data-age-unit=days]').text(),'0','A newly pu
 assert.equal(fresh.$('.article-age [data-age-unit]').length,4);
 const home=articleDOM(read('index.html'));
 assert.equal(home.$('.writing-instrument').length,4);
-assert.equal(home.$('.writing-age').length,4);
-assert.equal(home.$('.writing-age .age-clock').length,4,'Each Writings entry retains its live clock');
+assert.equal(home.$('.home-writings .age-clock').length,0,'Writings entries have no live clocks');
 home.api.set({style:'inset',months:12});
-assert.equal(home.$('.writing-age').length,4,'All entries retain their day counter, regardless of reminder threshold');
+assert.equal(home.$('.home-writings .article-age').length,0,'Changing metadata preferences keeps clocks on the article pages only');
 assert.equal(home.$('.home-writings time').length,4);
-assert.equal(home.$('.home-writings .post-importance').length,4);assert.equal(home.$('.article-age small').length,0,'Original unlabelled counter restored');
-
-
-assert.equal(home.$('.writing-age .age-caption').length,0);
+assert.equal(home.$('.home-writings .post-importance').length,4);
 assert.equal(article.$('.age-caption').length,0,'Article-page presentation is unchanged');
 console.log('Passed: life-horizon arithmetic and synchronised animation (hover, reversal, tap, Escape and reduced motion), preference validation/persistence, retired preview queries, article metadata preservation, all three publication styles and four condensed Writings entries.');
 
@@ -177,7 +173,7 @@ async function browserChecks(){
     for(const width of [320,390,768,1920]){
       await page.setViewportSize({width,height:900});
       await page.goto(base+'/writings/excellence-born-of-insecurity/');
-      await page.locator('.article-age').waitFor();await page.evaluate(()=>document.fonts.ready);
+      await page.locator('.post-context .article-age').waitFor();await page.evaluate(()=>document.fonts.ready);
       for(const style of ['byline','ledger','inset']){
         await page.evaluate(style=>ArticleAge.set({style,months:6}),style);
         const fit=await page.locator('.post-context').evaluate(el=>{const box=el.getBoundingClientRect();return {height:box.height,overflow:el.scrollWidth>el.clientWidth,pageOverflow:document.documentElement.scrollWidth>innerWidth};});

@@ -131,7 +131,7 @@
   // the feather passes so overlapping erasures cannot wipe out that trace.
   const suppression=.9;
   restContext.save();restContext.clip(area.feather,'evenodd');
-  let previous=0;
+    let previous=0;
   for(let i=1;i<=24;i++){
    const t=i/25,darkness=suppression*t*t*(3-2*t);
    restContext.globalAlpha=(darkness-previous)/(1-previous);previous=darkness;
@@ -309,14 +309,14 @@
  function ribbonPath(top,bottom){
   const far=[],phone=phoneLayout.matches;
   // Use the rendered tracks and actual glyph ink, not the wider layout exclusion.
-  const add=(x,y,slope,progress)=>{
+  const halfSpan=(ribbonTracks(phone)-1)/2*(phone?11:15*width/1920);
+  const add=(x,y,slope,swell,glyphScale)=>{
    const length=Math.hypot(1,slope),nx=phone?-slope/length:1/length,ny=phone?1/length:-slope/length;
-   const half=(phone?22:67.5*width/1920)*ribbonTrackScale(progress);
-   const high=half+ribbonDescent*ribbonGlyphScale(progress);
+   const high=halfSpan*swell+ribbonDescent*glyphScale;
    far.push([x+nx*high,y+ny*high]);
   };
-  if(phone){for(let x=-100;x<=width+100;x+=4){const f=ribbonPhoneFrame(x,width);add(x,f.y,f.slope,x/width);}}
-  else{for(let y=Math.floor((top-180)/6)*6;y<=bottom+180;y+=6)add(ribbonX(y,width),y,ribbonSlope(y,width),y/ribbonExtent);}
+  if(phone){for(let x=-100;x<=width+100;x+=4){const f=ribbonPhoneFrame(x,width);add(x,f.y,f.slope,ribbonTrackScale(x/width),ribbonGlyphScale(x/width));}}
+  else{for(let y=Math.floor((top-180)/6)*6;y<=bottom+180;y+=6){const f=ribbonArtFrame(y,width);add(f.x,y,f.slope,f.swell,f.glyphScale);}}
   // Clear the entire navigation side. On phones the ribbon runs horizontally,
   // so the text stays on its content side (below the ribbon).
   const first=far[0],last=far[far.length-1];
@@ -357,9 +357,9 @@
   for(let row=Math.floor(paintTop/lineHeight)-1;row<=Math.ceil(paintBottom/lineHeight);row++){
    const entry=textRows[((row%textRows.length)+textRows.length)%textRows.length];
    restContext.wordSpacing='0px';
-   for(let column=0;column<=Math.floor(width/entry.width);column++){
-    restContext.fillText(entry.text,column*entry.width,row*lineHeight+fontSize*.86);
-   }
+      // Let the canvas place adjacent copies with the font it actually paints.
+      const copies=Math.ceil(width/Math.max(1,entry.width))+1;
+      restContext.fillText(entry.text.repeat(copies),0,row*lineHeight+fontSize*.86);
   }
   restContext.restore();
   if(typeof ribbonX==='function'){
