@@ -1,31 +1,175 @@
-.credits-page{max-width:1240px;margin-inline:auto;padding-bottom:90px}
-.credits-page h1{margin-bottom:clamp(36px,5vw,72px)}
-.credits-page .reference-section{padding:36px 0 40px;border-color:#ffffff1c}
-.credits-page .reference-copy{max-width:none;display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2.5fr);column-gap:clamp(24px,5vw,72px);align-items:start}
-.credits-page h2{grid-column:1;grid-row:1 / span 12;font-size:clamp(23px,2.1vw,30px);line-height:1.25;color:var(--paper)}
-.credits-page .reference-copy>:not(h2){grid-column:2}
-.credits-page .reference-copy>ul{margin-top:0;margin-bottom:0}
-.credits-page p,.credits-page li{font-size:18px;line-height:1.65}
-.credits-page li{margin-bottom:12px;padding-left:4px}
-.credits-page li::marker{color:#777169}
-.credits-page p:last-child,.credits-page li:last-child{margin-bottom:0}
-.credits-songs{margin-top:8px;border:1px solid #ffffff20;border-radius:6px;background:linear-gradient(125deg,#ffffff04,transparent)}
-.credits-songs summary{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;cursor:pointer;list-style:none;padding:18px 48px 18px 20px;font:500 15px/1.5 'Space Grotesk',sans-serif;color:var(--paper);transition:color .2s,background .2s}
-.credits-songs summary::-webkit-details-marker{display:none}
-.credits-songs summary::after{content:'+';position:absolute;right:20px;color:var(--orange);font-size:22px;font-weight:400}
-.credits-songs[open] summary::after{content:'−'}
-.credits-songs summary:is(:hover,:focus-visible){color:var(--orange);background:#ffffff04}
-.credits-songs summary:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
-.song-count{color:var(--muted);font-size:12px;white-space:nowrap}
-.credits-songs ol{margin:0 20px 8px;padding:8px 0 8px 28px;border-top:1px solid #ffffff16}
-.credits-page .credits-songs li{font-size:16px;margin:0;padding:10px 0 10px 5px;color:var(--muted);border-bottom:1px solid #ffffff0c}
-.credits-page .credits-songs li:last-child{border-bottom:0}
-@media(max-width:700px){
- .credits-page .reference-copy{display:block}
- .credits-page .reference-section{padding:26px 0 30px}
- .credits-page h2{margin-bottom:20px}
- .credits-page p,.credits-page li{font-size:17px}
- .credits-songs summary{padding-left:16px;font-size:14px}
- .credits-songs ol{margin-inline:16px;padding-left:22px}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../assets/fonts/IBMPlexMono-Regular.ttf') format('truetype');
+  font-display: swap;
 }
-@media(prefers-reduced-motion:reduce){.credits-songs summary{transition:none}}
+
+.credits-page { --credit-rule: #484640; flex: 1; min-height: 0; }
+.credits-page :is(.brand-navigation, .manual-layout, .manual-content) { max-width: none; }
+.credits-title {
+  --heading-1-size: max(48px, calc(var(--heading-2-size) * 1.65));
+  min-height: 0;
+  margin: 0 0 .65em;
+}
+@media (width > 1100px) {
+  .credits-page .manual-layout { column-gap: 2vw; padding-inline-end: clamp(24px, 2vw, 56px); }
+}
+
+.credit-section {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2.4fr);
+  gap: 16px clamp(24px, 3vw, 52px);
+  padding-block: clamp(26px, 3vw, 52px);
+  border-top: 1px solid var(--credit-rule);
+  scroll-margin-top: 16px;
+}
+.credit-section h2 { margin: 0; }
+@media (width > 750px) {
+  .credit-section:not(.credit-feature) > h2 {
+    align-self: start;
+    margin-top: -.18em;
+  }
+}
+.credit-section .reference-copy { max-width: none; }
+.credit-section p:last-child { margin-bottom: 0; }
+.credit-feature { display: block; }
+.credit-feature h2 { margin-bottom: .65em; }
+
+.type-credits {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-start: 1px solid var(--grid-rule);
+  border-inline-start: 1px solid var(--grid-rule);
+}
+.type-credits > div {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: clamp(22px, 2.5vw, 48px);
+  border-block-end: 1px solid var(--grid-rule);
+  border-inline-end: 1px solid var(--grid-rule);
+  text-align: center;
+}
+.type-credits dt {
+  font-weight: 700;
+  --link-color: var(--paper);
+  font-size: clamp(30px, 2.6vw, 56px);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.type-credits dt a { color: var(--paper); text-decoration: none; }
+.type-credits div:nth-child(2) dt { font-family: 'Space Grotesk', sans-serif; }
+.type-credits div:nth-child(3) dt { font-family: 'Source Code Pro', monospace; }
+.type-credits div:nth-child(4) dt { font-family: 'IBM Plex Mono', monospace; }
+.type-credits dd { max-width: 46ch; margin: 0; text-wrap: pretty; }
+.type-credits dt + dd { margin: .35em 0 .85em; color: var(--muted); }
+
+.body-copy > p + .credit-disclosure { margin-top: 1.12em; }
+.credit-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .5em .9em;
+  border: 1px solid var(--credit-rule);
+  cursor: pointer;
+  list-style: none;
+}
+.credit-disclosure summary::-webkit-details-marker { display: none; }
+.credit-disclosure summary::after {
+  content: '';
+  width: .42em;
+  height: .42em;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.1em) rotate(45deg);
+  transition: transform .2s;
+}
+.credit-disclosure[open] summary::after { transform: translateY(.1em) rotate(225deg); }
+.credit-disclosure summary:is(:hover,:focus-visible) { border-color: var(--muted); }
+.credit-count { color: var(--muted); white-space: nowrap; font-size: .85em; }
+.credit-disclosure .index-table { margin-top: .8em; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(details::details-content) {
+    .credit-disclosure::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      overflow: clip;
+      /* Sweep a soft edge across the whole table, including its rules. */
+      mask-image: linear-gradient(to right, black 44%, transparent 50%);
+      mask-size: 230% 100%;
+      mask-position: right;
+      mask-repeat: no-repeat;
+      transition: mask-position .24s ease-in-out,
+                  grid-template-rows .18s ease-in-out .16s,
+                  content-visibility .34s allow-discrete;
+    }
+    .credit-disclosure[open]::details-content {
+      grid-template-rows: 1fr;
+      mask-position: left;
+      transition-delay: .10s, 0s, 0s;
+    }
+    .credit-table-body { min-height: 0; overflow: hidden; }
+  }
+}
+
+.films-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  margin-bottom: 1em;
+}
+.films-heading h2 { margin: 0; }
+.film-preview-toggle {
+  background: none;
+  color: var(--muted);
+  border: 0;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  cursor: pointer;
+}
+.film-preview-toggle svg { width: 22px; height: 22px; fill: currentColor; }
+.film-preview-toggle .film-pause, .film-preview-toggle.is-playing .film-play { display: none; }
+.film-preview-toggle.is-playing .film-pause { display: block; }
+.film-preview-toggle:is(:hover, :focus-visible) { color: var(--paper); }
+.film-credits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.7vw, 28px);
+  margin-top: 1.5em;
+}
+.film-credits a {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--grid-rule);
+  border-radius: 14px;
+  background: #232322;
+  text-decoration: none;
+  transition: border-color .18s;
+}
+.film-credits a:is(:hover, :focus-visible) { border-color: var(--orange); }
+.film-thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  pointer-events: none;
+}
+.film-caption { display: block; padding: 1em; color: var(--paper); }
+.film-caption small { display: block; margin-top: .45em; color: var(--muted); }
+
+@media (max-width: 750px) {
+  .credit-section { grid-template-columns: 1fr; }
+}
+@media (max-width: 580px) {
+  .credit-disclosure table { table-layout: fixed; overflow-wrap: anywhere; }
+  .credit-disclosure th:first-child { width: 42%; }
+  .type-credits { grid-template-columns: 1fr; }
+  .film-credits { grid-template-columns: 1fr; }
+}

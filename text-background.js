@@ -306,22 +306,41 @@
    if(affected.length)drawBand(Math.min(...affected.map(w=>w.top-w.size)),Math.max(...affected.map(w=>w.bottom+w.size)));
   }
  }
- function ribbonPath(top,bottom){
-  const far=[],phone=phoneLayout.matches;
+ function ribbonShadow(top,bottom){
+  const edge=[],phone=phoneLayout.matches;
   // Use the rendered tracks and actual glyph ink, not the wider layout exclusion.
   const halfSpan=(ribbonTracks(phone)-1)/2*(phone?11:15*width/1920);
   const add=(x,y,slope,swell,glyphScale)=>{
    const length=Math.hypot(1,slope),nx=phone?-slope/length:1/length,ny=phone?1/length:-slope/length;
    const high=halfSpan*swell+ribbonDescent*glyphScale;
-   far.push([x+nx*high,y+ny*high]);
+   const edgeY=y+ny*high;
+   const depth=phone?1:ribbonFadeFactor(edgeY,width/1920);
+   // Let the feather just graze the outer letters at the grey ends.
+   const inset=.25*15*width/1920*swell*(1-depth)**2;
+   const spread=fontSize*5*(.30+.70*depth)+inset;
+   edge.push({x:x+nx*(high-inset),y:edgeY-ny*inset,dx:nx*spread,dy:ny*spread});
   };
   if(phone){for(let x=-100;x<=width+100;x+=4){const f=ribbonPhoneFrame(x,width);add(x,f.y,f.slope,ribbonTrackScale(x/width),ribbonGlyphScale(x/width));}}
   else{for(let y=Math.floor((top-180)/6)*6;y<=bottom+180;y+=6){const f=ribbonArtFrame(y,width);add(f.x,y,f.slope,f.swell,f.glyphScale);}}
   // Clear the entire navigation side. On phones the ribbon runs horizontally,
   // so the text stays on its content side (below the ribbon).
-  const first=far[0],last=far[far.length-1];
-  const outside=phone?[[last[0],-180],[first[0],-180]]:[[-width,last[1]],[-width,first[1]]];
-  const path=new Path2D();far.concat(outside).forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));path.closePath();return path;
+  const first=edge[0],last=edge[edge.length-1];
+  function fillTo(distance){
+   restContext.beginPath();
+   restContext.moveTo(first.x+distance*first.dx,first.y+distance*first.dy);
+   for(const point of edge)restContext.lineTo(point.x+distance*point.dx,point.y+distance*point.dy);
+   if(phone){restContext.lineTo(last.x,-180);restContext.lineTo(first.x,-180);}
+   else{restContext.lineTo(-width,last.y);restContext.lineTo(-width,first.y);}
+   restContext.closePath();restContext.fill();
+  }
+  restContext.globalCompositeOperation='destination-out';restContext.fillStyle='#000';
+  let previous=0;
+  for(let i=1;i<=24;i++){
+   const t=i/25,darkness=1-Math.sin((1-t)*Math.PI/2);
+   restContext.globalAlpha=(darkness-previous)/(1-previous);previous=darkness;
+   fillTo(1-t);
+  }
+  restContext.globalAlpha=1;fillTo(0);restContext.globalCompositeOperation='source-over';
  }
  function buildStrip(top){
   stats.stripBuilds++;
@@ -362,18 +381,7 @@
       restContext.fillText(entry.text.repeat(copies),0,row*lineHeight+fontSize*.86);
   }
   restContext.restore();
-  if(typeof ribbonX==='function'){
-   const path=ribbonPath(paintTop,paintBottom),fade=fontSize*5;
-   restContext.globalCompositeOperation='destination-out';restContext.fillStyle='#000';restContext.strokeStyle='#000';restContext.lineJoin='round';
-   let previous=0;
-   for(let i=1;i<=24;i++){
-    const t=i/25,darkness=1-Math.sin((1-t)*Math.PI/2);
-    restContext.globalAlpha=(darkness-previous)/(1-previous);previous=darkness;
-    restContext.lineWidth=2*fade*(1-t);restContext.stroke(path);
-   }
-   // The ribbon and navigation side are clear; the content-side feather is partial.
-   restContext.globalAlpha=1;restContext.fill(path);restContext.globalCompositeOperation='source-over';
-  }
+  if(typeof ribbonX==='function')ribbonShadow(paintTop,paintBottom);
   fadeWritings(paintTop,paintBottom);
   restContext.setTransform(1,0,0,1,0,0);
   tintRest();

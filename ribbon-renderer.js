@@ -38,6 +38,7 @@ class RibbonGraphics {
       uniform float u_length;
       uniform float u_time;
       uniform float u_fadeDepth;
+      uniform float u_fadeEnd;
       uniform vec4 u_glowCenters;
       uniform vec4 u_glowStyle;
       uniform vec4 u_auraCurve;
@@ -87,7 +88,7 @@ class RibbonGraphics {
           vec4 glow=a.a>=b.a?a:b;
           ink=mix(ink,vec4(glow.rgb,1.),glow.a);
         }
-        float depthInk = u_fadeDepth > 0.0 ? mix(.47, 1., clamp(v_position.y / u_fadeDepth, 0., 1.)) : 1.;
+        float depthInk = u_fadeDepth > 0.0 ? mix(.47, 1., clamp(min(v_position.y, u_fadeEnd - v_position.y) / u_fadeDepth, 0., 1.)) : 1.;
         gl_FragColor = ink * (alpha * depthInk);
       }`);
     this.program = gl.createProgram();
@@ -95,7 +96,7 @@ class RibbonGraphics {
     gl.linkProgram(this.program);
     gl.deleteShader(vertex); gl.deleteShader(fragment);
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(this.program));
-    this.uniforms = Object.fromEntries(['view','atlas','letters','lookupSize','atlasSize','inkSize','length','time','fadeDepth','glowCenters','glowStyle','auraCurve','auraWidth','auraPass']
+    this.uniforms = Object.fromEntries(['view','atlas','letters','lookupSize','atlasSize','inkSize','length','time','fadeEnd','fadeDepth','glowCenters','glowStyle','auraCurve','auraWidth','auraPass']
       .map(name => [name, gl.getUniformLocation(this.program, `u_${name}`)]));
     this.buffer = gl.createBuffer();
     this.attributes={position:gl.getAttribLocation(this.program,'a_position'),text:gl.getAttribLocation(this.program,'a_text')};
@@ -118,7 +119,7 @@ class RibbonGraphics {
     });
   }
 
-  build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeDepth = 0}) {
+  build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeEnd = 0, fadeDepth = 0}) {
     const gl = this.gl;
     this.width = width; this.documentTop = documentTop;
     this.minY = Infinity; this.maxY = -Infinity;
@@ -126,6 +127,7 @@ class RibbonGraphics {
     this.canvas.hidden = false;
     gl.useProgram(this.program);
     gl.uniform1f(this.uniforms.fadeDepth, fadeDepth);
+    gl.uniform1f(this.uniforms.fadeEnd, fadeEnd);
     this.textures.forEach(texture => gl.deleteTexture(texture));
     this.textures = [];
     const texture = (unit, filter, source, w, h) => {

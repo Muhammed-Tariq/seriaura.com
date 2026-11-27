@@ -6,8 +6,6 @@
   const revealScript=document.createElement('script');revealScript.src=local('brand-reveal.js');revealScript.defer=true;document.head.append(revealScript);
   const footer = document.querySelector('.site-footer');
   if (!footer) return;
-  // Pages stamps the deployed copy with the last revision of the public files.
-  const updatedAt = '2026-11-26T04:12:07Z';
   const startedAt = '2026-09-24T14:13:59+01:00'; // First commit containing the site.
   footer.innerHTML = `
     <div class="footer-top">
@@ -29,10 +27,7 @@
   const stamp = new Intl.DateTimeFormat('en-GB', {
     day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Europe/London', timeZoneName:'short'
   });
-  for (const [label, iso, icon] of [
-    ['Website age', startedAt, '<path d="M5 3h14M5 21h14M7 3v2c0 3.5 2 5 5 7-3 2-5 3.5-5 7v2m10-18v2c0 3.5-2 5-5 7 3 2 5 3.5 5 7v2"/><path fill="currentColor" stroke="none" d="M9 7h6l-3 3zm-.2 12c.4-1.8 1.8-2.8 3.2-3.8 1.4 1 2.8 2 3.2 3.8z"/>'],
-    ['Last updated', updatedAt, '<path d="M3 5v5h5M3.6 10a8.5 8.5 0 1 1 .9 6M12 7v5l3 2"/>']
-  ]) {
+  function addClock(label, iso, icon) {
     const clock = document.createElement('time');
     clock.className = 'footer-clock';
     clock.dateTime = iso;
@@ -46,6 +41,14 @@
     }
     history.append(clock);
   }
+  addClock('Website age', startedAt, '<path d="M5 3h14M5 21h14M7 3v2c0 3.5 2 5 5 7-3 2-5 3.5-5 7v2m10-18v2c0 3.5-2 5-5 7 3 2 5 3.5 5 7v2"/><path fill="currentColor" stroke="none" d="M9 7h6l-3 3zm-.2 12c.4-1.8 1.8-2.8 3.2-3.8 1.4 1 2.8 2 3.2 3.8z"/>');
+  fetch(local('site-version.json'), {cache:'no-cache'})
+    .then(response => {
+      if (!response.ok) throw new Error('Site version unavailable');
+      return response.json();
+    })
+    .then(({updatedAt}) => addClock('Last updated', updatedAt, '<path d="M3 5v5h5M3.6 10a8.5 8.5 0 1 1 .9 6M12 7v5l3 2"/>'))
+    .catch(() => history.append('Last updated unavailable'));
   // social-art:start
   // Local icon geometry; regenerated with node tools/build-social-icons.cjs.
   const socialIconArt = {

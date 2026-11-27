@@ -22,6 +22,8 @@ let ribbonText = 'For progeny and posterity. ';
 let resizeFrame;
 let ribbonOpeningHeight = 0;
 let ribbonExtent = 1;
+let ribbonSectionMidpoint = 0;
+const ribbonFadeHeight = 880; // Design pixels shared by the ink and its shadow.
 let measuredWidth = 0;
 let measuredPhoneLayout = null;
 let ribbonRenderKey = '';
@@ -357,29 +359,33 @@ function ribbonSlope(y, width) {
   return (ribbonArtX(y+step, width) - ribbonArtX(y-step, width)) / (2*step);
 }
 
+function ribbonFadeFactor(y, scale) {
+  const distance = Math.min(y, ribbonExtent - y);
+  return Math.max(0, Math.min(1, distance / (ribbonFadeHeight * scale)));
+}
+
 function ribbonArtFrame(y, width) {
   const progress = y / ribbonExtent;
   if (content.ribbonStyle === 'spacing') {
     return {x:ribbonX(y, width), slope:ribbonSlope(y, width), swell:ribbonTrackScale(progress), glyphScale:ribbonGlyphScale(progress), stretch:1};
   }
   const scale = width / 1920, height = y / scale;
-  const ease = t => t*t*(3-2*t);
-  const near = ease(Math.max(0, Math.min(1, height / 1080)));
-  const blend = ease(Math.max(0, Math.min(1, (height - 1080) / 820)));
-  const mix = (front, rest) => front + (rest-front)*blend;
-  // Widen the tracks again as the ribbon rounds the opposite side of the page.
-  // The raised cosine meets the existing width with a flat tangent at both ends.
-  const farTurn = ribbonDesign.turn + ribbonDesign.span;
-  const distanceFromTurn = Math.min(1, Math.abs(height - farTurn) / (ribbonDesign.span * .38));
-  const secondSwell = .28 * (1 + Math.cos(Math.PI * distanceFromTurn)) / 2;
-  const baseWidth = mix(.55 + .67*near, ribbonTrackScale(progress));
-  const magnification = 1 + secondSwell / baseWidth;
+  const ease = fraction => {
+    const t = Math.max(0, Math.min(1, fraction));
+    return t*t*(3-2*t);
+  };
+  const peak = Math.max(ribbonDesign.turn + ribbonDesign.span, ribbonSectionMidpoint / scale);
+  const opening = ease(height / 1080);
+  const crest = ease((height - 1080) / (peak - 1080));
+  const taper = ease((height - peak) / Math.max(1, ribbonExtent / scale - peak));
+  // Scale the lettering with its tracks as the ribbon approaches the far turn.
+  const magnification = 1 + .12 * crest;
   return {
     x: ribbonArtX(y, width),
     slope: ribbonSlope(y, width),
-    swell: baseWidth * magnification,
-    glyphScale: mix(.76 + .57*near, ribbonGlyphScale(progress)) * magnification,
-    stretch: mix(.82 + .52*near, 1) * magnification
+    swell: (.55 + .67*opening) * magnification * (1-taper) + .65*taper,
+    glyphScale: (.76 + .57*opening) * magnification * (1-taper) + .90*taper,
+    stretch: (.82 + .52*opening) * magnification * (1-taper) + taper
   };
 }
 
@@ -592,7 +598,7 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
   if (!ribbonGraphicsUnavailable && !ribbonGraphics?.lost) {
     try {
       ribbonGraphics ||= new RibbonGraphics(group.ownerSVGElement);
-      ribbonGraphics.build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeDepth:isPhone ? 0 : 880 * scale});
+      ribbonGraphics.build({width, documentTop, fontSize, advance, total, rows, frameAt, position, isPhone, fadeEnd:ribbonExtent, fadeDepth:isPhone ? 0 : ribbonFadeHeight * scale});
       group.replaceChildren();
       group.ownerSVGElement.dataset.renderer = 'webgl';
       ribbonPainter = seconds => ribbonGraphics.paint(seconds, ribbonViewportTop, ribbonViewportHeight);
@@ -638,7 +644,7 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
         const distance = (i + fraction) * advance;
         const frame = frameAt(distance);
         const point = position(frame, row.offset);
-        if (!isPhone) slot.glyph.setAttribute('opacity', .47 + .53 * Math.max(0, Math.min(1, point.y / (880 * scale))));
+        if (!isPhone) slot.glyph.setAttribute('opacity', .47 + .53 * ribbonFadeFactor(point.y, scale));
         const before = position(frameAt(distance - advance / 2), row.offset);
         const after = position(frameAt(distance + advance / 2), row.offset);
         // Recycle fixed slots by one character at a time: no reset of the whole
@@ -730,6 +736,10 @@ function layoutRibbon() {
     if (Math.abs(main.getBoundingClientRect().height - ribbonExtent) < scale) break;
   }
   // Follow the actual end of the second text block as fonts and wrapping settle.
+  if (!isPhone) {
+    const headings = ['musings','thousings'].map(id => document.getElementById(id).getBoundingClientRect().top);
+    ribbonSectionMidpoint = (headings[0] + headings[1]) / 2 - main.getBoundingClientRect().top;
+  }
   const scrapbook = main.querySelector('.scrapbook');
   const copyBottom = main.querySelector('#further .continuation-copy').getBoundingClientRect().bottom;
   scrapbook.style.setProperty('--scrapbook-top', `${copyBottom - main.getBoundingClientRect().top + 40 * scale}px`);
@@ -741,7 +751,7 @@ function layoutRibbon() {
   const ribbonMovement = content.ribbonMovement === 'together' ? 'together' : 'alternating';
   // The horizontal phone ribbon depends on width and heading position, not
   // the depth of the reading text. Reuse its mesh during inline disclosures.
-  const extentKey = isPhone ? ribbonPhoneY : `${height}:${ribbonExtent}`;
+  const extentKey = isPhone ? ribbonPhoneY : `${height}:${ribbonExtent}:${ribbonSectionMidpoint}`;
   const renderKey = `${ribbonDesign.id}:${ribbonStyle}:${ribbonMovement}:${isPhone}:${width}:${extentKey}:${ribbonOpeningHeight}:${ribbonText}`;
   if (renderKey === ribbonRenderKey) {
     // Height-only viewport changes still resize a paused drawing surface.

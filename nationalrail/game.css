@@ -70,7 +70,9 @@ svg.leaflet-tile { overflow:hidden;stroke:none;fill:none }
 .line-toggle:hover {background:var(--inset)}
 .line-toggle::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
 .line-toggle[aria-expanded=true]::after {transform:rotate(45deg)}
-.line-stations {margin:0 12px 6px 31px;font-size:11px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.line-section {content-visibility:auto;contain-intrinsic-block-size:auto 46px}
+.line-stations {margin:0 12px 0 31px;overflow:hidden;font-size:11px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.line-stations::after {content:'';display:block;height:6px}
 .unnamed-count {color:var(--muted)}
 .rail-grid .rail-stop {--rim:#66635f;--centre:#f8f7f4}
 .rail-grid .rail-stop.found {--rim:#693506;--centre:#ff922f}
@@ -86,10 +88,7 @@ svg.leaflet-tile { overflow:hidden;stroke:none;fill:none }
 #guess-submit:hover,#guess-submit:focus-visible {background:var(--line);color:var(--ink)}
 .game .notification[data-kind=success] {border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .unknown-name {color:var(--muted);font-weight:400}
-.line-fold {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 160ms ease,opacity 120ms ease}
-.line-fold.is-open {grid-template-rows:1fr;opacity:1}
-.line-clip {overflow:hidden;min-height:0}
-.line-toggle::after {transition:transform 160ms ease}
+.line-toggle::after {transition:transform 135ms ease-out}
 .leaflet-regionShade-pane {opacity:0;transition:opacity 130ms ease;pointer-events:none}
 .rail-grid .rail-label.is-muted {opacity:.28}
 .sidebar-header .title-row {justify-content:flex-start;gap:15px;margin-bottom:20px}
@@ -111,7 +110,7 @@ svg.leaflet-tile { overflow:hidden;stroke:none;fill:none }
 .sidebar-footer #reset-button {width:100%}
 @supports (interpolate-size: allow-keywords) {
   .region-children {interpolate-size:allow-keywords}
-  .region-children::details-content {height:0;overflow:clip;transition:height 160ms ease,content-visibility 160ms allow-discrete}
+  .region-children::details-content {height:0;overflow:clip;transition:height 135ms ease-out,content-visibility 135ms allow-discrete}
   .region-children[open]::details-content {height:auto}
 }
 .toast-enter {animation:rail-toast-in 110ms ease-out both}
@@ -127,9 +126,10 @@ svg.leaflet-tile { overflow:hidden;stroke:none;fill:none }
 .guess-form .search-icon,#station-input::placeholder {color:var(--muted);opacity:1}
 #station-input {color:var(--ink)}
 .unknown-name {color:var(--unknown-ink)}
-.line-fold {transition:grid-template-rows 235ms cubic-bezier(.25,.75,.25,1),opacity 170ms ease}
-.line-toggle::after {transition:transform 220ms cubic-bezier(.25,.75,.25,1)}
-.line-fold.is-open {opacity:1}
+@media(max-width:700px){
+  .sidebar {transition:transform 165ms ease-out,visibility 0s 165ms}
+  .sidebar.is-open {transition-delay:0s}
+}
 
 /* Menu typography follows the site's Sentient headings and Space Grotesk controls. */
 dialog {color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 16px 64px #0003}

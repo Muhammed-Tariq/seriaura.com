@@ -11,7 +11,8 @@
 .writings-substack a:hover,.writings-substack a:focus-visible{color:#ffbf78}
 .home-writings .post-list{list-style:none;padding:0;margin:0;border-top:1px solid #65615a}
 .home-writings .post-list li{margin:0;border-bottom:1px solid #46433f}
-.home-writings .post-link{display:block;padding:calc(19 * var(--unit)) 0;text-decoration:none}
+.home-writings .post-link{display:block;text-decoration:none}
+.home-writings .post-link,.index-table :is(th,td){padding:calc(19 * var(--unit)) 0}
 .post-summary{min-width:0;flex:1}
 .home-writings .post-title-row{display:block}
 .home-writings .blog-meta{display:flex;align-items:center;flex-wrap:wrap;gap:calc(4 * var(--unit)) calc(12 * var(--unit));color:var(--muted);font-family:'Space Grotesk',Arial,sans-serif;font-size:calc(12.5 * var(--unit));line-height:1.5;font-variant-numeric:tabular-nums}
@@ -22,9 +23,10 @@
   .writings-boundary{display:block}
   .home-writings .writings-heading,.home-writings .writings-substack,.home-writings .blog-meta,.home-writings .post-title-row,.home-writings .post-summary>p{margin-left:var(--ribbon-inset,0px)}
   .home-writings .post-list,.home-writings .post-list li{position:relative;border:0;padding-left:0}
-  .home-writings .post-list::before,.home-writings .post-list li::after{content:"";position:absolute;left:var(--rule-inset,0px);right:var(--rule-end-inset,0px);height:1px;background:linear-gradient(to right,var(--writings-rule) 75%,transparent);pointer-events:none}
-  .home-writings .post-list::before{top:0}
-  .home-writings .post-list li::after{bottom:0}
+  .home-writings .post-list::before,.home-writings .post-list li::after,
+  .index-table::before,.index-table tr::after{content:"";position:absolute;left:var(--rule-inset,0px);right:var(--rule-end-inset,0px);height:1px;background:linear-gradient(to right,var(--writings-rule) 75%,transparent);pointer-events:none}
+  .home-writings .post-list::before,.index-table::before{top:0}
+  .home-writings .post-list li::after,.index-table tr::after{bottom:0}
 @media(width > 1100px){
   .home-writings{margin-left:var(--writings-outset,0px)}
   .home-writings .post-link[href="writings/elucidating-my-obsession-with-a-random/"] h3{max-width:21em;text-wrap:balance}
@@ -37,7 +39,7 @@
   .closing-row .closing-portraits{--portrait-base-unit:min(1px,calc((100vw - 112px) / 650))}
   .home-writings .writings-heading h2{font-size:30px}
   .writings-substack{font-size:13px}
-  .home-writings .post-link{padding:19px 16px}
+  .home-writings .post-link,.index-table :is(th,td){padding:19px 16px}
   .home-writings .blog-meta{font-size:11px;gap:4px 14px}
   .home-writings h3{font-size:23px;margin:7px 0 5px}
   .home-writings h3:has(.post-pin){text-wrap:balance}
@@ -50,3 +52,19 @@
   .closing-row .closing-portraits [data-photo="orange-hat"]{margin-left:0}
   .home-writings h3{font-size:21px}
 }
+
+/* Two-column credits use the Writings index's open edge and row spacing. */
+.index-table {
+  --writings-rule: var(--grid-rule);
+  position: relative;
+  width: 100%;
+  border-spacing: 0;
+  border-inline-start: 1px solid var(--writings-rule);
+  text-align: left;
+  font: inherit;
+}
+.index-table tr { position: relative; }
+.index-table :is(th, td) { text-align: start; vertical-align: baseline; }
+.index-table tr > :first-child { padding-inline-start: max(16px, 1em); }
+.index-table th[scope="col"] { color: var(--muted); font-weight: 500; }
+.index-table th[scope="row"] { width: 42%; padding-right: 1em; font-weight: 400; }

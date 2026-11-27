@@ -9,11 +9,20 @@ const before=await page.evaluate(()=>({at:performance.now(),...siteTextBackgroun
 assert.equal(after.stripBuilds,before.stripBuilds);assert.equal(after.pending,false);console.log(name+': background remains stationary');
 await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>!siteTextBackground.diagnostics().pending);
 await page.goto(base+'/credits/');await page.locator('html.entrance-complete').waitFor();
-assert.equal(await page.locator('.credits-songs').getAttribute('open'),null);assert.equal(await page.locator('.credits-songs li').count(),19);
+const menus=page.locator('.credit-disclosure');
+assert.equal(await menus.count(),2);
+for(const [index, rows] of [19,7].entries()){
+  const menu=menus.nth(index);
+  assert.equal(await menu.getAttribute('open'),null);
+  assert.equal(await menu.locator('tbody tr').count(),rows);
+  await menu.locator('summary').click();
+  assert(await menu.locator('table').isVisible());
+  assert.equal(await menu.locator('table').evaluate(table=>getComputedStyle(table).borderLeftWidth),'1px');
+  await menu.locator('summary').press('Enter');
+  assert(!(await menu.locator('table').isVisible()));
+}
 const link=page.locator('.reference-copy a').first();await link.hover();await page.waitForTimeout(300);assert.equal(await link.evaluate(el=>getComputedStyle(el).color),'rgb(255, 191, 120)');
 await page.screenshot({path:'.preview-refresh/credits-polished-'+name+'.png',fullPage:true});
-await page.locator('.credits-songs summary').click();assert(await page.locator('.credits-songs ol').isVisible());
-await page.locator('.credits-songs summary').focus();await page.keyboard.press('Enter');assert(!(await page.locator('.credits-songs ol').isVisible()));
 for(const width of [320,390,768,901,1100,1440,1920]){
 await page.setViewportSize({width,height:1000});await page.waitForTimeout(100);
 const changed=await page.locator('.site-footer').evaluate(el=>({height:el.offsetHeight,logo:el.querySelector('.brand-crop').getBoundingClientRect().toJSON()}));
@@ -21,6 +30,6 @@ const original=await page.addStyleTag({content:'.footer-brand .brand-crop{transf
 const old=await page.locator('.site-footer').evaluate(el=>({height:el.offsetHeight,logo:el.querySelector('.brand-crop').getBoundingClientRect().width}));await original.evaluate(el=>el.remove());
 assert.equal(changed.height,old.height);assert(changed.logo.width>old.logo);assert(changed.logo.left>=0&&changed.logo.right<=width);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }
-await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.locator('.credits-songs summary').click();await page.screenshot({path:'.preview-refresh/credits-polished-mobile-'+name+'.png',fullPage:true});
+await page.setViewportSize({width:390,height:844});await page.evaluate(()=>scrollTo(0,0));await page.locator('#songs-label').click();await page.screenshot({path:'.preview-refresh/credits-polished-mobile-'+name+'.png',fullPage:true});
 assert.deepEqual(errors,[]);console.log(name+': Credits disclosure/hover/mobile, footer size, stationary background and reduced motion passed');await browser.close();
 }}finally{await new Promise(resolve=>server.close(resolve));}})().catch(e=>{console.error(e);process.exit(1)});

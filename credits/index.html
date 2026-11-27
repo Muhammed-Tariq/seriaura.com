@@ -9,9 +9,17 @@
   <title>Credits — Seriaura</title>
   <script src="../site-options.js"></script>
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../mediaqueries.css">
   <link rel="stylesheet" href="../footer.css">
   <link rel="stylesheet" href="../info-pages.css">
+  <link rel="stylesheet" href="../brand-guidelines/manual-navigation.css">
+  <link rel="stylesheet" href="../writings.css">
+  <link rel="stylesheet" href="../footnotes.css">
   <link rel="stylesheet" href="credits.css">
+  <script src="film-previews.js" defer></script>
+  <script src="../footnotes.js" defer></script>
+  <script src="../sidebar.js" defer></script>
+  <script src="../brand-guidelines/manual-navigation.js" defer></script>
   <link rel="stylesheet" href="../rolling-number.css">
   <link rel="stylesheet" href="../article-age.css">
   <script src="../rolling-number.js" defer></script>
@@ -21,78 +29,165 @@
   <link rel="icon" type="image/png" href="../assets/favicon.png">
 </head>
 <body class="info-layout">
-  <main id="main" class="info-page reference-page credits-page" tabindex="-1">
-    <a class="back-home" href="../home">Home</a>
-    <h1>Credits</h1>
-    <section class="reference-section" aria-labelledby="type-title">
-      <div class="reference-copy">
-        <h2 id="type-title">Typography</h2>
-        <ul>
-          <li><a href="https://www.fontshare.com/fonts/sentient">Sentient</a> — the headings and reading text.</li>
-          <li><a href="https://github.com/floriankarsten/space-grotesk">Space Grotesk</a> — the interface and countdowns.</li>
-          <li><a href="https://github.com/adobe-fonts/source-code-pro">Source Code Pro</a> — the text art, ribbons and article arcs.</li>
-          <li><a href="https://github.com/IBM/plex">IBM Plex Mono</a> — pronunciation guides.</li>
-        </ul>
+  <a class="skip-link" href="#credits-title">Skip to credits</a>
+  <main id="main" class="credits-page" data-footnote-scope="credits" tabindex="-1">
+    <div class="info-page reference-page brand-navigation">
+      <a class="back-home" href="../home">Home</a>
+    </div>
+    <div class="manual-layout">
+      <div class="manual-navigation-slot">
+        <aside class="sidebar manual-rail" data-manual-navigation aria-label="Credits navigation">
+          <nav class="chapter-nav" id="credits-navigation" aria-label="Credits sections">
+            <a href="#design" aria-current="location"><span class="flower" aria-hidden="true"></span><span>Visual design</span></a>
+            <a href="#media"><span class="flower" aria-hidden="true"></span><span>Sound &amp; film</span></a>
+            <a href="#making"><span class="flower" aria-hidden="true"></span><span>Behind the site</span></a>
+          </nav>
+        </aside>
       </div>
-    </section>
-    <section class="reference-section" aria-labelledby="symbols-title">
-      <div class="reference-copy">
-        <h2 id="symbols-title">Symbols</h2>
-        <p>The seedling, budding and evergreen symbols beside the articles come from <a href="https://maggieappleton.com/garden-history">Maggie Appleton’s digital garden</a>, recoloured for this site.</p>
-        <p>The social icons use artwork from <a href="https://simpleicons.org/">Simple Icons</a> and <a href="https://fontawesome.com/">Font Awesome Free</a>, adapted into the animations in the footer.</p>
+      <div class="manual-content home-type">
+        <h1 class="credits-title" id="credits-title" tabindex="-1">Credits</h1>
+        <section id="design" tabindex="-1" class="credit-section credit-feature" aria-labelledby="type-title">
+          <h2 id="type-title">Typography</h2>
+          <div class="reference-copy body-copy">
+            <dl class="type-credits">
+              <div>
+                <dt><a href="https://www.fontshare.com/fonts/sentient">Sentient</a></dt>
+                <dd><a href="https://www.noopurchoksi.com/design/sentient-typeface">Noopur Choksi</a> at Indian Type Foundry</dd>
+                <dd>Most text used on the website (e.g. headings and reading text, except subtitles).</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/floriankarsten/space-grotesk">Space Grotesk</a></dt>
+                <dd>Florian Karsten</dd>
+                <dd>All countdowns and text integrated as part of a countdown. I actually really wanted an excuse to use <a href="https://github.com/reddit/redditsans">Reddit Sans</a>, but mixing fonts would end up looking really ugly.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/adobe-fonts/source-code-pro">Source Code Pro</a></dt>
+                <dd>Adobe</dd>
+                <dd>All text art. I think this is one of the most aesthetically pleasing monospace fonts for this purpose, but feel free to <a href="mailto:hi@muhammedtariq.com">prove me wrong</a>.</dd>
+              </div>
+              <div>
+                <dt><a href="https://github.com/IBM/plex">IBM Plex Mono</a></dt>
+                <dd>IBM</dd>
+                <dd>All pronunciation guides.</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+        <section class="credit-section" aria-labelledby="symbols-title">
+          <h2 id="symbols-title">Symbols</h2>
+          <div class="reference-copy body-copy">
+            <p>The seedling, budding and evergreen symbols beside the articles come from Maggie Appleton’s <a href="https://maggieappleton.com/garden-history">digital garden</a>, recoloured for this site.</p>
+            <p>The social icons use artwork from <a href="https://simpleicons.org/">Simple Icons</a> and <a href="https://fontawesome.com/">Font Awesome Free</a>, adapted into the animations in the footer.</p>
+          </div>
+        </section>
+        <section class="credit-section" aria-labelledby="art-title">
+          <h2 id="art-title">Logo &amp; text art</h2>
+          <div class="reference-copy body-copy">
+            <p>The Seriaura logo and text art compositions are by me. The words woven into the text art include song lyrics.</p>
+            <details class="credit-disclosure">
+              <summary id="songs-label">Songs in the text art <span class="credit-count">19 songs</span></summary>
+              <div class="credit-table-body">
+                <table class="index-table" aria-labelledby="songs-label">
+                  <thead>
+                    <tr><th scope="col">Song</th><th scope="col">Artist</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=cu5DBzh_oPY">Glass Beach</a></th><td>glass beach</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=bw3UygAi2oo">The Sun, The Moon, The Star</a></th><td>Æther Realm</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=vWwIBemUwOI">A New Kind of Love</a></th><td>Frou Frou</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=gQvo7tZzECk">Murder</a></th><td>Within Temptation</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ahEovqzpLeU">Get Your Wish</a></th><td>Porter Robinson</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=o6jQo3-iCao">American Girls</a></th><td>Harry Styles</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=rGKfrgqWcv0">I Will Wait</a></th><td>Mumford &amp; Sons</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=e3-5YC_oHjE">I Still Haven't Found What I'm Looking For</a></th><td>U2</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=ujNeHIo7oTE">With or Without You</a></th><td>U2</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=k4V3Mo61fJM">Fix You</a></th><td>Coldplay</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=NdYWuo9OFAw">Iris</a></th><td>Goo Goo Dolls</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=SCD2tB1qILc">Frame of Mind</a></th><td>Tristam &amp; Braken</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=OIv3cmvZRTI">Three Hammers</a></th><td>DragonForce</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=knbkFOvfucQ">The Journey</a></th><td>Feint feat. Veela</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=EgkI1zI61bQ">Let Down</a></th><td>Radiohead</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=gS9o1FAszdk">The Man Who Can't Be Moved</a></th><td>The Script</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=dvgZkm1xWPE">Viva La Vida</a></th><td>Coldplay</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=O3TsVaFR870">I Am</a></th><td>Theocracy</td></tr>
+                    <tr><th scope="row"><a href="https://www.youtube.com/watch?v=KwO4W3cecBw">Shadow in the Rose Garden</a></th><td>The M Machine</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </section>
+        <section id="media" tabindex="-1" class="credit-section" aria-labelledby="sound-title">
+          <h2 id="sound-title">Sound</h2>
+          <div class="reference-copy body-copy">
+            <p>The Bard alarm uses <a href="https://soundbible.com/2056-Missile-Alert.html">Missile Alert</a> by BOMB SIREN, trimmed, very lightly denoised, and reduced in volume.<sup data-footnote><template>Can anyone <a href="mailto:hi@muhammedtariq.com">tell</a> me where this sound effect originates from?</template></sup></p>
+            <p>All name pronunciations use <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> with the British Emma voice, rendered through <a href="https://github.com/thewh1teagle/kokoro-onnx">kokoro-onnx</a>.</p>
+          </div>
+        </section>
+        <section class="credit-section credit-feature" aria-labelledby="film-title">
+          <header class="films-heading">
+            <h2 id="film-title">Event films</h2>
+            <button type="button" class="film-preview-toggle" aria-controls="film-previews" aria-label="Pause previews" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="film-play" d="m8 5 11 7-11 7Z"/><path class="film-pause" d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg>
+            </button>
+          </header>
+          <div class="reference-copy body-copy">
+            <p>The race countdowns use silent excerpts and stills from these three films.</p>
+            <div class="film-credits" id="film-previews">
+              <a href="https://www.youtube.com/watch?v=ZixL16g_TWg">
+                <video class="film-thumbnail" src="../assets/events/bath-half-loop.mp4" poster="../assets/events/bath-half-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <span class="film-caption"><span class="film-title">Bath Half 2022</span><small>My redemption half-marathon (hopefully).</small></span>
+              </a>
+              <a href="https://www.youtube.com/watch?v=EAES_u-VKyA">
+                <video class="film-thumbnail" src="../assets/events/brighton-marathon-loop.mp4" poster="../assets/events/brighton-marathon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <span class="film-caption"><span class="film-title">2026 Brighton Marathon Weekend</span><small>Did Not Fail.</small></span>
+              </a>
+              <a href="https://www.youtube.com/watch?v=ULPyw2EkQns">
+                <video class="film-thumbnail" src="../assets/events/ironman-france-loop.mp4" poster="../assets/events/ironman-france-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <span class="film-caption"><span class="film-title">2025 IRONMAN France, Nice &amp; IRONMAN 70.3 Nice</span><small>My gap year's ultimate project.</small></span>
+              </a>
+            </div>
+          </div>
+        </section>
+        <section id="making" tabindex="-1" class="credit-section" aria-labelledby="rail-title">
+          <h2 id="rail-title">Railway map</h2>
+          <div class="reference-copy body-copy">
+            <p>The station game runs on <a href="https://leafletjs.com/">Leaflet</a>. Its map uses <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors’ data</a>, tiles from <a href="https://carto.com/attributions">CARTO</a> and geography from Natural Earth. The <a href="../nationalrail/sources.html">railway sources page</a> credits the station inventories, timetables and corrections.</p>
+            <p>The idea of naming stations from memory came from <a href="https://metro-memory.com/london">Metro Memory</a>. Gerry Barney designed the <a href="https://www.networkrail.co.uk/wp-content/uploads/2022/11/Rail-Symbol-2.pdf">double arrow</a> at Design Research Unit in 1964.</p>
+          </div>
+        </section>
+        <section class="credit-section" aria-labelledby="inspiration-title">
+          <h2 id="inspiration-title">Website inspiration</h2>
+          <div class="reference-copy body-copy">
+            <details class="credit-disclosure">
+              <summary id="inspiration-label">Sites that inspired this one <span class="credit-count">7 sources</span></summary>
+              <div class="credit-table-body">
+                <table class="index-table" aria-labelledby="inspiration-label">
+                  <thead>
+                    <tr><th scope="col">Source</th><th scope="col">Inspiration</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><th scope="row"><a href="https://maggieappleton.com/">Maggie Appleton</a></th><td>for her overall design language and serif greatness.</td></tr>
+                    <tr><th scope="row"><a href="https://www.muhammedtariq.com/">Muhammed Tariq</a></th><td>(i.e. my older, uppercase website) for giving me the gall to include text art in every creative work I make.</td></tr>
+                    <tr><th scope="row"><a href="https://sadgrl.online/">sadgrl.online</a></th><td>for the use of the interchanging words in the website's main header, which I found really cool.</td></tr>
+                    <tr><th scope="row"><a href="https://www.clairebookworm.com/">Claire Wang</a></th><td>for the very cool idea of including a cutesy signature at the bottom of my website.</td></tr>
+                    <tr><th scope="row"><a href="https://megelia.me/">Megan</a></th><td>for kickstarting the idea of including text art in my website.</td></tr>
+                    <tr><th scope="row"><a href="https://www.samuelratnam.xyz/">Samuel Ratnam</a></th><td>for giving me the idea of including my exact age to the seventh decimal point somewhere on the website.</td></tr>
+                    <tr><th scope="row"><a href="https://kognise.dev/">Kognise</a></th><td>for the idea of making a brand guidelines page. I love that so much.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </section>
+        <section class="credit-section" aria-labelledby="building-title">
+          <h2 id="building-title">Building the website</h2>
+          <div class="reference-copy body-copy">
+            <p>While this website's design is entirely my doing, this website was coded largely with the help of GPT-6 Astra. All text and images have been written, taken, or sourced by me. This website's code is open-source, but I don't think it's worth <a href="https://github.com/Muhammed-Tariq/seriaura.com">reading</a> it.</p>
+          </div>
+        </section>
       </div>
-    </section>
-    <section class="reference-section" aria-labelledby="art-title">
-      <div class="reference-copy">
-        <h2 id="art-title">Logo &amp; text art</h2>
-        <p>The Seriaura logo and text art compositions are by me. The words woven into the text art include song lyrics, which belong to their respective writers.</p>
-        <details class="credits-songs">
-          <summary>Text that makes up the text art <span class="song-count">19 songs</span></summary>
-          <ol>
-          <li><a href="https://www.youtube.com/watch?v=cu5DBzh_oPY">Glass Beach</a> — glass beach</li>
-          <li><a href="https://www.youtube.com/watch?v=bw3UygAi2oo">The Sun, The Moon, The Star</a> — Æther Realm</li>
-          <li><a href="https://www.youtube.com/watch?v=vWwIBemUwOI">A New Kind of Love</a> — Frou Frou</li>
-          <li><a href="https://www.youtube.com/watch?v=gQvo7tZzECk">Murder</a> — Within Temptation</li>
-          <li><a href="https://www.youtube.com/watch?v=ahEovqzpLeU">Get Your Wish</a> — Porter Robinson</li>
-          <li><a href="https://www.youtube.com/watch?v=o6jQo3-iCao">American Girls</a> — Harry Styles</li>
-          <li><a href="https://www.youtube.com/watch?v=rGKfrgqWcv0">I Will Wait</a> — Mumford &amp; Sons</li>
-          <li><a href="https://www.youtube.com/watch?v=e3-5YC_oHjE">I Still Haven't Found What I'm Looking For</a> — U2</li>
-          <li><a href="https://www.youtube.com/watch?v=ujNeHIo7oTE">With or Without You</a> — U2</li>
-          <li><a href="https://www.youtube.com/watch?v=k4V3Mo61fJM">Fix You</a> — Coldplay</li>
-          <li><a href="https://www.youtube.com/watch?v=NdYWuo9OFAw">Iris</a> — Goo Goo Dolls</li>
-          <li><a href="https://www.youtube.com/watch?v=SCD2tB1qILc">Frame of Mind</a> — Tristam &amp; Braken</li>
-          <li><a href="https://www.youtube.com/watch?v=OIv3cmvZRTI">Three Hammers</a> — DragonForce</li>
-          <li><a href="https://www.youtube.com/watch?v=knbkFOvfucQ">The Journey</a> — Feint feat. Veela</li>
-          <li><a href="https://www.youtube.com/watch?v=EgkI1zI61bQ">Let Down</a> — Radiohead</li>
-          <li><a href="https://www.youtube.com/watch?v=gS9o1FAszdk">The Man Who Can't Be Moved</a> — The Script</li>
-          <li><a href="https://www.youtube.com/watch?v=dvgZkm1xWPE">Viva La Vida</a> — Coldplay</li>
-          <li><a href="https://www.youtube.com/watch?v=O3TsVaFR870">I Am</a> — Theocracy</li>
-          <li><a href="https://www.youtube.com/watch?v=KwO4W3cecBw">Shadow in the Rose Garden</a> — The M Machine</li>
-          </ol>
-        </details>
-      </div>
-    </section>
-    <section class="reference-section" aria-labelledby="sound-title"><div class="reference-copy"><h2 id="sound-title">Sound</h2><p>The brand-guidelines alarm uses <a href="https://soundbible.com/2056-Missile-Alert.html">Missile Alert by BOMB SIREN</a>, under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, trimmed, very lightly denoised, and reduced in volume. All name pronunciations use <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> with explicit phonemes.</p></div></section>
-    <section class="reference-section" aria-labelledby="inspiration-title">
-      <div class="reference-copy">
-        <h2 id="inspiration-title">Website inspiration</h2>
-        <ul>
-          <li><a href="https://maggieappleton.com/">Maggie Appleton</a> for her overall design language and serif greatness.</li>
-          <li><a href="https://www.muhammedtariq.com/">Muhammed Tariq</a> (i.e. my older, uppercase website) for giving me the gall to include text art in every creative work I make.</li>
-          <li><a href="https://sadgrl.online/">sadgrl.online</a> for the use of the interchanging words in the website's main header, which I found really cool.</li>
-          <li><a href="https://www.clairebookworm.com/">Claire Wang</a> for the very cool idea of including a cutesy signature at the bottom of my website.</li>
-          <li><a href="https://megelia.me/">Megan</a> for kickstarting the idea of including text art in my website.</li>
-          <li><a href="https://www.samuelratnam.xyz/">Samuel Ratnam</a> for giving me the idea of including my exact age to the seventh decimal point somewhere on the website.</li>
-          <li><a href="https://kognise.dev/">Kognise</a> for the idea of making a brand guidelines page. I love that so much.</li>
-        </ul>
-      </div>
-    </section>
-    <section class="reference-section" aria-labelledby="building-title">
-      <div class="reference-copy">
-        <h2 id="building-title">Building the website</h2>
-        <p>While this website's design is entirely my doing, this website was coded largely with the help of GPT-6 Astra. All text and images have been written, taken, or sourced by me. This website's code is open-source, but I don't think it's worth <a href="https://github.com/Muhammed-Tariq/seriaura.com">reading</a> it.</p>
-      </div>
-    </section>
+    </div>
   </main>
   <footer class="site-footer"></footer>
 </body>

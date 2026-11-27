@@ -21,7 +21,7 @@ h3:not(.display-heading){font-size:var(--heading-3-size)!important}
 h4:not(.display-heading){font-size:var(--heading-4-size)!important}
 h5:not(.display-heading),h6:not(.display-heading){font-size:18px!important}
 /* Prose hyperlinks carry the accent; navigation retains its own quiet hierarchy. */
-a[data-link-kind=hyperlink],html body :is(.footnote-trigger,.popup-note-number,.sidenote-number),[data-copy],.copy-detail{color:var(--orange,#ff8b19)!important;transition:color .18s,text-decoration-color .18s}
+a[data-link-kind=hyperlink],html body :is(.footnote-trigger,.popup-note-number,.sidenote-number),[data-copy],.copy-detail{color:var(--link-color,var(--orange,#ff8b19))!important;transition:color .18s,text-decoration-color .18s}
 a[data-link-kind=hyperlink]:is(:hover,:focus-visible),html body :is(.footnote-trigger,.popup-note-number,.sidenote-number):is(:hover,:focus-visible),[data-copy]:is(:hover,:focus-visible),.copy-detail:is(:hover,:focus-visible){color:#ffbf78!important;text-decoration-color:currentColor}
 .subpage-indicator{white-space:nowrap;font-size:.85em}
 .subpage-indicator svg{display:inline-block;width:1em;height:1em;margin-left:.14em;vertical-align:-.1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
@@ -43,6 +43,6 @@ a[data-link-arrow=down]:is(:hover,:focus-visible)>.subpage-indicator svg{animati
 @keyframes download-insert{0%,100%{transform:translateY(0);opacity:1}48%{transform:translateY(5px);opacity:1}63%{transform:translateY(5px);opacity:0}64%{transform:translateY(-3px);opacity:0}82%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.copy-front,.copy-back,.download-arrow,.download-tray{animation:none!important}}
 /* Homepage titles share the composition's scale, including the measured ribbon. */
-@media(width > 1100px){.home-layout{--heading-1-size:calc(36 * var(--unit));--heading-2-size:calc(41.28 * var(--unit));--heading-3-size:calc(24 * var(--unit))}}
-@media(max-width:1100px){.home-layout{--heading-1-size:clamp(32px,8.6vw,42px);--heading-2-size:30px;--heading-3-size:23px}}
-@media(max-width:600px){.home-layout{--heading-3-size:21px}}
+@media(width > 1100px){:is(.home-layout,.home-type){--heading-1-size:calc(36 * var(--unit));--heading-2-size:calc(41.28 * var(--unit));--heading-3-size:calc(24 * var(--unit))}}
+@media(max-width:1100px){:is(.home-layout,.home-type){--heading-1-size:clamp(32px,8.6vw,42px);--heading-2-size:30px;--heading-3-size:23px}}
+@media(max-width:600px){:is(.home-layout,.home-type){--heading-3-size:21px}}

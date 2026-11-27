@@ -1,0 +1,14 @@
+.brand-navigation.info-page{padding-bottom:18px;min-height:0;flex:none}
+.brand-navigation.info-page .back-home{margin-bottom:0}
+.manual-layout{display:grid;grid-template-columns:18vw minmax(0,1fr);gap:5vw;padding:26px 6vw 100px 3.7vw;max-width:1800px;margin:auto}
+.manual-navigation-slot{min-width:0;padding-top:calc(var(--manual-nav-height,184 * var(--unit)) / 2)}
+.manual-rail.sidebar{position:sticky;top:50vh;left:auto;width:100%}
+.manual-rail.sidebar.at-footer{position:fixed;top:50%;left:var(--manual-rail-left,3.7vw);width:var(--manual-rail-width,18vw)}
+.manual-content{min-width:0}
+@media(max-width:1100px){
+.manual-layout{display:block;padding:0 24px 60px}
+.manual-navigation-slot{position:sticky;top:0;min-height:44px;margin:0 -24px 38px;padding-top:0;z-index:5;background:var(--ground)}
+.manual-rail.sidebar{position:relative;top:0;width:100%;left:auto}
+.manual-rail.sidebar.at-footer{position:fixed;top:0;left:0;width:100%}
+.manual-content{max-width:850px;margin:auto}
+}

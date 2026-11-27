@@ -20,6 +20,7 @@ const {createServer} = require('./serve.cjs');
         page.on('pageerror',error=>errors.push(error.message));
         for (const width of [390,1440]) {
           const styles = {};
+          const homeStyles = {};
           await page.setViewportSize({width,height:1000});
           for (const route of ['/', '/brand-guidelines/', '/credits/', '/countdowns/', '/vibes/', '/writings/why-im-an-atheist/']) {
             await page.goto(base+route);
@@ -28,13 +29,25 @@ const {createServer} = require('./serve.cjs');
               overflow:document.documentElement.scrollWidth>innerWidth,
               headings:[...document.querySelectorAll('h1,h2,h3,h4')].filter(element=>!element.classList.contains('display-heading')).map(element=>{
                 const style=getComputedStyle(element);
-                return {level:element.tagName,style:[style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight,style.letterSpacing]};
+                return {level:element.tagName,inMain:!!element.closest('main'),style:[style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight,style.letterSpacing]};
               }),
-              wrongColour:[...document.querySelectorAll('a[data-link-kind=hyperlink]')].filter(element=>{const orange=getComputedStyle(element).color==='rgb(255, 139, 25)';return !orange;}).map(element=>({text:element.textContent.trim().slice(0,60),className:element.className,color:getComputedStyle(element).color}))
+              wrongColour:[...document.querySelectorAll('a[data-link-kind=hyperlink]')].filter(element=>{const expected=element.closest('.type-credits dt')?'rgb(241, 240, 237)':'rgb(255, 139, 25)';return getComputedStyle(element).color!==expected;}).map(element=>({text:element.textContent.trim().slice(0,60),className:element.className,color:getComputedStyle(element).color}))
             }));
             assert(!state.overflow, `${route}: no horizontal overflow at ${width}`);
             assert.deepEqual(state.wrongColour,[],`${route}: prose hyperlinks are orange`);
-            for(const heading of route==='/'?[]:state.headings){
+            for(const heading of state.headings){
+              if(route==='/'){
+                if(heading.inMain) homeStyles[heading.level] ||= heading.style;
+                continue;
+              }
+              if(route==='/credits/' && heading.inMain){
+                if(heading.level==='H1'){
+                  assert(parseFloat(heading.style[1])>parseFloat(homeStyles.H2[1]), 'Credits title is larger than its section headings');
+                  continue;
+                }
+                assert.deepEqual(heading.style,homeStyles[heading.level], `Credits ${heading.level} matches Home at ${width}`);
+                continue;
+              }
               if(route==='/brand-guidelines/'&&heading.level==='H1')heading.level='H2';
               styles[heading.level] ||= heading.style;
               assert.deepEqual(heading.style,styles[heading.level],`${route}: ${heading.level} matches the shared scale at ${width}`);

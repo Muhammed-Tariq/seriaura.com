@@ -16,7 +16,7 @@
   .continuation{padding-top:calc(90 * var(--unit));min-height:calc(1220 * var(--unit));scroll-margin-top:calc(35 * var(--unit))}
   .continuation h2{font-size:calc(41.28 * var(--unit));margin-bottom:calc(40 * var(--unit))}
   /* Justify the introduction and the copy flowing alongside the ribbon. */
-  #intro-copy,.small-things li,.continuation-copy{text-align:justify;text-align-last:left;hyphens:auto;hyphenate-limit-chars:8 4 3}
+  #intro-copy,.small-things li,.continuation-copy,.credits-page .body-copy p{text-align:justify;text-align-last:left;hyphens:auto;hyphenate-limit-chars:8 4 3}
 }
 @media(max-width:1100px){
   html{scroll-padding-top:var(--mobile-nav-clearance,181px)}

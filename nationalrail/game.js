@@ -9,32 +9,47 @@ let data,stations,lines,found=new Set(),matcher,map,overlay,tab='lines',selected
 const byId=new Map(),byLine=new Map();
 let regions,boundaryRequest,shade,shadeRenderer,challenge;
 const openRegions=new Set(),expandedLines=new Set();
+const stationOrder=new Intl.Collator('en-GB');
+let progressVersion=0;
 const address=window.location;
 if(['/nationalrail/','/nationalrail/index.html'].includes(address.pathname)){
  window.history.replaceState(window.history.state,'','/nationalrail'+address.search+address.hash);
 }
 function updateLineContents(panel,group){
- const names=group.stationIds.filter(id=>found.has(id)).map(id=>byId.get(id).name).sort((a,b)=>a.localeCompare(b,'en-GB'));
+ if(panel.dataset.version===String(progressVersion))return;
+ const names=group.stationIds.filter(id=>found.has(id)).map(id=>byId.get(id).name).sort(stationOrder.compare);
  panel.textContent=names.join(' · ');
  const remaining=group.stationIds.length-names.length;
  if(remaining){const unknown=document.createElement('span');unknown.className='unnamed-count';unknown.textContent=(names.length?' · ':'')+remaining+' unnamed';panel.append(unknown);}
+ panel.dataset.version=String(progressVersion);
 }
 function appendLine(parent,row,group){
  const section=document.createElement('div');section.className='line-section';
  const header=document.createElement('div');header.className='line-header';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='line-toggle';
  const panel=document.createElement('div');panel.className='line-stations';panel.id='stations-'+group.id;
- const fold=document.createElement('div');fold.className='line-fold';
- const clip=document.createElement('div');clip.className='line-clip';clip.append(panel);fold.append(clip);
  toggle.setAttribute('aria-controls',panel.id);
- function sync(){
+ let animation;
+ function sync(animate){
   const open=expandedLines.has(group.id);
   toggle.setAttribute('aria-expanded',String(open));
   toggle.setAttribute('aria-label',(open?'Collapse ':'Expand ')+row.querySelector('.progress-name').textContent+' stations');
-  fold.inert=!open;fold.classList.toggle('is-open',open);if(open)updateLineContents(panel,group);
+  panel.inert=!open;
+  if(!animate||reducedMotion.matches){
+   animation?.cancel();
+   panel.hidden=!open;
+   if(open)updateLineContents(panel,group);
+   return;
+  }
+  const from=panel.getBoundingClientRect().height;
+  animation?.cancel();
+  if(open){updateLineContents(panel,group);panel.hidden=false;}
+  const to=open?panel.scrollHeight:0;
+  animation=panel.animate([{height:from+'px'},{height:to+'px'}],{duration:135,easing:'ease-out'});
+  animation.onfinish=()=>{panel.hidden=!open;};
  }
- toggle.onclick=()=>{if(expandedLines.has(group.id))expandedLines.delete(group.id);else expandedLines.add(group.id);sync();};
- sync();header.append(row,toggle);section.append(header,fold);parent.append(section);
+ toggle.onclick=()=>{if(expandedLines.has(group.id))expandedLines.delete(group.id);else expandedLines.add(group.id);sync(true);};
+ sync(false);header.append(row,toggle);section.append(header,panel);parent.append(section);
 }
 configureTheme($('theme'));
 $('appearance-button').addEventListener('click',()=>$('appearance-dialog').showModal());
@@ -60,12 +75,13 @@ function refreshCounts(){
   for(const row of list.querySelectorAll('.progress-row')){
    const g=tab==='lines'?byLine.get(row.dataset.group):regions.get(row.dataset.group.slice(7));
    if(!g)continue;
+   const open=tab==='lines'&&expandedLines.has(g.id);
+   if(open)updateLineContents(row.closest('.line-section').querySelector('.line-stations'),g);
    const count=g.stationIds.reduce((sum,id)=>sum+found.has(id),0);
    if(count===Number(row.dataset.count)&&!g.titleParts)continue;
    const name=g.titleParts?routeTitle(g,found):g.name;
    if(count===Number(row.dataset.count)&&row.querySelector('.progress-name').textContent===name)continue;
-   const panel=row.closest('.line-section')?.querySelector('.line-stations');
-   if(panel){const open=expandedLines.has(g.id);if(open)updateLineContents(panel,g);row.nextElementSibling.setAttribute('aria-label',(open?'Collapse ':'Expand ')+name+' stations');}
+   if(tab==='lines')row.nextElementSibling.setAttribute('aria-label',(open?'Collapse ':'Expand ')+name+' stations');
    row.dataset.count=count;row.classList.toggle('is-complete',count===g.stationIds.length);
    row.querySelector('.progress-name').innerHTML=displayTitle(name);
    row.querySelector('.progress-count').textContent=count+' / '+g.stationIds.length;
@@ -74,9 +90,15 @@ function refreshCounts(){
   }
  }else renderList();
 }
-function updateProgress(){const pct=100*found.size/stations.length;$('total-found').textContent=number(found.size);$('total-count').textContent=number(stations.length);$('total-percent').textContent=pct.toFixed(1);$('overall-progress').value=pct;$('overall-progress').textContent=pct.toFixed(1)+'%';refreshCounts();overlay?.schedule();}
+function updateProgress(){progressVersion++;const pct=100*found.size/stations.length;$('total-found').textContent=number(found.size);$('total-count').textContent=number(stations.length);$('total-percent').textContent=pct.toFixed(1);$('overall-progress').value=pct;$('overall-progress').textContent=pct.toFixed(1)+'%';refreshCounts();overlay?.schedule();}
 let shadeVersion=0;
 async function setSelection(group){
+ if(selected===group)return;
+ for(const [item,pressed] of [[selected,false],[group,true]]){
+  if(!item)continue;
+  const row=$('progress-list').querySelector(`[data-group="${CSS.escape(item.id)}"]`);
+  if(row){row.classList.toggle('is-selected',pressed);row.setAttribute('aria-pressed',String(pressed));}
+ }
  selected=group;overlay?.schedule();
  const version=++shadeVersion,pane=map?.getPane('regionShade');
  if(!pane)return;
@@ -120,7 +142,7 @@ function renderList(){
   row.style.setProperty('--line-color',g.color);row.dataset.group=g.id;row.dataset.count=count;row.setAttribute('aria-pressed',String(selected===g));
   row.setAttribute('aria-label',name+' — '+count+' of '+total+' stations found. Show on map.');
   row.innerHTML='<span class="line-dot" aria-hidden="true"></span><span class="progress-name">'+displayTitle(name)+'</span><span class="progress-count">'+count+' / '+total+'</span><span class="progress-track"><span class="progress-fill" style="display:block;width:'+100*count/total+'%"></span></span>';
-  row.onclick=()=>{setSelection(selected===g?null:g);renderList();if(selected){map.flyToBounds(L.latLngBounds(g.stationIds.map(id=>byId.get(id)).map(s=>[s.lat,s.lon])),{padding:[40,90],maxZoom:13,animate:!reducedMotion.matches,duration:.9});}if(innerWidth<=700)toggleSidebar(false);};
+  row.onclick=()=>{setSelection(selected===g?null:g);if(selected){map.flyToBounds(L.latLngBounds(g.stationIds.map(id=>byId.get(id)).map(s=>[s.lat,s.lon])),{padding:[40,90],maxZoom:13,animate:!reducedMotion.matches,duration:.9});}if(innerWidth<=700)toggleSidebar(false);};
   if(tab==='lines')appendLine(parent,row,g);else parent.append(row);if(isParent)parent.append(g.details);
  }
  if(!list.childElementCount){const p=document.createElement('p');p.className='empty-state';p.textContent='No matching '+(tab==='lines'?'lines':'regions')+'.';list.append(p);}
@@ -240,10 +262,10 @@ $('guess-form').addEventListener('submit',guess);
 $('progress-filter').addEventListener('input',renderList);
 for(const t of ['lines','regions']){$(t+'-tab').addEventListener('click',()=>setTab(t));$(t+'-tab').addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const next=e.key==='Home'?'lines':e.key==='End'?'regions':tab==='lines'?'regions':'lines';setTab(next);$(next+'-tab').focus();}});}
 $('toggle-progress').addEventListener('click',()=>toggleSidebar(!$('sidebar').classList.contains('is-open')));
-$('fit-map').addEventListener('click',()=>{setSelection(null);renderList();map?.flyToBounds([[49.85,-8.25],[59.5,1.8]],{padding:[20,25],animate:!reducedMotion.matches});toggleSidebar(false);});
+$('fit-map').addEventListener('click',()=>{setSelection(null);map?.flyToBounds([[49.85,-8.25],[59.5,1.8]],{padding:[20,25],animate:!reducedMotion.matches});toggleSidebar(false);});
 $('help-button').addEventListener('click',()=>$('help-dialog').showModal());$('reset-button').addEventListener('click',()=>$('reset-dialog').showModal());
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('confirm-reset').addEventListener('click',()=>{if(!data)return;stopArrival();clearChallenge();found.clear();save();updateProgress();$('reset-dialog').close();$('completion-message').hidden=true;if(overlay)overlay.highlight=null;notify('Progress reset. A fresh railway awaits.');$('station-input').focus();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(challenge){clearChallenge();$('station-input').value='';$('notification').hidden=true;return;}toggleSidebar(false);setSelection(null);renderList();overlay?.schedule();}if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('station-input').focus();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(challenge){clearChallenge();$('station-input').value='';$('notification').hidden=true;return;}toggleSidebar(false);setSelection(null);}if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('station-input').focus();}});
 window.addEventListener('storage',e=>{if(e.key!==SAVE_KEY||!data)return;const state=parseSave(e.newValue,new Set(byId.keys()));if(!state.rejected){found=new Set(state.found);updateProgress();}});
 start();

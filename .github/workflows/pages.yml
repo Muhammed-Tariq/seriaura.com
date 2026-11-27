@@ -38,15 +38,19 @@ jobs:
           git add writings index.html
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh public Substack writings'
-            git push
           fi
+          revision=$(git log -1 --format=%H -- ':(top,glob)*.html' ':(top,glob)*.css' ':(top,glob)*.js' assets brand-guidelines countdowns credits home musings nationalrail thousings vibes vibing writings CNAME)
+          node tools/stamp-site.cjs "$revision"
+          git add site-version.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record site update time'
+          fi
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then git push; fi
       # Only public site files enter the deployment artifact.
       - run: |
           mkdir _site
-          cp *.html *.css *.js _site/
+          cp *.html *.css *.js site-version.json _site/
           cp -r assets brand-guidelines countdowns credits home musings nationalrail thousings vibes vibing writings _site/
-          updated_at=$(git log -1 --format=%cI -- ':(top,glob)*.html' ':(top,glob)*.css' ':(top,glob)*.js' assets brand-guidelines countdowns credits home musings nationalrail thousings vibes vibing writings CNAME)
-          sed -i "s/const updatedAt = '[^']*'/const updatedAt = '$updated_at'/" _site/footer.js
           if [ -f CNAME ]; then cp CNAME _site/; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
