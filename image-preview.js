@@ -137,7 +137,7 @@
     preview.src = source.currentSrc || source.src;
     // Reuse the displayed resource immediately. Decoding must never gate input.
     if (!source.isConnected) return;
-    const from = sourceGeometry();
+    const from = source.getClientRects().length ? sourceGeometry() : null;
     const root = document.documentElement;
     previousScrollbar = root.style.getPropertyValue('--preview-scrollbar');
     root.style.setProperty('--preview-scrollbar', `${innerWidth - root.clientWidth}px`);
@@ -147,7 +147,7 @@
     closeButton.focus({preventScroll:true});
     if (!motion.matches && !preview.hidden) {
       animation = frame.animate([
-        {...sourceFrame(from, frame.getBoundingClientRect()),opacity:1},
+        from ? {...sourceFrame(from, frame.getBoundingClientRect()),opacity:1} : {opacity:0},
         {transform:'none',clipPath:'inset(0% 0% 0% 0%)',opacity:1}
       ], {duration:272,easing:'cubic-bezier(.4,0,.25,1)'});
     }

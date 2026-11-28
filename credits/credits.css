@@ -1,6 +1,15 @@
 @font-face {
   font-family: 'IBM Plex Mono';
-  src: url('../assets/fonts/IBMPlexMono-Regular.ttf') format('truetype');
+  src: local('IBM Plex Mono Medium'),
+       url('https://cdn.jsdelivr.net/fontsource/fonts/ibm-plex-mono@5/latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Source Code Pro';
+  src: local('Source Code Pro Medium'),
+       url('https://cdn.jsdelivr.net/fontsource/fonts/source-code-pro@5/latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
   font-display: swap;
 }
 
@@ -17,8 +26,8 @@
 
 .credit-section {
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2.4fr);
-  gap: 16px clamp(24px, 3vw, 52px);
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3.6fr);
+  gap: 16px clamp(18px, 1.8vw, 32px);
   padding-block: clamp(26px, 3vw, 52px);
   border-top: 1px solid var(--credit-rule);
   scroll-margin-top: 16px;
@@ -39,20 +48,25 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-block-start: 1px solid var(--grid-rule);
+  --type-rule: linear-gradient(to right, var(--grid-rule) 75%, transparent);
+  background: var(--type-rule) top / 100% 1px no-repeat;
   border-inline-start: 1px solid var(--grid-rule);
 }
 .type-credits > div {
   display: grid;
-  align-content: center;
-  justify-items: center;
+  align-content: start;
+  justify-items: start;
   padding: clamp(22px, 2.5vw, 48px);
-  border-block-end: 1px solid var(--grid-rule);
-  border-inline-end: 1px solid var(--grid-rule);
-  text-align: center;
+  background: var(--type-rule) bottom / 100% 1px no-repeat;
+  text-align: start;
+}
+@media (width > 580px) {
+  .type-credits > div:nth-child(even) { border-inline-start: 1px solid var(--grid-rule); }
+  .type-credits > div:nth-child(odd) { background: linear-gradient(var(--grid-rule), var(--grid-rule)) bottom / 100% 1px no-repeat; }
+  .type-credits > div:nth-child(even) { --type-rule: linear-gradient(to right, var(--grid-rule) 50%, transparent); }
 }
 .type-credits dt {
-  font-weight: 700;
+  font-weight: 500;
   --link-color: var(--paper);
   font-size: clamp(30px, 2.6vw, 56px);
   line-height: 1.15;
@@ -91,26 +105,33 @@
 .credit-disclosure[open] summary::after { transform: translateY(.1em) rotate(225deg); }
 .credit-disclosure summary:is(:hover,:focus-visible) { border-color: var(--muted); }
 .credit-count { color: var(--muted); white-space: nowrap; font-size: .85em; }
-.credit-disclosure .index-table { margin-top: .8em; }
+.credit-disclosure .index-table { margin-top: .8em; table-layout: fixed; overflow-wrap: anywhere; }
+.credit-disclosure thead th:first-child { width: 42%; }
+.credit-disclosure tr > :nth-child(2) {
+  border-inline-start: 1px solid var(--grid-rule);
+  padding-inline-start: max(16px, 1em);
+}
 @media (prefers-reduced-motion: no-preference) {
   @supports selector(details::details-content) {
     .credit-disclosure::details-content {
       display: grid;
       grid-template-rows: 0fr;
+      opacity: 0;
       overflow: clip;
       /* Sweep a soft edge across the whole table, including its rules. */
-      mask-image: linear-gradient(to right, black 44%, transparent 50%);
-      mask-size: 230% 100%;
-      mask-position: right;
+      mask-image: linear-gradient(to bottom, black 44%, transparent 50%);
+      mask-size: 100% 230%;
+      mask-position: bottom;
       mask-repeat: no-repeat;
-      transition: mask-position .24s ease-in-out,
-                  grid-template-rows .18s ease-in-out .16s,
-                  content-visibility .34s allow-discrete;
+      transition: opacity .42s ease-in-out, mask-position .42s ease-in-out,
+                  grid-template-rows .18s ease-in-out .30s,
+                  content-visibility .48s allow-discrete;
     }
     .credit-disclosure[open]::details-content {
       grid-template-rows: 1fr;
-      mask-position: left;
-      transition-delay: .10s, 0s, 0s;
+      opacity: 1;
+      mask-position: top;
+      transition-delay: .06s, .06s, 0s, 0s;
     }
     .credit-table-body { min-height: 0; overflow: hidden; }
   }
@@ -168,8 +189,6 @@
   .credit-section { grid-template-columns: 1fr; }
 }
 @media (max-width: 580px) {
-  .credit-disclosure table { table-layout: fixed; overflow-wrap: anywhere; }
-  .credit-disclosure th:first-child { width: 42%; }
   .type-credits { grid-template-columns: 1fr; }
   .film-credits { grid-template-columns: 1fr; }
 }
