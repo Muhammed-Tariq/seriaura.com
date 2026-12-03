@@ -64,20 +64,32 @@
   }
   document.querySelectorAll('.copy-swap').forEach(button => {
     button.setAttribute('aria-label', button.querySelector('.swap-original').textContent);
-    let hovered = false, pinned = false, dismissed = false, pointerX, pointerY, pointerType;
+    let hovered = false, pinned = false, dismissed = false, pointerType;
+    const clearFootprint = () => button.querySelectorAll('.swap-footprint').forEach(fragment => fragment.remove());
     const render = () => transition(button, !dismissed && (hovered || pinned || button.matches(':focus-visible')));
     button.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return;
-      pointerX = event.clientX; pointerY = event.clientY;
+      // Keep each original line fragment hoverable while the shorter text reflows.
+      const paragraph = button.closest('p').getBoundingClientRect();
+      const rects = Array.from(button.getClientRects());
       dismissed = false; hovered = true; render();
+      for (const rect of rects) {
+        const fragment = document.createElement('span');
+        fragment.className = 'swap-footprint';
+        fragment.setAttribute('aria-hidden', 'true');
+        Object.assign(fragment.style, {
+          left: (rect.left - paragraph.left) + 'px', top: (rect.top - paragraph.top) + 'px',
+          width: rect.width + 'px', height: rect.height + 'px'
+        });
+        button.append(fragment);
+      }
     });
-    button.addEventListener('pointermove', event => { pointerX = event.clientX; pointerY = event.clientY; });
     button.addEventListener('pointerleave', event => {
       if (event.pointerType === 'touch') return;
-      // Layout moving away from a still pointer isn't a deliberate hover exit.
-      if (event.clientX === pointerX && event.clientY === pointerY) return;
+      clearFootprint();
       hovered = false; render();
     });
+    window.addEventListener('resize', clearFootprint);
     button.addEventListener('focus', () => { dismissed = false; render(); });
     button.addEventListener('blur', () => { pinned = false; render(); });
     button.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
@@ -92,14 +104,6 @@
     });
     document.addEventListener('pointerdown', event => {
       if (!button.contains(event.target)) { pinned = hovered = false; dismissed = true; render(); }
-    });
-  });
-  document.addEventListener('pointermove', event => {
-    // A real movement outside the active phrase ends a geometry-held reveal.
-    document.querySelectorAll('.phrase-live:not(.phrase-ghost) .copy-swap[aria-pressed=true]').forEach(button => {
-      if (!button.contains(event.target) && !button.matches(':focus-visible')) {
-        button.dispatchEvent(new PointerEvent('pointerleave', {pointerType:event.pointerType, clientX:event.clientX, clientY:event.clientY}));
-      }
     });
   });
   window.addEventListener('resize', () => paragraphs.forEach(finish));
@@ -193,9 +197,7 @@
     }
   }
 
-  const correctionTargets = [];
-  document.querySelectorAll('.example').forEach(figure => {
-    if (!figure.querySelector('.verdict.bad') || !figure.querySelector('.example-art')?.children.length) return;
+  document.querySelectorAll('.example[data-corrected-label]').forEach(figure => {
     const art = figure.querySelector('.example-art');
     const before = document.createElement('div'), after = document.createElement('div');
     before.className = 'misuse-before'; after.className = 'misuse-after';
@@ -225,26 +227,27 @@
       after.querySelector('img').src = '../assets/brand/logo-orange.png';
     }
     art.append(before, after);
-    if (figure.classList.contains('parody')) buildParody(figure, before);
+    if (figure.classList.contains('parody') && before.childElementCount) buildParody(figure, before);
     figure.classList.add('correctable');
     figure.setAttribute('role', 'button'); figure.tabIndex = 0;
-    figure.setAttribute('aria-label', `Preview correction: ${figure.querySelector('figcaption').textContent.replace('×','').trim()}`);
+    const caption = figure.querySelector('figcaption');
+    const originalLabel = caption.lastChild.textContent.trim();
+    const correctedLabel = figure.dataset.correctedLabel;
+    figure.setAttribute('aria-label', `Preview correction: ${originalLabel} → ${correctedLabel}`);
+    const labels = document.createElement('span');
+    labels.className = 'correction-labels';
+    labels.setAttribute('aria-hidden', 'true');
+    for (const text of [originalLabel, correctedLabel]) {
+      const label = document.createElement('span');
+      label.textContent = text;
+      labels.append(label);
+    }
+    caption.lastChild.replaceWith(labels);
     const verdict = figure.querySelector('.verdict');
     verdict.setAttribute('aria-hidden','true');
     verdict.innerHTML = '<svg viewBox="0 0 24 24"><path class="verdict-cross" d="M6 6 18 18M18 6 6 18"/><path class="verdict-tick" d="m4 12 5 5L20 6"/></svg>';
-    correctionTargets.push(figure);
   });
-  const correctNames = ['Seriaura', 'Seri', 'Seriaura', 'Seri'];
-  document.querySelectorAll('.name-list:last-child p').forEach((name,index) => {
-    const before = document.createElement('span'), after = document.createElement('span');
-    before.className = 'name-before'; before.textContent = name.textContent;
-    after.className = 'name-after'; after.textContent = correctNames[index]; after.setAttribute('aria-hidden','true');
-    name.replaceChildren(before,after); name.classList.add('correctable-name');
-    name.setAttribute('role','button'); name.tabIndex = 0;
-    name.setAttribute('aria-label', `${before.textContent}: correct spelling ${correctNames[index]}`);
-    correctionTargets.push(name);
-  });
-  correctionTargets.forEach(target => {
+  document.querySelectorAll('.example.correctable').forEach(target => {
     let hovered = false, pinned = false, dismissed = false, pointerType;
     const render = () => {
       const active = !dismissed && (hovered || pinned || target.matches(':focus-visible'));

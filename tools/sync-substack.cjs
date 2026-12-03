@@ -178,7 +178,8 @@ function renderHomeWritings(posts) {
 function updateHomeWritings(home, posts) {
   const region = /<!-- writings:start -->[\s\S]*?<!-- writings:end -->/;
   if (!region.test(home)) throw new Error('Home writings region missing; existing pages have been kept.');
-  return home.replace(region, () => `<!-- writings:start -->\n${renderHomeWritings(posts)}\n          <!-- writings:end -->`);
+  const newline = home.includes('\r\n') ? '\r\n' : '\n';
+  return home.replace(region, () => `<!-- writings:start -->\n${renderHomeWritings(posts)}\n          <!-- writings:end -->`.replaceAll('\n',newline));
 }
 const writingsRedirect = `<!doctype html>
 <html lang="en">

@@ -2,6 +2,7 @@
 .brand-guidelines .manual-copy{max-width:39em;margin-bottom:34px}
 
 .phrase-paragraph{position:relative;overflow-anchor:none}
+.swap-footprint{position:absolute;z-index:1}
 .phrase-live{display:block}
 .phrase-ghost{position:absolute;top:0;left:0;width:100%;pointer-events:none}
 .copy-swap{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;line-height:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted #f1f0ed26;text-underline-offset:.18em;text-decoration-thickness:1px}
@@ -50,11 +51,29 @@
 .clearspace-pair>.partner-mark{width:auto;height:7.774877cqw;max-width:none;transform:translateY(1.133251cqw)}
 .space-bad .clearspace-pair{gap:0}.space-bad .partner-mark{margin-left:-4%;height:8.678818cqw;transform:translateY(1.265025cqw)}
 .space-bad .protected-mark{width:48%;padding:calc(48cqw * 72 / 2030)}
-.size-specimen{margin:0;padding:38px 28px 22px;background:#222221;border:1px solid var(--line);border-radius:5px}
-.size-rule{display:flex;align-items:center;justify-content:center;border:solid var(--orange);border-width:0 1px;height:14px;margin-top:25px;position:relative;color:var(--orange);font:16px 'Space Grotesk',sans-serif}
-.size-rule:before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--orange)}
-.size-rule span{position:relative;background:#222221;padding:0 12px}
-.size-specimen figcaption{margin-top:24px;font:13px 'Space Grotesk',sans-serif;color:var(--muted)}
+.size-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.size-specimen{margin:0;background:#222221;border:1px solid var(--line);border-radius:5px;min-width:0}
+.size-stage{display:grid;place-items:center;min-height:250px;padding:16px 10px;box-sizing:border-box}
+.size-specimen figcaption{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font:13px/1.4 'Space Grotesk',sans-serif}
+.size-specimen figcaption strong{font-weight:500;color:var(--paper)}
+.size-rule{position:relative;display:flex;align-items:center;justify-content:center;height:9px;border-inline:1px solid currentColor;box-sizing:border-box;color:var(--measure-ink,var(--orange));font:500 12px/1 'Space Grotesk',sans-serif}
+.size-rule::before{content:'';position:absolute;inset:50% 0 auto;border-top:1px solid currentColor}
+.size-rule span{position:relative;background:var(--measure-ground);padding:0 6px}
+
+.size-sheet{--measure-ground:#ede9df;--measure-ink:#91450a;width:150px;max-width:100%;aspect-ratio:210/297;background:var(--measure-ground);box-shadow:0 3px 9px #0004}
+.sheet-masthead{background:#30302e;padding-block:13px}
+/* The printed mark and its dimension line both span 180 of the sheet's 210 mm. */
+.sheet-masthead .specimen-mark,.size-sheet .size-rule,.sheet-copy{width:calc(100% * 6 / 7);margin-inline:auto}
+.size-sheet .size-rule{margin-top:12px}
+.sheet-copy{height:26px;margin-top:20px;background:repeating-linear-gradient(to bottom,#c9c5bc 0 1px,transparent 1px 6px);clip-path:polygon(0 0,100% 0,100% 75%,65% 75%,65% 100%,0 100%)}
+
+.size-window{--measure-ground:#1c1c1b;box-sizing:border-box;width:min(100%,314px);background:var(--measure-ground);border:1px solid #545450;border-radius:6px;overflow:hidden}
+.size-address{display:flex;align-items:center;gap:14px;padding:8px 12px;background:#30302e;border-bottom:1px solid #494945;color:#c6c6bf;font:11px/1.2 'Space Grotesk',sans-serif}
+.size-address::before{content:'';width:22px;height:5px;background:radial-gradient(circle closest-side,#999990 90%,transparent) left center / 8px 5px repeat-x}
+.size-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:18px 12px}
+.size-header-mark{width:180px;flex:none}
+.size-header-mark .size-rule{margin-top:10px}
+.size-menu{width:16px;height:8px;margin-top:18px;border-block:1px solid #bdbdb5}
 .bard-email{white-space:nowrap;user-select:none;-webkit-user-select:none;cursor:copy}
 .bard-email svg{overflow:visible;display:inline-block;width:16px;height:16px;margin-left:5px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.5}
 .brand-guidelines .example-heading{font-size:25px;margin:12px 0 24px}.brand-guidelines .dont-heading{margin-top:48px}
@@ -64,10 +83,6 @@
 .rotated .specimen-mark{transform:rotate(-8deg);width:100%}
 .glowing .specimen-mark{filter:drop-shadow(0 0 5px #ff8b19) drop-shadow(0 0 13px #ff8b19)}
 
-.naming-grid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:28px}
-.name-list{border-top:1px solid var(--line);padding-top:24px}.name-list h3{display:flex;align-items:center;gap:12px;margin-bottom:24px!important}
-.brand-guidelines .name-list p{font-size:clamp(24px,3vw,42px);line-height:1.5}
-.name-list:last-child p{color:#aaa9a7;text-decoration:line-through;text-decoration-color:#f0827377;text-decoration-thickness:1px}
 /* A transparent overlay leaves the actual page visible between alarm pulses. */
 .bard-warning{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;padding:12px;background:transparent;color:#ff5a51;overflow:hidden;font-family:'Space Grotesk',sans-serif;overscroll-behavior:contain;touch-action:none}
 .bard-warning::backdrop{background:transparent}
@@ -87,7 +102,6 @@
  .example-grid,.size-grid{grid-template-columns:1fr;gap:16px}.wide-example{grid-column:auto}
  .example-art,.wide-example .example-art{height:190px;padding:30px}
  .brand-guidelines .manual-copy{font-size:18px;line-height:1.6}
- .naming-grid{gap:18px}.name-list h3{font-size:21px}.brand-guidelines .name-list p{font-size:28px}
  .clearspace-demonstration{padding:28px 20px 20px}.primary-specimen{padding:24px}
  .guideline-section,.guideline-subsection{scroll-margin-top:90px}
  .guideline-subsection{padding-top:42px}
@@ -119,14 +133,11 @@
 .partner-unequal .misuse-after{gap:10%;container-type:inline-size}
 .partner-unequal .misuse-after .specimen-mark{height:10cqw;width:auto;max-width:none}
 .partner-unequal .misuse-after .partner-mark{height:7.742616cqw;width:auto;max-width:none;transform:translateY(1.128692cqw)}
-.name-list:last-child .correctable-name{display:grid;width:max-content;max-width:100%;cursor:pointer;text-decoration:none}
-.name-before,.name-after{grid-area:1/1;transition:opacity .35s,transform .35s}
-.name-before{text-decoration:line-through;text-decoration-color:#f0827377;text-decoration-thickness:1px}
-.name-after{opacity:0;transform:translateY(5px);color:var(--paper)}
-.correctable-name.is-corrected .name-before{opacity:0;transform:translateY(-5px)}
-.correctable-name.is-corrected .name-after{opacity:1;transform:none}
-.correctable-name:focus-visible{outline:none;color:var(--orange)}
-@media(prefers-reduced-motion:reduce){.misuse-before,.misuse-after,.correctable .specimen-mark,.low-contrast .example-art::before,.name-before,.name-after{transition:none}}
+.correction-labels{display:grid}
+.correction-labels>span{grid-area:1/1;transition:opacity .3s ease-in-out}
+.correction-labels>span:last-child,.is-corrected .correction-labels>span:first-child{opacity:0}
+.is-corrected .correction-labels>span:last-child{opacity:1}
+@media(prefers-reduced-motion:reduce){.misuse-before,.misuse-after,.correctable .specimen-mark,.low-contrast .example-art::before,.correction-labels>span{transition:none}}
 
 /* Stable caption geometry: the two marks cross over inside one fixed slot. */
 .verdict{width:22px;height:22px;display:inline-grid;place-items:center;line-height:1}

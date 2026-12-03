@@ -13,8 +13,10 @@ const {createServer}=require('./serve.cjs');
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
    await page.goto(base+'/brand-guidelines/');await page.evaluate(()=>document.fonts.ready);
    const parody=page.locator('.parody');
-   assert.equal(await parody.locator('.example-art > *').count(),0,'Why stays empty');
-   assert.equal(await parody.getAttribute('role'),null,'Empty example is not interactive');
+   assert.equal(await parody.locator('.misuse-before > *').count(),0,'Why starts empty');
+   await parody.hover();
+   assert.equal(await parody.getAttribute('aria-pressed'),'true');
+   assert.equal(await parody.locator('.correction-labels > :last-child').textContent(),'Primary logotype');
    const seek=async(locator,time)=>locator.evaluate((e,time)=>e.getAnimations({subtree:true}).forEach(a=>{a.pause();a.currentTime=time;}),time);
    for(const kind of['missing-hearts','cut-aura']){
     const figure=page.locator('.'+kind);await figure.scrollIntoViewIfNeeded();await page.mouse.move(0,0);

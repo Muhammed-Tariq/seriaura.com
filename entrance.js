@@ -10,6 +10,7 @@
     root.classList.remove('site-loading');
     root.classList.remove('navigation-pending');
     root.classList.add('site-ready');
+    document.dispatchEvent(new Event('siteentrance'));
     // Release the whole-page opacity layer once the entrance ends. Keeping it
     // composited can make long pages disappear/repaint during iPad scrolling.
     setTimeout(() => root.classList.add('entrance-complete'), 650);
@@ -36,13 +37,13 @@
     }
     requestAnimationFrame(() => requestAnimationFrame(() => {
       clearTimeout(fallback);
-      reveal();
       // Native anchor scrolling can run before fonts and generated notes settle.
       if (/^#footnote-(?:ref-)?[a-z]+-\d+$/.test(location.hash)) {
         document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'center' });
       } else if (destination) {
         destination.scrollIntoView({ behavior: 'instant', block: 'start' });
       }
+      reveal();
       // Keep the incoming sidebar selection until the corrected anchor scroll
       // has landed, then hand selection back to normal reading-position updates.
       if (root.dataset.initialSection) requestAnimationFrame(() => {

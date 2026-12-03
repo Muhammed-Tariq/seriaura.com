@@ -20,7 +20,8 @@ const {createServer} = require('./serve.cjs');
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base + '/brand-guidelines/');
         await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('.copy-swap').count(), 6);
+        assert.equal(await page.locator('.copy-swap').count(), 5);
+        assert.equal(await page.locator('#naming .name-list').count(), 0);
         assert.equal(await page.locator('.section-label, #phrase-style').count(), 0);
         assert.equal(await page.locator('#examples .space-bad, #examples .partner-unequal').count(),0,'Duplicate misuse examples are removed');
         assert.deepEqual(await page.locator('.chapter-nav a').allTextContents(), ['Preface', 'Primary Logotype', 'Naming']);
@@ -177,14 +178,13 @@ const {createServer} = require('./serve.cjs');
         assert.equal(await trigger.locator('.copy-back').evaluate(element=>getComputedStyle(element).animationName),'copy-back-float');
         assert.equal(await trigger.locator('svg').evaluate(element=>getComputedStyle(element).transform),'none');
         assert.equal(await trigger.locator('svg').evaluate(element=>getComputedStyle(element).overflow),'visible');
-        for(const specimen of await page.locator('.correctable,.correctable-name').all()){
+        for(const specimen of await page.locator('.example.correctable').all()){
           await specimen.hover();
           assert.equal(await specimen.getAttribute('aria-pressed'),'true','Incorrect example previews a correction');
           await specimen.evaluate(element=>Promise.allSettled(element.getAnimations({subtree:true}).map(animation=>animation.finished)));
-          if(await specimen.evaluate(element=>element.classList.contains('correctable'))){
-            assert.equal(await specimen.locator('.verdict').getAttribute('data-state'),'correct');
-            assert(await specimen.locator('.misuse-after img').count()>0);
-          }
+          assert.equal(await specimen.locator('.verdict').getAttribute('data-state'),'correct');
+          assert(await specimen.locator('.misuse-after img').count()>0);
+          assert.equal(await specimen.locator('.correction-labels > :last-child').evaluate(el=>getComputedStyle(el).opacity),'1');
           await page.mouse.move(0,0);
           assert.equal(await specimen.getAttribute('aria-pressed'),'false','Leaving restores the original example');
         }

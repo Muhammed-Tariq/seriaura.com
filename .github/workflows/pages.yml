@@ -1,4 +1,4 @@
-name: Publish site and refresh Substack
+name: Refresh Substack writings
 on:
   push:
     branches: [main]
@@ -8,53 +8,38 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: substack-archive
   cancel-in-progress: false
 
 jobs:
-  publish:
+  sync:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --omit=dev
-      - run: npm run sync:blog
-      # Retain older posts when Substack's rolling feed eventually drops them.
-      - run: |
+      - name: Fetch public RSS
+        run: |
+          curl --fail --show-error --silent --location --max-time 30 --retry 3 \
+            https://muhammedtariq.substack.com/feed --output "$RUNNER_TEMP/substack.xml"
+      - name: Import and retain published articles
+        run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add writings index.html
-          if ! git diff --cached --quiet; then
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B sync-writings FETCH_HEAD
+            npm run sync:blog -- --feed-file "$RUNNER_TEMP/substack.xml"
+            git add -- writings index.html
+            if git diff --cached --quiet; then exit 0; fi
             git commit -m 'Refresh public Substack writings'
-          fi
-          revision=$(git log -1 --format=%H -- ':(top,glob)*.html' ':(top,glob)*.css' ':(top,glob)*.js' assets brand-guidelines countdowns credits home musings nationalrail thousings vibes vibing writings CNAME)
-          node tools/stamp-site.cjs "$revision"
-          git add site-version.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'Record site update time'
-          fi
-          if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then git push; fi
-      # Only public site files enter the deployment artifact.
-      - run: |
-          mkdir _site
-          cp *.html *.css *.js site-version.json _site/
-          cp -r assets brand-guidelines countdowns credits home musings nationalrail thousings vibes vibing writings _site/
-          if [ -f CNAME ]; then cp CNAME _site/; fi
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - uses: actions/deploy-pages@v4
-        id: deployment
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1

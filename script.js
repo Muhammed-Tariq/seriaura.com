@@ -27,6 +27,28 @@ const ribbonFadeHeight = 880; // Design pixels shared by the ink and its shadow.
 let measuredWidth = 0;
 let measuredPhoneLayout = null;
 let ribbonRenderKey = '';
+function revealRibbon(layer) {
+  for (const animation of layer.getAnimations()) {
+    if (animation.id === 'ribbon-arrival') animation.cancel();
+  }
+  if (reducedMotion.matches) {
+    layer.classList.remove('ribbon-arriving');
+    return;
+  }
+  const top = Math.max(0, -layer.getBoundingClientRect().top);
+  layer.classList.add('ribbon-arriving');
+  const arrival = layer.animate([
+    {'--ribbon-front': top + 'px'},
+    {'--ribbon-front': (top + innerHeight * 1.18) + 'px'}
+  ], {id:'ribbon-arrival', duration:540, easing:'cubic-bezier(.22,.6,.36,1)'});
+  arrival.onfinish = () => layer.classList.remove('ribbon-arriving');
+}
+function startRibbonEntrance() {
+  const root = document.documentElement;
+  if (!ribbonFontsReady || root.classList.contains('ribbon-entered')) return;
+  root.classList.add('ribbon-entered');
+  revealRibbon(document.querySelector('.ribbon-layer'));
+}
 let ribbonSidebarEdge = 0;
 let ribbonPhoneY = 180;
 let ribbonMotionFrame;
@@ -367,7 +389,8 @@ function ribbonFadeFactor(y, scale) {
 function ribbonArtFrame(y, width) {
   const progress = y / ribbonExtent;
   if (content.ribbonStyle === 'spacing') {
-    return {x:ribbonX(y, width), slope:ribbonSlope(y, width), swell:ribbonTrackScale(progress), glyphScale:ribbonGlyphScale(progress), stretch:1};
+    const swell = ribbonTrackScale(progress);
+    return {x:ribbonX(y, width), slope:ribbonSlope(y, width), swell, glyphScale:ribbonGlyphScale(progress), stretch:1};
   }
   const scale = width / 1920, height = y / scale;
   const ease = fraction => {
@@ -380,18 +403,25 @@ function ribbonArtFrame(y, width) {
   const taper = ease((height - peak) / Math.max(1, ribbonExtent / scale - peak));
   // Scale the lettering with its tracks as the ribbon approaches the far turn.
   const magnification = 1 + .12 * crest;
+  const projection = (tip, shoulder, end) =>
+    (tip + (shoulder-tip)*opening) * magnification * (1-taper) + end*taper;
   return {
     x: ribbonArtX(y, width),
     slope: ribbonSlope(y, width),
-    swell: (.55 + .67*opening) * magnification * (1-taper) + .65*taper,
-    glyphScale: (.76 + .57*opening) * magnification * (1-taper) + .90*taper,
-    stretch: (.82 + .52*opening) * magnification * (1-taper) + taper
+    swell: projection(.55, 1.22, .65),
+    glyphScale: projection(.76, 1.33, .90),
+    stretch: projection(.82, 1.34, 1)
   };
 }
 
 function ribbonTracks(isPhone) {
   return isPhone ? 5 : content.ribbonStyle === 'spacing' ? 10 : 8;
 }
+
+function readingRibbonEdge(y, width, margin) {
+  return ribbonX(y,width)+ribbonHalfWidth(y,width,margin);
+}
+
 function ribbonHalfWidth(y, width, margin = 0) {
   const scale = width / 1920;
   // Include the outer baseline and glyph allowance; layout adds 22px of clearance.
@@ -404,7 +434,7 @@ function layoutWritingsContour(writings, mainRect, width) {
   const scale = width / 1920;
   const textGap = Math.max(16, 24 * scale);
   const labelGap = Math.max(10, 14 * scale);
-  const edgeAt = y => mainRect.left + ribbonX(y, width) + ribbonHalfWidth(y, width, 18 * scale);
+  const edgeAt = y => mainRect.left + readingRibbonEdge(y,width,18*scale);
   const text = [...writings.querySelectorAll('.writings-heading,.blog-meta,.post-title-row,.post-summary>p,.writings-substack')];
   // Reset before measuring so repeated layouts and breakpoint changes converge.
   writings.style.removeProperty('--writings-outset');
@@ -472,6 +502,33 @@ function layoutMobileWritings(writings) {
   });
   writings.querySelector('.writings-boundary')?.remove();
 }
+function layoutProseObstacle(section, last, mainRect, width) {
+  const scale = width/1920, obstacle = section.querySelector('.flow-obstacle');
+  obstacle.style.height = `${1150 * scale}px`;
+  // Grow the exclusion with the text, so it never ends mid-paragraph.
+  for (let pass = 0; pass < 8; pass++) {
+    const rect = section.getBoundingClientRect();
+    const obstacleRect = obstacle.getBoundingClientRect();
+    const startY = obstacleRect.top - mainRect.top;
+    const exclusionHeight = obstacle.offsetHeight;
+    const onRight = section.classList.contains('continuation-right');
+    const points = [];
+    for (let y = 0; y <= exclusionHeight + 20 * scale; y += 20 * scale) {
+      const clampedY = Math.min(y, exclusionHeight);
+      const axis = startY + clampedY, margin = 22*scale;
+      const edge = (onRight ? ribbonX(axis,width)-ribbonHalfWidth(axis,width,margin)
+        : readingRibbonEdge(axis,width,margin)) + mainRect.left - rect.left;
+      const x = Math.max(0, Math.min(rect.width, edge));
+      points.push(`${x.toFixed(1)}px ${clampedY}px`);
+    }
+    const boundary = onRight ? `${rect.width}px` : '0px';
+    obstacle.style.shapeOutside = `polygon(${boundary} 0px,${points.join(',')},${boundary} ${exclusionHeight}px)`;
+    const copyBottom = last.getBoundingClientRect().bottom;
+    const needed = Math.ceil(copyBottom - obstacleRect.top + 30 * scale);
+    if (needed <= exclusionHeight) break;
+    obstacle.style.height = `${needed}px`;
+  }
+}
 function layoutContinuations(main, width) {
   if (phoneLayout.matches) {
     main.querySelectorAll('.continuation').forEach(section => { section.style.minHeight = ''; });
@@ -481,30 +538,7 @@ function layoutContinuations(main, width) {
   const scale = width / 1920;
   main.querySelectorAll('.continuation').forEach(section => {
     if (section.hidden) return;
-    const obstacle = section.querySelector('.flow-obstacle');
-    obstacle.style.height = `${1150 * scale}px`;
-    // Grow the exclusion with the text, so it never ends mid-paragraph.
-    for (let pass = 0; pass < 8; pass++) {
-      const rect = section.getBoundingClientRect();
-      const obstacleRect = obstacle.getBoundingClientRect();
-      const startY = obstacleRect.top - main.getBoundingClientRect().top;
-      const exclusionHeight = obstacle.offsetHeight;
-      const onRight = section.classList.contains('continuation-right');
-      const points = [];
-      for (let y = 0; y <= exclusionHeight + 20 * scale; y += 20 * scale) {
-        const clampedY = Math.min(y, exclusionHeight);
-        const clearance = ribbonHalfWidth(startY + clampedY, width, 22 * scale);
-        const edge = ribbonX(startY + clampedY, width) - rect.left + (onRight ? -clearance : clearance);
-        const x = Math.max(0, Math.min(rect.width, edge));
-        points.push(`${x.toFixed(1)}px ${clampedY}px`);
-      }
-      const boundary = onRight ? `${rect.width}px` : '0px';
-      obstacle.style.shapeOutside = `polygon(${boundary} 0px,${points.join(',')},${boundary} ${exclusionHeight}px)`;
-      const copyBottom = section.querySelector('.continuation-copy').getBoundingClientRect().bottom;
-      const needed = Math.ceil(copyBottom - obstacleRect.top + 30 * scale);
-      if (needed <= exclusionHeight) break;
-      obstacle.style.height = `${needed}px`;
-    }
+    layoutProseObstacle(section, section.querySelector('.continuation-copy'), main.getBoundingClientRect(), width);
     const closing = section.querySelector('.closing-row');
     if (closing) {
       const copyBottom = section.querySelector('.continuation-copy').getBoundingClientRect().bottom;
@@ -522,7 +556,7 @@ function layoutContinuations(main, width) {
         const startY = sectionRect.top - mainRect.top + top;
         let left = sectionRect.left;
         for (let y = startY - 30 * scale; y <= startY + closing.offsetHeight + 30 * scale; y += 20 * scale) {
-          left = Math.max(left, mainRect.left + ribbonX(y, width) + ribbonHalfWidth(y, width, 35 * scale));
+          left = Math.max(left, mainRect.left + readingRibbonEdge(y,width,35*scale));
         }
         closing.style.setProperty('--closing-left', `${left - sectionRect.left}px`);
         closing.style.setProperty('--closing-width', `${sectionRect.right - left}px`);
@@ -616,48 +650,26 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
   group.ownerSVGElement.dataset.renderer = 'static';
   ribbonGraphics?.cache?.remove();
   const fragment = document.createDocumentFragment();
-  rows.forEach((row, rowIndex) => {
-    const slots = [];
-    for (let i = 1; i * advance < total - 2 * advance; i++) {
-      const glyph = document.createElementNS(svgNS, 'text');
-      glyph.style.fontSize = `${fontSize}px`;
+  rows.forEach((row,rowIndex) => {
+    const shift = row.direction * ribbonMotionSeconds * row.speed * (isPhone ? 1 : scale) / advance;
+    const whole = Math.floor(shift), fraction = shift - whole;
+    for (let i=1; i*advance < total-2*advance; i++) {
+      const distance = (i+fraction)*advance, frame = frameAt(distance);
+      const point = position(frame,row.offset);
+      const before = position(frameAt(distance-advance/2),row.offset);
+      const after = position(frameAt(distance+advance/2),row.offset);
+      const glyph = document.createElementNS(svgNS,'text');
       glyph.dataset.ribbonRow = rowIndex;
-      const frame = frameAt(i * advance);
-      slots.push({glyph, index: i, y: frame.y, x: frame.x});
+      glyph.style.fontSize = fontSize + 'px';
+      if (!isPhone) glyph.setAttribute('opacity',.47+.53*ribbonFadeFactor(point.y,scale));
+      const index = ((i-1-whole)%row.letters.length + row.letters.length)%row.letters.length;
+      glyph.textContent = row.letters[index];
+      glyph.setAttribute('transform','matrix(' + [(after.x-before.x)/advance,(after.y-before.y)/advance,
+        frame.nx*frame.glyphScale,frame.ny*frame.glyphScale,point.x,point.y].join(' ') + ')');
       fragment.append(glyph);
     }
-    row.slots = slots;
   });
   group.replaceChildren(fragment);
-  ribbonPainter = (seconds, all = false) => {
-    // Only visible letters need repainting. Offscreen rows retain their DOM and
-    // catch up from the shared clock as they enter the viewport after scrolling.
-    // Cache the document position during layout; measuring the SVG every frame
-    // would force the browser to lay out thousands of offscreen characters.
-    const top = ribbonViewportTop - documentTop - 120, bottom = ribbonViewportTop - documentTop + ribbonViewportHeight + 120;
-    rows.forEach(row => {
-      const shift = row.direction * seconds * row.speed * (isPhone ? 1 : scale) / advance;
-      const whole = Math.floor(shift), fraction = shift - whole;
-      row.slots.forEach(slot => {
-        if (!all && (slot.y < top || slot.y > bottom || (isPhone && (slot.x < -80 || slot.x > width + 80)))) return;
-        const i = slot.index;
-        const distance = (i + fraction) * advance;
-        const frame = frameAt(distance);
-        const point = position(frame, row.offset);
-        if (!isPhone) slot.glyph.setAttribute('opacity', .47 + .53 * ribbonFadeFactor(point.y, scale));
-        const before = position(frameAt(distance - advance / 2), row.offset);
-        const after = position(frameAt(distance + advance / 2), row.offset);
-        // Recycle fixed slots by one character at a time: no reset of the whole
-        // sentence, no gaps at the viewport edges, and no moving ribbon shape.
-        const index = ((i - 1 - whole) % row.letters.length + row.letters.length) % row.letters.length;
-        const character = row.letters[index];
-        if (slot.character !== character) { slot.glyph.textContent = character; slot.character = character; }
-        slot.glyph.setAttribute('transform', `matrix(${(after.x - before.x) / advance} ${(after.y - before.y) / advance} ${frame.nx * frame.glyphScale} ${frame.ny * frame.glyphScale} ${point.x} ${point.y})`);
-      });
-    });
-  };
-  ribbonPainter(ribbonMotionSeconds, true);
-  ribbonPainter = null;
 }
 
 function stopRibbonMotion() {
@@ -751,7 +763,7 @@ function layoutRibbon() {
   const ribbonMovement = content.ribbonMovement === 'together' ? 'together' : 'alternating';
   // The horizontal phone ribbon depends on width and heading position, not
   // the depth of the reading text. Reuse its mesh during inline disclosures.
-  const extentKey = isPhone ? ribbonPhoneY : `${height}:${ribbonExtent}:${ribbonSectionMidpoint}`;
+  const extentKey = isPhone ? ribbonPhoneY : [height,ribbonExtent,ribbonSectionMidpoint].join(':');
   const renderKey = `${ribbonDesign.id}:${ribbonStyle}:${ribbonMovement}:${isPhone}:${width}:${extentKey}:${ribbonOpeningHeight}:${ribbonText}`;
   if (renderKey === ribbonRenderKey) {
     // Height-only viewport changes still resize a paused drawing surface.
@@ -761,7 +773,7 @@ function layoutRibbon() {
   ribbonRenderKey = renderKey;
   stopRibbonMotion();
   ribbonPainter = null;
-  if (ribbonGraphics) ribbonGraphics.canvas.hidden = true;
+  if (ribbonGraphics) { ribbonGraphics.canvas.hidden = true; ribbonGraphics.cache?.remove(); }
   const defs = svg.querySelector('defs');
   const group = svg.querySelector('g');
   defs.replaceChildren(); group.replaceChildren();
@@ -827,12 +839,21 @@ const ribbonReady = fetch('assets/text-art.txt').then(response => {
 }).then(text => { ribbonText = text.replace(/\s+/g, ' ').trim(); scheduleLayout(); })
   .catch(() => { scheduleLayout(); });
 const photosReady = Promise.all([...document.querySelectorAll('.polaroid img')].map(image=>image.decode().catch(()=>{})));
-window.siteReady = Promise.all([ribbonReady, document.fonts.ready, photosReady]).then(() => {
+const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() => {
   ribbonFontsReady = true;
   ribbonRenderKey = '';
   measuredWidth = 0;
   cancelAnimationFrame(resizeFrame);
   layoutRibbon();
+});
+window.siteReady = Promise.all([geometryReady,photosReady]);
+const logoReady = document.querySelector('.sidebar .logo-white').decode().catch(()=>{});
+// On deep links, start at the corrected scroll position. Otherwise allow the
+// ribbon to arrive while photographs and the rest of the page are still settling.
+const anchoredEntrance = location.hash || ['musings','thousings','writings'].includes(window.HomeRoutes?.section());
+Promise.all([geometryReady,logoReady]).then(() => {
+  if (!anchoredEntrance || document.documentElement.classList.contains('site-ready')) startRibbonEntrance();
+  else document.addEventListener('siteentrance',startRibbonEntrance,{once:true});
 });
 window.addEventListener('resize', scheduleLayout);
 phoneLayout.addEventListener('change', scheduleLayout);
