@@ -6,6 +6,19 @@
 
 Each background is tied to its event's `film` configuration and replaced when another event becomes featured. Reduced-motion and data-saving preferences use the poster without fetching the video; playback pauses when offscreen or the tab is hidden. The play/pause icon controls playback independently of the countdown and retains an accessible action label. The featured band spans the viewport without side fades. Timer-colon opacity follows the device clock, reaching zero at each seconds tick.
 
+## Oxford interview film
+
+The 20-second Oxford loop pairs live whiteboard work with animated diagrams of the same problems. Ink is isolated from the screen recordings. Both Philosophy excerpts play at their recorded speed.
+
+| Source | Source time |
+| --- | --- |
+| [Computer Science demonstration interview, Undergraduate Study at Oxford](https://www.youtube.com/watch?v=TuV6YmME99M) | 18:15–19:05, list prefixes and their sums |
+| [Mathematics demonstration interview, Undergraduate Study at Oxford](https://www.youtube.com/watch?v=nietXNrjKD8) | 08:10–08:34.8, constructing the rectangle, then 10:07.6–10:13.8 and 10:17.3–10:19.7, solving for its side |
+| [Politics and Philosophy interview, Jesus College Oxford](https://www.youtube.com/watch?v=wcUh0vp9Rcs) | 09:06.2–09:10.2 (tutor) and 04:32–04:36 (student) |
+| Computer Science demonstration interview | 09:49–10:04 and 10:11.6–10:26.6, comparing pairs with the same sum |
+
+The silent H.264 encodes run at 25 fps. Above 1100px the 1920 × 640 edit keeps both subjects outside the centred clock. The 1280 × 640 edit cuts between them in a strip above the clock. Each layout has a matching still for reduced motion and data saving.
+
 ## Logos
 
 Local transparent assets used as links to the corresponding event/organisation.

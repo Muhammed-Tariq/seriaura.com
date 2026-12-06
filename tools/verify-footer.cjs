@@ -52,12 +52,16 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('.footer-history [role="timer"]').count(),2);
   assert.equal(await page.locator('.footer-history time').first().getAttribute('datetime'),'2026-09-24T14:13:59+01:00');
   assert.equal(await page.getByRole('link',{name:'Letterboxd',exact:true}).count(),0);
-  const expectedLinks={LinkedIn:'https://www.linkedin.com/in/muhammed5371/','Personal website':'https://www.muhammedtariq.com/',Substack:'https://substack.com/@seriaura',X:'https://x.com/Seriaura_',Instagram:'https://www.instagram.com/_muhammedtariq/',Strava:'https://www.strava.com/athletes/160737412',Goodreads:'https://www.goodreads.com/user/show/193354807-muhammed-tariq'};
+  const expectedLinks={LinkedIn:'https://www.linkedin.com/in/muhammed5371/','Personal website':'https://www.muhammedtariq.com/',Substack:'https://substack.com/@seriaura',Instagram:'https://www.instagram.com/_muhammedtariq/',Strava:'https://www.strava.com/athletes/160737412'};
   for(const [name,url] of Object.entries(expectedLinks)) {
-    if (name === 'Goodreads') await page.locator('.social-page').click();
     assert.equal(await page.getByRole('link',{name,exact:true,includeHidden:true}).getAttribute('href'),url);
-    if (name === 'Goodreads') await page.locator('.social-page').click();
   }
+  const pager=page.locator('.social-links:not([aria-busy]) .social-page');
+  await pager.click();
+  assert.equal(await page.getByRole('link',{name:'X',exact:true}).getAttribute('href'),'https://x.com/Seriaura_');
+  assert.equal(await page.getByRole('link',{name:'Goodreads',exact:true}).getAttribute('href'),'https://www.goodreads.com/user/show/193354807-muhammed-tariq');
+  await pager.click();
+  await pager.click();
   for(const [name,value] of [['Email','hi@muhammedtariq.com'],['Discord','seriaura']]) {
     await page.getByRole('button',{name:`Copy ${name}: ${value}`,exact:true}).click();
     await page.waitForFunction(text=>document.querySelector('.copy-status').textContent.includes(`copied: ${text}`),value);

@@ -52,6 +52,7 @@
   // social-art:start
   // Local icon geometry; regenerated with node tools/build-social-icons.cjs.
   const socialIconArt = {
+  "signal": "<svg class=\"social-icon\" data-social-icon=\"signal\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><path class=\"signal-outline\" d=\"M12 1.2a10.8 10.8 0 1 1-5.38 20.16l-5.48 1.5 1.5-5.48A10.8 10.8 0 0 1 12 1.2Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" pathLength=\"100\" stroke-dasharray=\"5 2.14\"/><path d=\"M12 3.9a8.1 8.1 0 1 1-4.97 14.5l-2.6.72.72-2.6A8.1 8.1 0 0 1 12 3.9Z\"/></svg>",
   "envelope": "<svg class=\"social-icon\" data-social-icon=\"envelope\" viewBox=\"0 0 512 512\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><path class=\"social-piece mail-body\" d=\"M0 196L0 384c0 35.3 28.7 64 64 64l384 0c35.3 0 64-28.7 64-64l0-188-198.4 148.8c-34.1 25.6-81.1 25.6-115.2 0L0 196z\"/><path class=\"social-piece mail-flap\" d=\"M48 64c-26.5 0-48 21.5-48 48 0 15.1 7.1 29.3 19.2 38.4l208 156c17.1 12.8 40.5 12.8 57.6 0l208-156c12.1-9.1 19.2-23.3 19.2-38.4 0-26.5-21.5-48-48-48L48 64z\"/></svg>",
   "linkedin-in": "<svg class=\"social-icon\" data-social-icon=\"linkedin-in\" viewBox=\"0 0 448 512\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><path class=\"social-piece linkedin-stem\" d=\"M100.3 448l-92.9 0 0-299.1 92.9 0 0 299.1z\"/><path class=\"social-piece linkedin-dot\" d=\"M53.8 108.1C24.1 108.1 0 83.5 0 53.8 0 39.5 5.7 25.9 15.8 15.8s23.8-15.8 38-15.8 27.9 5.7 38 15.8 15.8 23.8 15.8 38c0 29.7-24.1 54.3-53.8 54.3z\"/><path class=\"social-piece linkedin-n\" d=\"M447.9 448l-92.7 0 0-145.6c0-34.7-.7-79.2-48.3-79.2-48.3 0-55.7 37.7-55.7 76.7l0 148.1-92.8 0 0-299.1 89.1 0 0 40.8 1.3 0c12.4-23.5 42.7-48.3 87.9-48.3 94 0 111.3 61.9 111.3 142.3l0 164.3-.1 0z\"/></svg>",
   "globe": "<svg class=\"social-icon\" data-social-icon=\"globe\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10.7\"/><path class=\"globe-back\" opacity=\".18\"/><path class=\"globe-front\"/></g></svg>",
@@ -75,18 +76,19 @@
     { name: 'LinkedIn', icon: 'linkedin-in', href: 'https://www.linkedin.com/in/muhammed5371/' },
     { name: 'Personal website', icon: 'globe', href: 'https://www.muhammedtariq.com/' },
     { name: 'Substack', icon: 'substack', href: 'https://substack.com/@seriaura' },
-    { name: 'X', icon: 'x', href: 'https://x.com/Seriaura_' },
+    { name: 'Signal', icon: 'signal', copy: 'seriaura.53' },
     { name: 'Instagram', icon: 'instagram', href: 'https://www.instagram.com/_muhammedtariq/' },
     { name: 'Discord', icon: 'discord', copy: 'seriaura' },
     { name: 'Strava', icon: 'strava', href: 'https://www.strava.com/athletes/160737412' },
     { name: 'Goodreads', icon: 'goodreads', href: 'https://www.goodreads.com/user/show/193354807-muhammed-tariq' },
-    { name: 'Snapchat', icon: 'snapchat', copy: 'seriaura' },
+    { name: 'X', icon: 'x', href: 'https://x.com/Seriaura_' },
     { name: 'YouTube', icon: 'youtube', href: 'https://www.youtube.com/@seriaura' },
     { name: 'Spotify', icon: 'spotify', href: 'https://open.spotify.com/user/h32v6o66m76ypv7ztlzv1q0pc?si=60d42ea38a4e4dc0' },
     { name: 'Letterboxd', icon: 'letterboxd', href: 'https://letterboxd.com/Seriaura/' },
     { name: 'Steam', icon: 'steam', href: 'https://steamcommunity.com/id/Seriaura/' },
     { name: 'GitHub', icon: 'github', href: 'https://github.com/Muhammed-Tariq' },
-    { name: 'osu!', icon: 'osu', href: 'https://osu.ppy.sh/users/18736758' }
+    { name: 'osu!', icon: 'osu', href: 'https://osu.ppy.sh/users/18736758' },
+    { name: 'Snapchat', icon: 'snapchat', copy: 'seriaura' }
   ];
   const grid = footer.querySelector('.social-links');
   const shapeSources = new WeakMap(), shapeStops = new Set();

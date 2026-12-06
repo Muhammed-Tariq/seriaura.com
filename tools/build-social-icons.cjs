@@ -9,6 +9,9 @@ const group=(name,body)=>`<g class="social-piece ${name}">${body}</g>`;
 const art={};
 const add=(name,box,body)=>{art[name]=`<svg class="social-icon" data-social-icon="${name}" viewBox="${box}" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;};
 const cut='class="social-cutout"';
+add('signal','0 0 24 24',
+  '<path class="signal-outline" d="M12 1.2a10.8 10.8 0 1 1-5.38 20.16l-5.48 1.5 1.5-5.48A10.8 10.8 0 0 1 12 1.2Z" fill="none" stroke="currentColor" stroke-width="1.4" pathLength="100" stroke-dasharray="5 2.14"/>'+
+  '<path d="M12 3.9a8.1 8.1 0 1 1-4.97 14.5l-2.6.72.72-2.6A8.1 8.1 0 0 1 12 3.9Z"/>');
 const envelope=shape('envelope').split(/(?=M0 196)/);
 add('envelope','0 0 512 512',part('mail-body',envelope[1])+part('mail-flap',envelope[0]));
 const linked=shape('linkedin-in').split(/(?=M)/).filter(Boolean);

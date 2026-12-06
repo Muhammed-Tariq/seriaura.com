@@ -12,7 +12,7 @@ const {createServer} = require('./serve.cjs');
       try {
         const page = await browser.newPage({viewport:{width:1440,height:1100}});
         const errors=[]; page.on('pageerror', e=>errors.push(e.message));
-        await page.clock.install({time:new Date('2026-11-10T12:00:00Z')});
+        await page.clock.install({time:new Date('2026-12-15T12:00:00Z')});
         await page.goto(base+'/countdowns/');
         await page.locator('.is-next').waitFor();
         await page.evaluate(()=>document.fonts.ready);
@@ -53,7 +53,7 @@ const {createServer} = require('./serve.cjs');
         assert.ok(await page.locator('.is-next .countdown-number').evaluate(el=>getComputedStyle(el).textShadow!=='none'));
         assert.equal(await page.locator('.is-next .countdown-square').evaluate(el=>getComputedStyle(el).boxShadow),'none');
         // All three separators share one clock phase, with a trough at each digit change.
-        await page.clock.pauseAt(new Date('2026-11-10T12:01:00Z'));
+        await page.clock.pauseAt(new Date('2026-12-15T12:01:00Z'));
         for (const elapsed of [16,484,500]) {
           await page.clock.runFor(elapsed);
           const sample=await page.locator('.is-next .countdown-clock').evaluate(clock=>({
@@ -98,7 +98,7 @@ const {createServer} = require('./serve.cjs');
         await page.waitForFunction(()=>document.querySelector('video').src.endsWith('/ironman-france-loop.mp4'));
         assert.equal(await page.locator('.is-next .countdown-clock').isVisible(),true,'Nice has hours, minutes and seconds');
         await page.emulateMedia({reducedMotion:'reduce'});
-        await page.clock.setSystemTime(new Date('2026-11-10T12:00:00Z'));
+        await page.clock.setSystemTime(new Date('2026-12-15T12:00:00Z'));
         await page.reload();
         await page.locator('.event-film').waitFor();
         assert.equal(await page.locator('video').getAttribute('src'),null,'Reduced motion does not download video');

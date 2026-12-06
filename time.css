@@ -243,6 +243,21 @@
 .event-film-stage{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
 .event-film-stage>.event-film{inset:0;z-index:0;display:block;width:100%;height:100%}
 .event-film-stage::after{content:'';position:absolute;inset:-1px;z-index:1;background:linear-gradient(180deg,#10101075,#101010a8 50%,#101010e0);pointer-events:none}
+/* The wide Oxford edit leaves a clear centre for the timer. The compact edit
+   cuts between subjects in a separate strip above it. */
+[data-event="oxford"] .event-film-stage{display:grid;place-items:center;background:#101724;isolation:isolate}
+/* Blend the film's shadows into the same blue as the margins. Apply the
+   edge fade to the picture itself so it follows both aspect ratios. */
+[data-event="oxford"] .event-film-stage>.event-film{
+  position:static;width:auto;height:auto;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;
+  filter:contrast(1.15);mix-blend-mode:lighten;
+  mask-image:linear-gradient(to right,transparent,#000 4% 96%,transparent),linear-gradient(to bottom,transparent,#000 6% 94%,transparent);
+  mask-composite:intersect;
+}
+@media(max-width:1100px){
+  .time-notes>.countdown-events>.countdown-event.is-next[data-event="oxford"]{--oxford-film-height:min(50vw,320px);padding-top:calc(var(--oxford-film-height) + 8px)}
+  [data-event="oxford"] .event-film-stage>.event-film{align-self:start;max-height:var(--oxford-film-height)}
+}
 .time-notes .countdown-event .countdown-square::after,.time-notes .countdown-event.is-next .countdown-square::after{inset:4%}
 .completed-events .countdown-event[data-event=tmua] .event-logo,.completed-events .countdown-event[data-event=tmua] .event-logo img{width:84px;height:84px;max-width:none;max-height:none;flex:none}
 .life-progress::-webkit-progress-value{background:var(--life-colour,var(--orange));transition:none}

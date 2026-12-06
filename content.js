@@ -30,7 +30,9 @@ window.siteContent = {
         effects: {glow:84,ripple:28,combined:7},
         film: {src:'assets/events/ironman-france-loop.mp4',largeSrc:'assets/events/ironman-france-loop-1080.mp4',poster:'assets/events/ironman-france-poster.webp'},
         logo: 'assets/events/ironman-france.png', href: 'https://www.ironman.com/races/im-france'},
-      {id: 'oxford', name: 'Oxford Interview', at: null,
+      {id: 'oxford', name: 'Oxford Interview', at: '2026-12-14T12:00:00+00:00',
+        film: {src: 'assets/events/oxford-interview-loop.mp4', largeSrc: 'assets/events/oxford-interview-loop-1080.mp4',
+          poster: 'assets/events/oxford-interview-poster.webp', largePoster: 'assets/events/oxford-interview-wide-poster.webp'},
         logo: 'assets/events/oxford.svg', href: 'https://www.ox.ac.uk/admissions/undergraduate/applying/guide-for-applicants/interviews'}
     ]
   },

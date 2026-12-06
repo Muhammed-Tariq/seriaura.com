@@ -172,17 +172,22 @@
   function syncMedia() {
     if (!featuredMedia) return;
     const {video, button, event, visible, paused} = featuredMedia;
+    const poster = new URL(largeVideo.matches && event.film.largePoster ? event.film.largePoster : event.film.poster, assetRoot).href;
+    if (video.poster !== poster) video.poster = poster;
     const still = motion.matches || navigator.connection?.saveData;
     showcase?.setPaused(paused);
     button.hidden = Boolean(still || video.error);
-    if (!visible || document.hidden || still || paused) { video.pause(); return; }
+    if (!visible || document.hidden || still) { video.pause(); return; }
     const src = new URL(largeVideo.matches && event.film.largeSrc ? event.film.largeSrc : event.film.src, assetRoot).href;
     if (video.getAttribute('src') !== src) {
       const position = video.currentTime;
+      // A paused resize still needs a decoded frame from the new composition.
+      if (paused) video.preload = 'auto';
       video.onloadedmetadata = () => { if (position < video.duration) video.currentTime = position; };
       video.src = src;
     }
-    if (video.paused) video.play().catch(() => { if (video.paused) updatePlaybackButton(button, false); });
+    if (paused) video.pause();
+    else if (video.paused) video.play().catch(() => { if (video.paused) updatePlaybackButton(button, false); });
   }
   function featureMedia(event) {
     if (event === featuredEvent) return;
@@ -202,7 +207,7 @@
     const filmStage=document.createElement('div');filmStage.className='event-film-stage';
     video.className = 'event-film';
     video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
-    video.preload = 'none'; video.poster = new URL(event.film.poster, assetRoot).href;
+    video.preload = 'none';
     video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
     const button = document.createElement('button');
     button.className = 'event-film-toggle'; button.type = 'button';

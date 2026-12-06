@@ -65,6 +65,8 @@
 .social-link.is-animating .stack-top{animation:stack-sort .85s ease;--sort-offset:-1.8px}
 .social-link.is-animating .stack-middle{animation:stack-sort .85s .08s ease;--sort-offset:-.8px}
 .social-link.is-animating .stack-page{animation:stack-unfold .85s ease}
+.social-link.is-animating .signal-outline{animation:signal-dashes .85s ease-in-out}
+@keyframes signal-dashes{to{stroke-dashoffset:-7.14}}
 .social-link.is-animating .x-thin{animation:x-strike 2.6s cubic-bezier(.4,0,.2,1)}
 .social-link.is-animating .x-bold{animation:x-cross 2.6s ease-in-out}
 .social-link.is-animating .x-pierce{animation:x-pierce 2.6s ease-in-out}
@@ -224,7 +226,8 @@
 
 @media(prefers-reduced-motion:reduce){.info-page .back-home::before{transition:opacity .2s;transform:none!important}}
 
-.footer-links,.footer-utilities,.copy-status{font-family:'Space Grotesk',sans-serif}
+.footer-links,.footer-utilities{font-family:'Space Grotesk',sans-serif}
+.copy-status{font-family:Sentient,Georgia,serif}
 .site-footer :is(.footer-options,.footer-credits){font-family:Sentient,Georgia,serif;font-weight:400}
 
 /* Neutral footer marks; custom animations move their individual pieces. */

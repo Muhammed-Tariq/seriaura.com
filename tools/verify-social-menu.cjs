@@ -30,10 +30,10 @@ async function run() {
       await page.keyboard.press('Enter');
       assert.equal(await pager.textContent(),'2');
       assert.equal(await pager.evaluate(el=>el===document.activeElement),true,'Keyboard focus stays on the pager');
-      assert.match(await page.locator('.social-page-status').textContent(),/page 2 of 2/);
+      assert.match(await page.locator('.social-page-status').textContent(),/page 2 of 3/);
       assert.equal(await grid.locator(':scope > :nth-child(5)').getAttribute('class'),'social-link social-page');
-      assert.equal(await grid.locator(':scope > a').count(),7,'Second page contains all seven profile links');
-      assert.equal(await grid.locator('.social-empty').count(),0,'Both pages are completely filled');
+      assert.equal(await grid.locator(':scope > a').count(),8,'Second page contains eight profile links');
+      assert.equal(await grid.locator('.social-empty').count(),0,'Page two is full');
       assert.equal(await grid.locator('.social-empty').evaluateAll(els=>els.every(el=>el.tabIndex === -1 && el.getAttribute('aria-hidden')==='true')),true,'Empty cells are decorative and skipped by keyboard navigation');
       const secondBounds = await grid.boundingBox();
       for (const key of ['x','y','width','height']) assert.ok(Math.abs(bounds[key]-secondBounds[key])<.1,'Switching pages never shifts the grid');
@@ -41,6 +41,7 @@ async function run() {
       assert.equal(await goodreads.getAttribute('href'),'https://www.goodreads.com/user/show/193354807-muhammed-tariq');
       assert.equal(await goodreads.getAttribute('target'),'_blank');
       for (const [name,href] of [
+        ['X','https://x.com/Seriaura_'],
         ['YouTube','https://www.youtube.com/@seriaura'],
         ['Spotify','https://open.spotify.com/user/h32v6o66m76ypv7ztlzv1q0pc?si=60d42ea38a4e4dc0'],
         ['Letterboxd','https://letterboxd.com/Seriaura/'],
@@ -55,10 +56,6 @@ async function run() {
       }
       assert.equal(await grid.locator('svg.social-icon').count(),8,'Every platform has inline, independently animated artwork');
       if(width<=1100)assert.ok(bounds.width>=206,'Mobile social grid has larger cells');
-      const snapchat=grid.getByRole('button',{name:'Copy Snapchat: seriaura',exact:true});
-      await snapchat.click();
-      await page.waitForFunction(()=>document.querySelector('.copy-status').textContent==='Snapchat copied: seriaura');
-      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'seriaura');
       const logo = await page.locator('.footer-brand').boundingBox();
       assert.ok(logo.x>=0 && logo.x+logo.width<=width,'Larger logo fits the screen');
       const numberFont = await pager.evaluate(el=>[getComputedStyle(el).fontFamily,getComputedStyle(el).fontWeight]);
@@ -67,6 +64,13 @@ async function run() {
         await page.locator('.footer-bottom small').click();await page.mouse.move(0,0);
         await page.locator('.site-footer').screenshot({path:`.preview-refresh/footer-page-2-${width}.png`});
       }
+      await pager.focus();await page.keyboard.press('Space');
+      assert.equal(await pager.textContent(),'3');
+      assert.equal(await grid.locator('.social-empty').count(),7);
+      const snapchat=grid.getByRole('button',{name:'Copy Snapchat: seriaura',exact:true});
+      await snapchat.click();
+      await page.waitForFunction(()=>document.querySelector('.copy-status').textContent==='Snapchat copied: seriaura');
+      assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'seriaura');
       await pager.focus();await page.keyboard.press('Space');
       assert.equal(await pager.textContent(),'1','Pager cycles back to the first page');
       assert.deepEqual(await grid.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label'))),firstPage);
@@ -80,11 +84,12 @@ async function run() {
         await page.locator('.footer-bottom small').click();await page.mouse.move(0,0);
         await page.locator('.site-footer').screenshot({path:`.preview-refresh/footer-page-1-${width}.png`});
       }
-      for (const [name,value] of [['Email','hi@muhammedtariq.com'],['Discord','seriaura']]) {
+      for (const [name,value] of [['Email','hi@muhammedtariq.com'],['Discord','seriaura'],['Signal','seriaura.53']]) {
         await page.getByRole('button',{name:`Copy ${name}: ${value}`,exact:true}).click();
         await page.waitForFunction(value=>document.querySelector('.copy-status').textContent.includes(`copied: ${value}`),value);
         assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),value);
       }
+      assert.match(await page.locator('.copy-status').evaluate(el=>getComputedStyle(el).fontFamily),/Sentient/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       console.log(`${width}px: numbered pages, empty marks, stable layout, keyboard, clipboard, fades and overflow passed`);
     }
@@ -100,9 +105,10 @@ async function run() {
     await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='2' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
     assert.equal(await pager.evaluate(el=>el===document.activeElement),true,'Animated transition retains keyboard focus');
     await page.evaluate(()=>{const pager=document.querySelector('.social-page');for(let i=0;i<31;i++)pager.click();});
-    await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='1' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
-    const expected=[['envelope','mail-open'],['linkedin-in','linkedin-hop'],['globe',null],['substack','stack-sort'],['x','x-cross'],['instagram','camera-shutter'],['discord','discord-glance'],['strava','strava-climb'],['goodreads','goodreads-page'],['snapchat',null],['youtube','youtube-play'],['spotify','spotify-beat'],['letterboxd','letterboxd-bounce'],['steam','steam-cycle'],['github',null],['osu','osu-hit']];
-    for(let group=0;group<2;group++){
+    await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='3' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
+    await pager.click();await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='1' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
+    const expected=[['envelope','mail-open'],['linkedin-in','linkedin-hop'],['globe',null],['substack','stack-sort'],['signal','signal-dashes'],['instagram','camera-shutter'],['discord','discord-glance'],['strava','strava-climb'],['goodreads','goodreads-page'],['x','x-cross'],['youtube','youtube-play'],['spotify','spotify-beat'],['letterboxd','letterboxd-bounce'],['steam','steam-cycle'],['github',null],['osu','osu-hit'],['snapchat',null]];
+    for(let group=0;group<3;group++){
       if(group){await pager.click();await page.waitForFunction(()=>!document.querySelector('.social-links').hasAttribute('aria-busy'));}
       for(const [platform,animation] of expected.slice(group*8,group*8+8)){
         await page.mouse.move(0,0);
@@ -143,16 +149,17 @@ async function run() {
         assert.equal(await cell.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName).length),0,'Completed gestures stop all animation work');
       }
     }
+    for(let i=0;i<2;i++){await pager.click();await page.waitForFunction(()=>!document.querySelector('.social-links').hasAttribute('aria-busy'));}
     // Keyboard users get the same animation on the current page.
     await page.mouse.move(0,0);await page.locator('[data-platform="youtube"]').focus();await page.keyboard.press('Tab');
     assert.equal(await page.locator('[data-platform="spotify"]').evaluate(el=>el.matches(':focus-visible')),true);
     assert.ok(await page.locator('[data-platform="spotify"]').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName==='spotify-beat')));
-    await pager.click();await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='1'&&!document.querySelector('.social-links').hasAttribute('aria-busy'));
+    await pager.click();await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='3'&&!document.querySelector('.social-links').hasAttribute('aria-busy'));
     await pager.click();
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='2' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
+    await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='1' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
     assert.equal(await page.locator('.social-links').evaluate(grid=>grid.getAnimations({subtree:true}).length),0,'Reduced motion cancels the transition and settles on the requested page');
-    console.log('All-icon page transitions, 16 custom hover motions, keyboard focus and reduced-motion switching passed');
+    console.log('All-icon page transitions, 17 custom hover motions, keyboard focus and reduced-motion switching passed');
     for(const route of ['payment/','brand-guidelines/','writings/excellence-born-of-insecurity/']) {
       await page.goto(base+route);await page.locator('.social-page').click();
       assert.equal(await page.locator('.social-page').textContent(),'2');

@@ -23,7 +23,7 @@ assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),config.birth),18);
 assert.ok(ageInYears(epoch('2026-04-09T05:59:59.999Z'),config.birth)<18);
 assert.equal(ageInYears(epoch('2027-10-09T06:00:00Z'),config.birth),19.5,'Leap birthday year has 366 days');
 assert.equal(ageInYears(epoch('2028-04-09T06:00:00Z'),config.birth),20);
-for (const [id,utc] of [['tmua','2026-10-13T12:00:00Z'],['bath','2027-03-14T10:30:00Z'],['brighton','2027-04-04T08:45:00Z'],['ironman','2027-09-11T22:00:00Z']]) {
+for (const [id,utc] of [['tmua','2026-10-13T12:00:00Z'],['oxford','2026-12-14T12:00:00Z'],['bath','2027-03-14T10:30:00Z'],['brighton','2027-04-04T08:45:00Z'],['ironman','2027-09-11T22:00:00Z']]) {
   const event = config.events.find(event=>event.id===id);
   assert.equal(epoch(event.at),epoch(utc),'UK daylight-saving offset');
   assert.deepEqual(remaining(epoch(utc)-90061000,event.at),{days:1,hours:1,minutes:1,seconds:1,started:false});
@@ -100,12 +100,7 @@ const {chromium,webkit} = require('playwright');
       assert.notEqual(await page.locator('.countdown-colon').first().evaluate(el=>getComputedStyle(el).opacity),colonOpacity,'Colons fade smoothly');
       assert.equal(await page.locator('[data-colon-toggle],.countdown-controls').count(),0);
       assert.equal(await page.locator('.countdown-event').count(),5);
-      for(const id of ['oxford']) {
-        assert.equal(await page.locator(`[data-event="${id}"] [data-days]`).innerText(),'TBC');
-        assert.equal(await page.locator(`[data-event="${id}"] .countdown-square`).evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
-        assert.equal(await page.locator(`[data-event="${id}"] .countdown-square`).evaluate(el=>getComputedStyle(el,'::before').backgroundColor),'rgb(85, 85, 85)');
-        assert.ok(await page.locator(`[data-event="${id}"] [data-days]`).evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>42),'TBC is larger');
-      }
+      assert.equal(await page.locator('[data-event="oxford"] [data-days]').innerText(),'75');
       assert.equal(await page.locator('.countdown-clock:visible').count(),1);
       assert.equal(await page.locator('[data-event="tmua"] .countdown-clock').isVisible(),true);
       assert.equal(await page.locator('.countdown-square').first().evaluate(el=>getComputedStyle(el,'::before').animationDuration),'3s');
@@ -181,10 +176,10 @@ const {chromium,webkit} = require('playwright');
       assert.equal(completedStyle.direction,'reverse');
       assert.equal(completedStyle.duration,'5s');
       assert.match(completedStyle.background,/75, 154, 112/,'Completed border is green');
-      assert.equal(await page.locator('[data-event="bath"] .countdown-clock').isVisible(),true);
+      assert.equal(await page.locator('[data-event="oxford"] .countdown-clock').isVisible(),true);
       assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),'original','Effect resets for the next event');
-      assert.ok(await page.evaluate(()=>document.querySelector('[data-event="bath"]').getBoundingClientRect().bottom<=document.querySelector('[data-event="tmua"]').getBoundingClientRect().top),'New nearest event moves to the top');
-      assert.equal(await page.locator('[data-event="bath"] .countdown-square').evaluate(el=>getComputedStyle(el,'::before').animationDuration),'3s');
+      assert.ok(await page.evaluate(()=>document.querySelector('[data-event="oxford"]').getBoundingClientRect().bottom<=document.querySelector('[data-event="tmua"]').getBoundingClientRect().top),'New nearest event moves to the top');
+      assert.equal(await page.locator('[data-event="oxford"] .countdown-square').evaluate(el=>getComputedStyle(el,'::before').animationDuration),'3s');
       await page.clock.setSystemTime(new Date(tmuaAt+day));
       await page.clock.runFor(100);
       assert.equal(await page.locator('.completed-events [data-days]').innerText(),'1');
@@ -222,8 +217,8 @@ const {chromium,webkit} = require('playwright');
       await page.clock.setSystemTime(new Date('2027-09-13T08:45:01Z'));
       await page.clock.runFor(100);
       assert.equal(await page.locator('.countdown-clock:visible').count(),0);
-      assert.equal(await page.locator('.countdown-event.is-past').count(),4);
-      assert.equal(await page.locator('.countdown-event.is-tbc').count(),1);
+      assert.equal(await page.locator('.countdown-event.is-past').count(),5);
+      assert.equal(await page.locator('.countdown-event.is-tbc').count(),0);
       assert.equal(await page.locator('.countdown-pulse:visible,.countdown-halo:visible').count(),0,'No effects when all dated events have started');
       await page.clock.setSystemTime(new Date('2026-09-30T12:00:00Z'));
       await page.clock.runFor(100);
