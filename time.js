@@ -178,7 +178,8 @@
     showcase?.setPaused(paused);
     button.hidden = Boolean(still || video.error);
     if (!visible || document.hidden || still) { video.pause(); return; }
-    const src = new URL(largeVideo.matches && event.film.largeSrc ? event.film.largeSrc : event.film.src, assetRoot).href;
+    const filmPath = largeVideo.matches && event.film.largeSrc ? event.film.largeSrc : featuredMedia.defaultSrc;
+    const src = new URL(filmPath, assetRoot).href;
     if (video.getAttribute('src') !== src) {
       const position = video.currentTime;
       // A paused resize still needs a decoded frame from the new composition.
@@ -224,7 +225,9 @@
       if (featuredMedia?.video !== video) return;
       featuredMedia.visible = entry.isIntersecting; syncMedia();
     });
-    featuredMedia = {event, row, video, button, observer, visible:false, paused:false, nodes:[filmStage, button]};
+    const defaultSrc = event.film.av1Src && video.canPlayType?.('video/mp4; codecs="av01.0.09M.08"')
+      ? event.film.av1Src : event.film.src;
+    featuredMedia = {event, row, video, button, observer, defaultSrc, visible:false, paused:false, nodes:[filmStage, button]};
     filmStage.append(video);
     row.classList.add('has-event-film'); row.prepend(filmStage); row.append(button);
     observer.observe(row); syncMedia();

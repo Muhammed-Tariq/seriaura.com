@@ -8,16 +8,7 @@ Each background is tied to its event's `film` configuration and replaced when an
 
 ## Oxford interview film
 
-The 20-second Oxford loop pairs live whiteboard work with animated diagrams of the same problems. Ink is isolated from the screen recordings. Both Philosophy excerpts play at their recorded speed.
-
-| Source | Source time |
-| --- | --- |
-| [Computer Science demonstration interview, Undergraduate Study at Oxford](https://www.youtube.com/watch?v=TuV6YmME99M) | 18:15–19:05, list prefixes and their sums |
-| [Mathematics demonstration interview, Undergraduate Study at Oxford](https://www.youtube.com/watch?v=nietXNrjKD8) | 08:10–08:34.8, constructing the rectangle, then 10:07.6–10:13.8 and 10:17.3–10:19.7, solving for its side |
-| [Politics and Philosophy interview, Jesus College Oxford](https://www.youtube.com/watch?v=wcUh0vp9Rcs) | 09:06.2–09:10.2 (tutor) and 04:32–04:36 (student) |
-| Computer Science demonstration interview | 09:49–10:04 and 10:11.6–10:26.6, comparing pairs with the same sum |
-
-The silent H.264 encodes run at 25 fps. Above 1100px the 1920 × 640 edit keeps both subjects outside the centred clock. The 1280 × 640 edit cuts between them in a strip above the clock. Each layout has a matching still for reduced motion and data saving.
+The Oxford Interview countdown loops the full 32.4 seconds of [Galaxy Brain Meme | Remastered](https://www.youtube.com/watch?v=CWExUQcTxB8). At every viewport width it serves the downloaded 1920 × 1080, 60 fps AV1 video to browsers that support it. Other browsers use a silent H.264 copy at the same resolution and frame rate. Both posters show the frame at 00:16.
 
 ## Logos
 
