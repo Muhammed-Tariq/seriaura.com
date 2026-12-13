@@ -54,11 +54,16 @@ for(let i=0;i<50;i++)show.setPaused(i%2===0);assert.equal(e.frames.size,1);
 show.destroy();assert.equal(e.frames.size,0);assert.equal(e.$('.brighton-identity').length,0);assert(e.observers[0].disconnected);
 
 const r=environment('<a class="brand"><span class="brand-crop"><img class="logo-white"><img class="logo-orange"></span></a><div class="primary-specimen"><img class="specimen-mark"><img class="specimen-mark primary-orange"></div>');
+const orange=r.wrap(r.$('.logo-orange')[0]);
+orange.complete=false;orange.naturalWidth=0;
 vm.runInNewContext(fs.readFileSync('brand-reveal.js','utf8'),r.scope);
 assert.equal(r.$('.radial-brand').length,2);
 const brand=r.wrap(r.$('.brand')[0]),crop=brand.querySelector('.brand-crop'),ink=brand.querySelector('.radial-ink'),base=brand.querySelector('.radial-base');
 const enter=()=>crop.dispatch('pointerenter',{pointerType:'mouse',clientX:40,clientY:35});
-enter();r.advance(200);assert.match(ink.style.maskImage,/at 10% 20%/);
+enter();r.advance(400);assert.equal(base.style.opacity,'1','An early hover keeps the white logo visible');
+assert.equal(ink.style.opacity,'0');
+orange.complete=true;orange.naturalWidth=2000;orange.dispatch('load');
+r.advance(200);assert.match(ink.style.maskImage,/at 10% 20%/);
 const midway=ink.style.maskImage;crop.dispatch('pointerleave',{clientX:310,clientY:60});assert.equal(ink.style.maskImage,midway,'No jump on leave');
 r.advance(64);assert.notEqual(ink.style.maskImage,midway);const retreat=ink.style.maskImage;
 crop.dispatch('pointerenter',{pointerType:'mouse',clientX:300,clientY:70});

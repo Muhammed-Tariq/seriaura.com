@@ -13,11 +13,7 @@
       // Inactive waves stop independently at their next cycle boundary.
     });
   };
-  const pronunciationAudio = document.createElement('audio');
-  pronunciationAudio.className = 'pronunciation-audio';
-  pronunciationAudio.preload = 'none';
-  document.body.append(pronunciationAudio);
-  let playingLink, playbackTimer;
+  let activeAudio, playingLink, playbackTimer;
   let playbackRequest = 0;
   const clearSpeaker = () => {
     playingLink?.classList.remove('is-playing');
@@ -26,19 +22,28 @@
   const stop = () => {
     clearTimeout(playbackTimer);
     playbackRequest++;
-    pronunciationAudio.pause();
+    activeAudio.pause();
     clearSpeaker();
   };
-  pronunciationAudio.addEventListener('ended', () => { if (pronunciationAudio.ended) clearSpeaker(); });
-  pronunciationAudio.addEventListener('pause', () => { if (pronunciationAudio.paused) clearSpeaker(); });
-  pronunciationAudio.addEventListener('error', clearSpeaker);
-  pronunciationAudio.addEventListener('playing', () => {
-    if (!pronunciationAudio.paused && !pronunciationAudio.ended) {
-      playingLink?.classList.add('is-playing');
-      syncSpeaker(playingLink);
-    }
-  });
   links.forEach(link => {
+    // Keep the short local clips buffered and reuse them on subsequent clicks.
+    const audio = document.createElement('audio');
+    audio.className = 'pronunciation-audio';
+    audio.preload = navigator.connection?.saveData ? 'none' : 'auto';
+    audio.src = link.href;
+    if (!activeAudio) {
+      activeAudio = audio;
+      document.body.append(audio);
+    }
+    audio.addEventListener('ended', () => { if (audio === activeAudio && audio.ended) clearSpeaker(); });
+    audio.addEventListener('pause', () => { if (audio === activeAudio && audio.paused) clearSpeaker(); });
+    audio.addEventListener('error', () => { if (audio === activeAudio) clearSpeaker(); });
+    audio.addEventListener('playing', () => {
+      if (audio === activeAudio && !audio.paused && !audio.ended) {
+        link.classList.add('is-playing');
+        syncSpeaker(link);
+      }
+    });
     link.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return;
       hovered.add(link); syncSpeaker(link);
@@ -54,14 +59,19 @@
     link.addEventListener('click', event => {
       event.preventDefault();
       // Let the current word finish instead of repeatedly clipping its opening.
-      if (playingLink === link && !pronunciationAudio.paused && !pronunciationAudio.ended) return;
+      if (!audio.paused && !audio.ended) return;
       stop();
+      if (activeAudio !== audio) {
+        activeAudio.replaceWith(audio);
+        activeAudio = audio;
+      }
       playingLink = link;
       const request = playbackRequest;
       // A brief settling time turns a burst of clicks into one pronunciation.
       playbackTimer = setTimeout(() => {
-        pronunciationAudio.src = link.href;
-        pronunciationAudio.play().catch(error => {
+        if (audio.error) audio.load();
+        if (audio.currentTime) audio.currentTime = 0;
+        audio.play().catch(error => {
           if (request === playbackRequest && error.name !== 'AbortError') clearSpeaker();
         });
       }, 180);

@@ -34,7 +34,8 @@
       if(value!==target)frame=requestAnimationFrame(tick);
     }
     function sync(){
-      target=hovered||focused||touched?1:0;
+      // Leave the white artwork intact until the orange image can cover it.
+      target=(hovered||focused||touched)&&orange.complete&&orange.naturalWidth?1:0;
       if(motion.matches||document.hidden){cancelAnimationFrame(frame);frame=0;value=target;paint();return;}
       if(!frame&&target!==value){stamp=performance.now();frame=requestAnimationFrame(tick);}
     }
@@ -43,6 +44,7 @@
       x=box.width?Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)):.5;
       y=box.height?Math.max(0,Math.min(1,(event.clientY-box.top)/box.height)):.5;
     }
+    if(!orange.complete)orange.addEventListener('load',sync,{once:true});
     crop.addEventListener('pointerenter',event=>{if(event.pointerType==='touch')return;clearTimeout(leaveTimer);if(value===0)origin(event);hovered=true;sync();});
     crop.addEventListener('pointerdown',event=>{
       if(event.pointerType!=='touch')return;

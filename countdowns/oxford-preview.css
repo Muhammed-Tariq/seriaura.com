@@ -1,0 +1,50 @@
+.countdown-preview {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--muted);
+  font-size:15px;
+  opacity:calc(1 - .32 * var(--urgency, 0));
+  transition:opacity .55s ease;
+}
+.countdown-preview :is(select,button) {
+  background:var(--ground);
+  color:var(--paper);
+  font:inherit;
+  border:none;
+  cursor:pointer;
+  height:36px;
+}
+.countdown-preview select {width:8.9em;border-bottom:1px solid var(--grid-rule);padding:0 4px}
+.countdown-preview button {display:grid;place-items:center;width:32px;padding:0;background:transparent}
+.countdown-preview svg {width:19px}
+.countdown-preview :is(select,button):hover {color:var(--orange)}
+.countdown-preview :focus-visible {outline:2px solid var(--orange);outline-offset:3px}
+
+/* Leave the heading and the expanding film at their normal positions. */
+.is-focusing .countdown-preview {
+  position:fixed;
+  top:clamp(6px,2dvh,24px);
+  right:3vw;
+  gap:4px;
+  pointer-events:auto;
+  opacity:var(--controls-opacity,.35);
+}
+.is-focusing .countdown-preview select {background:transparent;border:0;font-size:13px}
+.is-focusing .countdown-preview option {background:var(--ground)}
+.countdown-preview:is(:hover,:has(:focus-visible)) {opacity:1;transition-duration:.15s}
+.is-focusing .countdown-preview label {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
+@media(max-width:740px) {
+  .countdown-heading {column-gap:6px;flex-wrap:nowrap}
+  .countdown-heading .next-event-title {min-width:0}
+  .countdown-preview {font-size:14px;gap:4px}
+  .countdown-preview label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .countdown-preview select {padding:0;width:8em}
+}
+@media(max-width:370px) {
+  .countdown-preview {font-size:12px;gap:0}
+  .countdown-preview button {width:28px}
+  .countdown-heading .next-event-title {--heading-2-size:24px}
+}

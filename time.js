@@ -387,6 +387,7 @@
     return {
       frame:parts.frame.getBoundingClientRect(), logo:parts.link.getBoundingClientRect(),
       film:unit === 'seconds' ? parts.row.getBoundingClientRect() : null,
+      controls:unit === 'seconds' ? timeline?.controls.getBoundingClientRect() : null,
       orbit, phase:orbit?.effect.getComputedTiming().progress,
       oldDigit:measureUnit(parts.days), oldLabel:measureUnit(parts.label),
       leading:parts.leading.hidden ? [] : [...parts.leading.children].filter(el => !el.hidden)
@@ -431,6 +432,11 @@
       parts.row.animate([{'--start-top':top, '--start-bottom':bottom}, {}], handover);
       // Ease the video's object-fit crop into the larger viewport as well.
       parts.row.querySelector('.event-film-stage')?.animate([{top, bottom}, {top:'0px', bottom:'0px'}], handover);
+      if (before.controls) {
+        const dest = timeline.controls.getBoundingClientRect();
+        const x = before.controls.right - dest.right, y = before.controls.top - dest.top;
+        timeline.controls.animate([{transform:`translate(${x}px,${y}px)`}, {transform:'none'}], handover);
+      }
     }
     const box = frame.getBoundingClientRect();
     const scale = before.frame.width / box.width;
@@ -562,7 +568,9 @@
     returnFrame = requestAnimationFrame(step);
   }
   function render(roll) {
-    const now = Date.now();
+    // Only the event timeline can be offset. Personal stats and audio use wall time.
+    const wallTime = Date.now();
+    const now = timeline?.now(wallTime) ?? wallTime;
     const second = Math.floor(now / 1000);
     if (focused && second === lastSecond) {
       paintFocus(now);
@@ -571,13 +579,13 @@
     // The colon reaches zero on the same wall-clock boundary as the digits.
     // Deriving opacity from time avoids independent CSS animation phases/drift.
     if (activeClock) activeClock.parentElement.style.setProperty('--colon-opacity', motion.matches ? '.7' : String((1 - Math.cos(now % 1000 / 1000 * Math.PI * 2)) / 2));
-    writeNumber(age, ageInYears(now, config.birth).toFixed(7), roll);
-    const complete = gapPercent(now, config.gapStart, config.gapEnd);
+    writeNumber(age, ageInYears(wallTime, config.birth).toFixed(7), roll);
+    const complete = gapPercent(wallTime, config.gapStart, config.gapEnd);
     writeNumber(percent, complete.toFixed(5), roll); progress.value = complete;
     if (second === lastSecond) return;
     const nearest = events.find(event => event.at && event.finish > now);
     const left = nearest ? scheduledAt(nearest) - now : Infinity;
-    window.countdownSounds?.sync(left <= 11000 && left >= -2000 ? scheduledAt(nearest) : null);
+    window.countdownSounds?.sync(!timeline?.repeating && left <= 11000 && left >= -2000 ? wallTime + left : null);
     const returning = eventFirst && !focused && left <= 60000 && left > 0 && !document.hidden;
     panel.classList.toggle('is-recalling', returning);
     if (returning) {
@@ -647,10 +655,11 @@
     eventFirst = promote;
     panel.classList.toggle('event-first', eventFirst);
     panel.classList.toggle('in-progress', underway);
-    write(titleText, underway ? 'In progress' : 'Next events');
+    write(titleText, underway ? 'In progress' : eventFirst ? 'Next event' : 'Next events');
     const previousClock = activeClock;
     activeClock = rows.find(parts => parts.event === nearest)?.clock;
-    nextTitle.parentElement.hidden = !nearest;
+    nextTitle.hidden = !nearest;
+    nextTitle.parentElement.hidden = !nearest && !timeline;
     const effect = nearest ? countdownEffect(left, nearest.effects) : 'original';
     if (panel.dataset.pulse !== effect) panel.dataset.pulse = effect;
     rows.forEach(parts => {
@@ -704,6 +713,14 @@
     };
     schedule();
   }
+  const timeline = config.createTimeline?.(events, () => {
+    layoutChange?.skipTransition();
+    cancelAnimationFrame(returnFrame);
+    returnFrame = null;
+    window.countdownSounds?.sync(null);
+    lastSecond = -1;
+    sync();
+  });
   new IntersectionObserver(entries => {inView = entries[0].isIntersecting; sync();}).observe(panel);
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);

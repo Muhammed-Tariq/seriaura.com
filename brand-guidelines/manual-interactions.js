@@ -275,7 +275,7 @@
   sirenAudio.src = '../assets/brand/missile-alert-original-light.wav';
   sirenAudio.volume = .6;
   sirenAudio.loop = true;
-  sirenAudio.preload = 'none';
+  sirenAudio.preload = navigator.connection?.saveData ? 'none' : 'auto';
   document.body.append(sirenAudio);
   let warningFrame;
   const syncWarning = () => {

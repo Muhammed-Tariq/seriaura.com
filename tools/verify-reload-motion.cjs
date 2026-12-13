@@ -16,11 +16,13 @@ function hold() {
     const page = await browser.newPage();
     const errors = [];
     const blockers = new Map();
+    let archiveRequests = 0;
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin !== 'http://localhost') return route.abort();
       let file = decodeURIComponent(url.pathname).slice(1);
+      if (file === 'now-archive.json') archiveRequests++;
       if (['','home','musings','writings'].includes(file)) file = 'index.html';
       if (file.endsWith('/')) file += 'index.html';
       const absolute = path.resolve(root, file);
@@ -50,7 +52,9 @@ function hold() {
       !document.querySelector('.brand-sweep,.ribbon-curtain'));
     for (const width of [1440,390]) {
       await page.setViewportSize({width,height:900});
-      const css = hold(), text = hold(), image = hold();
+      const css = hold(), text = hold(), image = hold(), archive = hold();
+      archiveRequests = 0;
+      if (width === 1440) blockers.set('now-archive.json', archive);
       const whiteFirst = width === 1440;
       blockers.set(whiteFirst ? 'assets/logo-orange.png' : 'assets/logo.png', image);
       blockers.set(width === 1440 ? 'style.css' : 'mediaqueries.css', css);
@@ -86,11 +90,16 @@ function hold() {
       assert.deepEqual(artwork.positions.map(p => Math.sign(Math.round(p.offset))), [-1,0,1]);
       css.release();
       await page.waitForLoadState('domcontentloaded');
+      const trigger = page.locator('.history-trigger');
       if (width === 1440) {
         await ready(); // Exercise the independent 3.5 s safety reveal.
         assert.ok(await page.evaluate(() => window.sweepingAtReveal));
         assert.ok(await page.locator('.opening').isVisible());
         assert.equal(await page.locator('.brand-sweep').count(),1);
+        assert.equal(archiveRequests, 1, 'Past updates start loading before any clicks');
+        await trigger.click();
+        assert.equal(await page.locator('#now-archive').isVisible(), false, 'An early click waits for real rows');
+        archive.release();
       }
       text.release();
       await finished();
@@ -99,6 +108,17 @@ function hold() {
       for (const k of ['x','y','width','height']) assert.ok(Math.abs(first[k]-last[k]) < .01, width+'px logo '+k);
       assert.equal(await page.locator('.sidebar .radial-ink').count(),1);
       assert.equal(await page.locator('.text-ribbon').getAttribute('data-renderer'),'webgl');
+      const versions = page.locator('.history-version');
+      await versions.first().waitFor({state:'attached'});
+      if (width === 390) await trigger.click();
+      await versions.first().waitFor();
+      assert.equal(await page.locator('.history-menu-status').isVisible(), false);
+      await page.getByRole('menuitemradio',{name:'October 2026'}).click();
+      await page.waitForSelector('#now-copy[data-month="2026-10"]');
+      assert.match(await page.locator('.now-following').textContent(), /emotional conviction/);
+      assert.equal(archiveRequests, 1, 'Opening and switching reuse the preloaded archive');
+      await page.keyboard.press('Escape');
+      await page.locator('#now-archive').waitFor({state:'hidden'});
       blockers.clear();
     }
     await page.setViewportSize({width:1440,height:900});
@@ -108,6 +128,17 @@ function hold() {
     assert.deepEqual(effects.map(e => [e.id,e.duration]), [['brand-sweep',1000],['ribbon-arrival',540]]);
     assert.ok(effects.every(e => e.transforms.every(value => value.startsWith('translate'))));
     assert.ok(await page.evaluate(() => window.sweepingAtReveal), 'Page reveal must not wait for a sweep');
+    for (const selector of ['.sidebar .brand-crop', '.footer-brand .brand-crop']) {
+      const mark = page.locator(selector);
+      await mark.hover();
+      // The two masks must own the crossfade, even when the page CSS loads last.
+      const layers = await mark.evaluate(el => [...el.querySelectorAll('img')].map(img =>
+        [getComputedStyle(img).opacity, getComputedStyle(img).transitionDuration]));
+      assert.deepEqual(layers, [['1','0s'],['1','0s']], selector + ' keeps both images painted');
+      await page.waitForFunction(s => document.querySelector(s + ' .radial-base').style.opacity === '0', selector);
+      await page.mouse.move(0,0);
+      await page.waitForFunction(s => document.querySelector(s + ' .radial-ink').style.opacity === '0', selector);
+    }
     await page.goto('http://localhost/musings');
     await finished();
     assert.ok(await page.evaluate(() => scrollY > 0 && Math.abs(window.entrances.find(e =>
@@ -118,6 +149,6 @@ function hold() {
     assert.deepEqual(await page.evaluate(() => window.entrances), []);
     assert.ok(await page.locator('.ribbon-layer').isVisible());
     assert.deepEqual(errors, []);
-    console.log('Passed both logo load orders, original gradient, moving mask, slow CSS and text, repeated glow, stable logo, independent reveal, reload, deep links and reduced motion.');
+    console.log('Passed logo loading and hover, archive preloading, slow CSS and text, repeated glow, independent reveal, reload, deep links and reduced motion.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

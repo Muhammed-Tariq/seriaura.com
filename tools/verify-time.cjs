@@ -59,7 +59,7 @@ const {chromium,webkit} = require('playwright');
       assert.equal(await page.locator('.countdown-date,.time-detail').count(),0,'Full dates are removed from the layout');
       await page.evaluate(()=>document.fonts.ready);
       assert.deepEqual(await page.locator('.countdown-square').first().evaluate(el=>[getComputedStyle(el).fontFamily.replaceAll('"',''),getComputedStyle(el).fontWeight]),['Space Grotesk, sans-serif','600']);
-      assert.deepEqual(await page.locator('.time-label').first().evaluate(el=>[getComputedStyle(el).fontFamily.replaceAll('"',''),getComputedStyle(el).fontWeight]),['Space Grotesk, sans-serif','500']);
+      assert.deepEqual(await page.locator('.time-label').first().evaluate(el=>[getComputedStyle(el).fontFamily.replaceAll('"',''),getComputedStyle(el).fontWeight]),['Space Grotesk, sans-serif','400']);
       assert.match(await page.locator('[data-exact-age]').innerText(),/^18\.\d{7}$/);
       assert.match(await page.locator('[data-gap-percent]').innerText(),/^\d+\.\d{5}$/);
       assert.equal(await page.locator('.pulse-picker,[name="countdown-pulse"]').count(),0,'Preview menu removed');
@@ -68,14 +68,20 @@ const {chromium,webkit} = require('playwright');
       await page.waitForFunction(()=>document.documentElement.classList.contains('entrance-complete'));
       assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),'original','Old saved selection is ignored');
       const tmuaAt = epoch(config.events.find(event=>event.id==='tmua').at);
+      const settleLayout = () => page.waitForFunction(()=>!document.documentElement.dataset.countdownChange);
       for (const [left,style] of [[10*day+1000,'original'],[10*day,'glow'],[5*day+1000,'glow'],[5*day,'ripple'],[day+1000,'ripple'],[day,'combined']]) {
         await page.clock.setSystemTime(new Date(tmuaAt-left));
         await page.clock.runFor(100);
+        if (left === day) {
+          await settleLayout();
+          await page.clock.runFor(1000); // The 1 day digit has now rolled into hours.
+        }
         assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),style);
         const pulse = page.locator('.is-next .countdown-pulse');
-        assert.equal(await pulse.evaluate(el=>getComputedStyle(el).animationName),style==='original'?'none':`countdown-${style==='combined'?'ripple':style}`);
+        const animation = {original:'none',glow:'countdown-glow',ripple:'countdown-ripple',combined:'heartbeat-ripple'};
+        assert.equal(await pulse.evaluate(el=>getComputedStyle(el).animationName),animation[style]);
         assert.equal(await page.locator('.countdown-halo:visible').count(),style==='combined'?1:0,'Extra glow only appears for the combined option');
-        if (style==='combined') assert.equal(await page.locator('.is-next .countdown-halo').evaluate(el=>getComputedStyle(el).animationName),'countdown-glow');
+        if (style==='combined') assert.equal(await page.locator('.is-next .countdown-halo').evaluate(el=>getComputedStyle(el).animationName),'heartbeat-glow');
         assert.equal(await page.locator('.countdown-pulse:visible').count(),style==='original'?0:1,'Only the big countdown pulses within its thresholds');
       }
       // Cross each threshold by ticking forward, without a reload.
@@ -84,6 +90,7 @@ const {chromium,webkit} = require('playwright');
         await page.clock.runFor(100);
         assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),before);
         await page.clock.runFor(1000);
+        if (days === 1) await settleLayout();
         assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),after);
       }
       await page.clock.setSystemTime(new Date('2026-09-30T12:00:00Z'));
@@ -103,21 +110,23 @@ const {chromium,webkit} = require('playwright');
       assert.equal(await page.locator('[data-event="oxford"] [data-days]').innerText(),'75');
       assert.equal(await page.locator('.countdown-clock:visible').count(),1);
       assert.equal(await page.locator('[data-event="tmua"] .countdown-clock').isVisible(),true);
-      assert.equal(await page.locator('.countdown-square').first().evaluate(el=>getComputedStyle(el,'::before').animationDuration),'3s');
+      assert.equal(await page.locator('.is-next .countdown-frame').evaluate(el=>getComputedStyle(el).animationDuration),'3s');
       assert.equal(await page.locator('[data-event="bath"] .countdown-square').evaluate(el=>getComputedStyle(el,'::before').animationDuration),'5s');
-      const orbit = await page.locator('.countdown-square').first().evaluate(el=>getComputedStyle(el,'::before').transform);
+      const trail = () => page.locator('.is-next .countdown-square').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+      const orbit = await trail();
       const age = await page.locator('[data-exact-age]').innerText();
       const gap = Number(await page.locator('[data-gap-percent]').innerText());
       await page.clock.runFor(4500);
       const gapIncrement = Number(await page.locator('[data-gap-percent]').innerText())-gap;
       assert.ok(gapIncrement>0&&gapIncrement<=0.000021,'Five-decimal gap percentage advances over time');
       await page.clock.runFor(250);
-      assert.notEqual(await page.locator('.countdown-square').first().evaluate(el=>getComputedStyle(el,'::before').transform),orbit,'Red trail moves');
+      assert.notEqual(await trail(),orbit,'Red trail moves');
       await page.clock.runFor(3500);
       assert.notEqual(await page.locator('[data-exact-age]').innerText(),age,'Seven-decimal age updates');
       const clockSize=await page.locator('[data-event="tmua"] [data-hours]').evaluate(el=>getComputedStyle(el).fontSize);
       const sizes=[];
-      for(const days of [1234,123,11,1,0]) {
+      // Isolate digit sizing from the enlargement in the last five days.
+      for(const days of [1234,123,11,9,6]) {
         await page.clock.setSystemTime(new Date(epoch(config.events[0].at)-(days*86400+123)*1000));
         await page.clock.runFor(100);
         const fit=await page.locator('[data-event="tmua"]').evaluate(row=>{
@@ -163,8 +172,10 @@ const {chromium,webkit} = require('playwright');
       await page.waitForFunction(()=>!document.querySelector('.time-notes').classList.contains('is-paused'));
       await page.clock.setSystemTime(new Date('2026-10-13T11:59:58Z'));
       await page.clock.runFor(100);
+      await page.waitForFunction(()=>document.querySelector('.is-next')?.dataset.unit === 'seconds');
       assert.equal(await page.locator('[data-event="tmua"] [data-seconds]').innerText(),'02');
       await page.clock.runFor(2100);
+      await settleLayout();
       assert.equal(await page.locator('[data-event="tmua"] .countdown-clock').isVisible(),false);
       assert.equal(await page.locator('[data-event="tmua"] [data-day-label]').innerText(),'days since');
       assert.equal(await page.locator('.completed-events').isVisible(),true);
@@ -179,7 +190,7 @@ const {chromium,webkit} = require('playwright');
       assert.equal(await page.locator('[data-event="oxford"] .countdown-clock').isVisible(),true);
       assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),'original','Effect resets for the next event');
       assert.ok(await page.evaluate(()=>document.querySelector('[data-event="oxford"]').getBoundingClientRect().bottom<=document.querySelector('[data-event="tmua"]').getBoundingClientRect().top),'New nearest event moves to the top');
-      assert.equal(await page.locator('[data-event="oxford"] .countdown-square').evaluate(el=>getComputedStyle(el,'::before').animationDuration),'3s');
+      assert.equal(await page.locator('[data-event="oxford"] .countdown-frame').evaluate(el=>getComputedStyle(el).animationDuration),'3s');
       await page.clock.setSystemTime(new Date(tmuaAt+day));
       await page.clock.runFor(100);
       assert.equal(await page.locator('.completed-events [data-days]').innerText(),'1');
@@ -224,6 +235,7 @@ const {chromium,webkit} = require('playwright');
       await page.clock.runFor(100);
       assert.equal(await page.locator('.completed-events').isVisible(),false,'Changing the clock back restores the upcoming section');
       await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await page.locator('.is-next .countdown-frame').evaluate(el=>getComputedStyle(el).animationName),'none');
       assert.equal(await page.locator('.countdown-square').first().evaluate(el=>getComputedStyle(el,'::before').animationName),'none');
       assert.equal(await page.locator('.countdown-colon').first().evaluate(el=>getComputedStyle(el).animationName),'none');
       for (const [days,style] of [[9,'glow'],[4,'ripple'],[.5,'combined']]) {

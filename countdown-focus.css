@@ -156,7 +156,6 @@
 .is-close .is-next .countdown-label {font-size:clamp(14px,calc(1vw + .55vw * var(--urgency)),26px)}
 .countdown-days {position:relative;transform-origin:top center}
 .in-transit .countdown-square {overflow:visible}
-.in-transit .countdown-square::before {inset:0}
 .in-transit .countdown-number {text-shadow:0 2px 8px #0009}
 .retiring-unit {
   position:absolute;
@@ -188,10 +187,6 @@
     color-mix(in srgb,var(--clock-red) 22%,transparent) 70deg,
     var(--clock-red) 162deg 198deg,
     color-mix(in srgb,var(--clock-red) 22%,transparent) 290deg,transparent 342deg 360deg;
-}
-.is-close .is-next .countdown-square::before {
-  animation:none;
-  background-image:conic-gradient(from var(--countdown-orbit-angle),var(--countdown-trail-stops));
 }
 @media(prefers-reduced-motion:no-preference) {
   .time-notes.is-close[data-pulse=combined] .is-next:is([data-unit=hours],[data-unit=minutes]) .countdown-halo {

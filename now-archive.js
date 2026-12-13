@@ -3,16 +3,16 @@
   const root=new URL('.',document.currentScript.src),entry=document.querySelector('#now-archive-entry'),copy=document.querySelector('#now-copy');
   if(!entry||!copy)return;
   const wrapper=copy.closest('.now-update'),motion=matchMedia('(prefers-reduced-motion: reduce)');
-  let entries=[],request=null,selected=copy.dataset.month,isOpen=false,menuAnimation,copyAnimation,heightAnimation,revision=0,geometryFrame=0;
+  let entries=[],selected=copy.dataset.month,isOpen=false,menuAnimation,copyAnimation,heightAnimation,revision=0,geometryFrame=0;
   entry.innerHTML=`<svg class="history-brace" aria-hidden="true" data-glow-outline><path/></svg><button type="button" class="history-trigger" aria-label="Past updates" title="Past updates" aria-haspopup="menu" aria-expanded="false" aria-controls="now-archive"><svg class="history-clock" viewBox="0 0 24 24" aria-hidden="true" data-glow-outline><path class="history-orbit" d="M3.5 10a8.5 8.5 0 1 1 .5 6M3.5 4.5V10H9"/><path class="history-hour" d="M12 12l3 2"/><path class="history-minute" d="M12 7v5"/></svg></button>`;
   entry.hidden=false;
   const trigger=entry.querySelector('button'),brace=entry.querySelector('.history-brace'),hand=entry.querySelector('.history-minute'),hour=entry.querySelector('.history-hour');
   trigger.insertAdjacentHTML('beforeend','<span class="history-trigger-label">Past updates</span>');
   const compact=matchMedia('(max-width:1100px)');let rowAnimations=[],flowAnimations=[],clipAnimation;
   const menu=document.createElement('div');menu.id='now-archive';menu.className='history-menu';menu.hidden=true;menu.setAttribute('role','menu');menu.setAttribute('aria-label','Past updates');
-  menu.innerHTML='<span class="history-connector" aria-hidden="true"></span><div class="history-menu-title">Past updates</div><p class="history-menu-status" role="status">Loading…</p><div class="history-versions" role="group" aria-label="Saved months"></div><button type="button" class="history-retry" hidden>Try again</button>';
+  menu.innerHTML='<span class="history-connector" aria-hidden="true"></span><div class="history-menu-title">Past updates</div><p class="history-menu-status" role="status" hidden></p><div class="history-versions" role="group" aria-label="Saved months"></div><button type="button" class="history-retry" hidden>Try again</button>';
   const revealFrame=document.createElement('div');revealFrame.className='history-reveal';revealFrame.hidden=true;revealFrame.append(menu);document.body.append(revealFrame);
-  const status=menu.querySelector('.history-menu-status'),list=menu.querySelector('.history-versions');
+  const status=menu.querySelector('.history-menu-status'),list=menu.querySelector('.history-versions'),retry=menu.querySelector('.history-retry');
   const live=document.createElement('span');live.className='history-announcement';live.setAttribute('role','status');document.body.append(live);
   const format=key=>new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
   trigger.setAttribute('aria-label',`Past updates, ${format(selected)} selected`);
@@ -38,8 +38,8 @@
     });
   }
   function updateMenu(update){
-    const before=captureFlow();update();
-    if(isOpen){positionMenu();moveFlow(before);}
+    if(!isOpen||menu.hidden)return update();
+    const before=captureFlow();update();positionMenu();moveFlow(before);
   }
   function positionMenu(){
     const inline=compact.matches;
@@ -102,16 +102,18 @@
     }));
   }
   async function load(){
-    if(entries.length)return;if(request)return request;
-    request=(async()=>{
-      updateMenu(()=>{status.hidden=false;status.textContent='Loading…';menu.querySelector('.history-retry').hidden=true;});
-      try{
-        const response=await fetch(new URL('now-archive.json',root));if(!response.ok)throw new Error();
-        entries=(await response.json()).filter(item=>/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month)&&typeof item.html==='string').sort((a,b)=>b.month.localeCompare(a.month));
-        updateMenu(()=>{status.hidden=entries.length>0;status.textContent=entries.length?'':'No saved updates yet.';render();});
-      }catch(_){updateMenu(()=>{status.textContent='Couldn’t load updates.';menu.querySelector('.history-retry').hidden=false;});}
-      finally{request=null;}
-    })();return request;
+    retry.disabled=true;
+    trigger.setAttribute('aria-busy','true');
+    try{
+      const response=await fetch(new URL('now-archive.json',root));if(!response.ok)throw new Error();
+      entries=(await response.json()).filter(item=>/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month)&&typeof item.html==='string').sort((a,b)=>b.month.localeCompare(a.month));
+      updateMenu(()=>{retry.hidden=true;status.hidden=entries.length>0;status.textContent=entries.length?'':'No saved updates yet.';render();});
+    }catch(_){
+      updateMenu(()=>{status.hidden=false;status.textContent='Couldn’t load updates.';retry.hidden=false;});
+    }
+    retry.disabled=false;
+    trigger.removeAttribute('aria-busy');
+    if(isOpen&&menu.hidden)showMenu();
   }
   function reveal(show){
     const interrupted=menuAnimation?.playState==='running'?getComputedStyle(revealFrame).maskPosition:null;
@@ -125,7 +127,7 @@
       // Fade each complete field (including its shade and rules) in sequence.
       // Reserve its space once: animating height reflows the whole page and
       // wakes its background observers on every frame, even on touch devices.
-      const rows=list.children.length?[...list.children]:[status,menu.querySelector('.history-retry')].filter(row=>!row.hidden);
+      const rows=list.children.length?[...list.children]:[status,retry].filter(row=>!row.hidden);
       const stagger=Math.min(45,90/Math.max(1,rows.length-1));
       rowAnimations=rows.map((row,index)=>row.animate([{opacity:rowOpacity.get(row)??(show?0:1)},{opacity:show?1:0}],{duration:motion.matches?0:show?180:240-stagger*(rows.length-1),delay:motion.matches?0:(show?index:rows.length-1-index)*stagger,easing:'ease-in-out',fill:'both'}));
       menuAnimation=show?rowAnimations.at(-1):rowAnimations[0];
@@ -146,20 +148,24 @@
       for(const property of ['maskImage','maskSize','maskRepeat'])revealFrame.style[property]='';
     }).catch(()=>{});
   }
-  async function open(){
+  function open(){
     if(isOpen){close();return;}
+    isOpen=true;
+    // An early click waits for the current request without opening an empty grid.
+    if(!trigger.hasAttribute('aria-busy'))showMenu();
+  }
+  function showMenu(){
     const before=captureFlow();
     delete revealFrame.dataset.closing;
-    isOpen=true;revealFrame.hidden=false;menu.hidden=false;trigger.setAttribute('aria-expanded','true');positionMenu();moveFlow(before);reveal(true);
-    const firstLoad=!entries.length;
-    await load();if(!isOpen)return;positionMenu();
-    if(firstLoad&&compact.matches)reveal(true);
+    revealFrame.hidden=false;menu.hidden=false;trigger.setAttribute('aria-expanded','true');positionMenu();moveFlow(before);reveal(true);
     (list.querySelector('[aria-checked=true]')||list.querySelector('button')||menu.querySelector('.history-retry:not([hidden])'))?.focus({preventScroll:true});
   }
   function close(restore=true){
     if(!isOpen)return;
+    isOpen=false;
+    if(menu.hidden)return;
     const before=captureFlow();
-    isOpen=false;trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-expanded','false');
     // Keep the fading grid painted over its former slot, but release that
     // space immediately so the following text begins moving on this click.
     if(compact.matches)revealFrame.dataset.closing='true';
@@ -181,7 +187,8 @@
     live.textContent=`Showing ${format(item.month)} update.`;scheduleGeometry();refreshMask();
     await Promise.allSettled([heightAnimation.finished,copyAnimation.finished]);if(version===revision){scheduleGeometry();refreshMask();}
   }
-  trigger.addEventListener('click',open);menu.querySelector('.history-retry').addEventListener('click',async()=>{await load();positionMenu();});
+  trigger.addEventListener('click',open);retry.addEventListener('click',load);
+  load();
   menu.addEventListener('keydown',event=>{
     const buttons=[...list.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);
     const next=event.key==='ArrowDown'||(compact.matches&&event.key==='ArrowRight')?(index+1)%buttons.length:event.key==='ArrowUp'||(compact.matches&&event.key==='ArrowLeft')?(index+buttons.length-1)%buttons.length:event.key==='Home'?0:event.key==='End'?buttons.length-1:null;

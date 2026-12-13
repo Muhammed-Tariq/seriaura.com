@@ -47,8 +47,10 @@ for (const [id, start, finish, last, next, poster] of [
 ]) {
   at(Date.parse(start) - 86401000);
   assert.equal($('.event-first').length,0);
+  assert.equal($('.next-event-title span').first().text(),'Next events');
   at(Date.parse(start) - 86400000);
   assert.equal($('.event-first').length,1);
+  assert.equal($('.next-event-title span').first().text(),'Next event');
   at(Date.parse(start));
   assert.equal(current(),id);
   assert.equal($('.event-first.in-progress.is-focusing .elapsed-time:not([hidden]) .elapsed-prefix').text(),'T+');

@@ -51,8 +51,9 @@ html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:site-app
 .logo{position:absolute;max-width:none;width:106.0445%;height:auto;left:-3.0223%;top:-149.789%;transition:opacity .25s ease}
 .brand .logo-orange{opacity:0}
 .brand .logo-white{filter:brightness(1.12)}
-.brand:hover .logo-white,.brand:focus-visible .logo-white{opacity:0}
-.brand:hover .logo-orange,.brand:focus-visible .logo-orange{opacity:1}
+/* Once mounted, the radial masks alone control how much of each image shows. */
+.brand:not(.radial-brand):is(:hover,:focus-visible) .logo-white{opacity:0}
+.brand:not(.radial-brand):is(:hover,:focus-visible) .logo-orange{opacity:1}
 .sidebar .brand-crop{flex:none;width:116%;aspect-ratio:1886/474}
 nav{border-left:3px solid #aaa9a7;margin-left:5px;padding-left:14px;display:flex;flex-direction:column;gap:8px}
 nav a{font-family:Sentient,Georgia,serif;position:relative;display:flex;align-items:center;min-height:40px;font-size:clamp(21px,1.666667vw,38px);line-height:1.25;text-decoration:none;color:var(--muted);white-space:nowrap;transition:color .18s,padding .22s}

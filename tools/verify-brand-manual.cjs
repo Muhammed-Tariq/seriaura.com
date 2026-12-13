@@ -159,15 +159,9 @@ const {createServer} = require('./serve.cjs');
         assert.equal(await downloadLink.locator('.download-tray').evaluate(element=>getComputedStyle(element).animationName),'download-catch');
         assert.equal(await downloadLink.evaluate(element=>getComputedStyle(element).backgroundColor),'rgba(0, 0, 0, 0)','Text highlights never add a background box');
         const speaker = page.locator('.pronunciation').first();
-        await page.evaluate(() => {
-          window.speakerAnimation = null;
-          document.querySelector('.pronunciation-audio').addEventListener('playing', () => {
-            window.speakerAnimation = getComputedStyle(document.querySelector('.pronunciation .wave-near')).animationName;
-          }, {once:true});
-        });
         await speaker.click();
-        await page.waitForFunction(() => window.speakerAnimation !== null);
-        assert.equal(await page.evaluate(() => window.speakerAnimation), 'speaker-pulse');
+        await page.waitForFunction(() => document.querySelector('.pronunciation').classList.contains('is-playing'));
+        assert.equal(await speaker.locator('.wave-near').evaluate(el=>getComputedStyle(el).animationName), 'speaker-pulse');
         for (const id of ['clearspace', 'partners', 'examples', 'naming']) {
           await page.locator('#' + id).screenshot({path: `.preview-refresh/manual-${id}-${name}.png`});
         }

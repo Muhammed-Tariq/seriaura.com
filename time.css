@@ -15,9 +15,9 @@
 .gap-progress::-webkit-progress-value{background:var(--orange)}
 .gap-progress::-moz-progress-bar{background:var(--orange)}
 @property --countdown-orbit-angle{syntax:'<angle>';inherits:true;initial-value:0deg}
-/* The border and both light masks inherit one rotating angle. */
-.countdown-frame{position:relative;display:block;animation:countdown-orbit-phase 5s linear infinite}
-.is-next .countdown-frame{animation-duration:3s}
+/* Paint the featured border and both light masks with one rotating gradient. */
+.countdown-frame{position:relative;display:block;--countdown-trail:conic-gradient(from var(--countdown-orbit-angle,0deg),var(--countdown-trail-stops))}
+:where(.is-next) .countdown-frame{animation:countdown-orbit-phase 3s linear infinite}
 @keyframes countdown-orbit-phase{from{--countdown-orbit-angle:0deg}to{--countdown-orbit-angle:360deg}}
 .countdown-pulse,.countdown-halo{display:none;position:absolute;inset:0;border:2px solid var(--clock-red);pointer-events:none}
 /* Only the featured future event pulses, without moving its digits or layout. */
@@ -27,7 +27,7 @@
 .time-notes[data-pulse="combined"] .is-next .countdown-halo{display:block;animation:countdown-glow 3.2s ease-in-out infinite}
 /* Mask AFTER drawing the halo so blur cannot spill into the rotating dark gap.
    Extra room contains the soft edges without clipping them to the square. */
-.time-notes:is([data-pulse="glow"],[data-pulse="ripple"],[data-pulse="combined"]) .is-next :is(.countdown-pulse,.countdown-halo){inset:-32px;border:0;mask:conic-gradient(from var(--countdown-orbit-angle),var(--countdown-trail-stops))}
+.time-notes:is([data-pulse="glow"],[data-pulse="ripple"],[data-pulse="combined"]) .is-next :is(.countdown-pulse,.countdown-halo){inset:-32px;border:0;mask:var(--countdown-trail)}
 .time-notes:is([data-pulse="glow"],[data-pulse="ripple"],[data-pulse="combined"]) .is-next :is(.countdown-pulse,.countdown-halo)::before{content:"";position:absolute;inset:32px}
 .time-notes[data-pulse="glow"] .is-next .countdown-pulse::before,.time-notes[data-pulse="combined"] .is-next .countdown-halo::before{box-shadow:0 0 24px 3px #ba3048cc,inset 0 0 20px 2px #ba304880;filter:blur(4px)}
 .time-notes:is([data-pulse="ripple"],[data-pulse="combined"]) .is-next .countdown-pulse::before{border:2px solid var(--clock-red);box-shadow:0 0 14px 2px #ba3048bb,inset 0 0 10px #ba304880}
@@ -90,9 +90,10 @@
 .countdown-number{font-size:min(54cqi,calc(126cqi / var(--digits,3)));line-height:1;white-space:nowrap}
 .countdown-number.is-single-digit{font-size:62cqi}
 /* Symmetric fade to/from the peak; transparent at both ends of the seam. */
-.countdown-frame{--countdown-trail-stops:transparent 0deg 30deg,#ba304820 75deg,#ba304885 120deg,var(--clock-red) 180deg,#ba304885 240deg,#ba304820 285deg,transparent 330deg 360deg;--countdown-trail:conic-gradient(from 0deg,var(--countdown-trail-stops))}
-.countdown-square::before{content:"";position:absolute;z-index:-2;inset:-50%;background:var(--countdown-trail);animation:countdown-orbit 5s linear infinite}
-.countdown-event.is-next .countdown-square::before{animation-duration:3s}
+.countdown-frame{--countdown-trail-stops:transparent 0deg 30deg,#ba304820 75deg,#ba304885 120deg,var(--clock-red) 180deg,#ba304885 240deg,#ba304820 285deg,transparent 330deg 360deg}
+.countdown-square::before{content:"";position:absolute;z-index:-2;inset:0;background:var(--countdown-trail)}
+/* The smaller cards have no glow to synchronise. Rotate their static artwork. */
+:where(.countdown-event:not(.is-next)) .countdown-square::before{inset:-50%;animation:countdown-orbit 5s linear infinite}
 .countdown-square::after{content:"";position:absolute;z-index:-1;inset:7px;background:var(--ground)}
 .countdown-event.is-next .countdown-square::after{inset:8px}
 .countdown-label{font-size:14px;color:var(--muted)}
@@ -103,8 +104,8 @@
 .countdown-clock>span:first-child .countdown-colon{left:calc(var(--day-gap) / -2)}
 .countdown-event.is-tbc .countdown-square::before{animation:none;background:#555}
 .countdown-event.is-tbc .countdown-number{font-family:'Space Grotesk',sans-serif}
-.countdown-event.is-past .countdown-frame{--countdown-trail-stops:transparent 0deg 30deg,#4b9a7020 75deg,#4b9a7085 120deg,#4b9a70 180deg,#4b9a7085 240deg,#4b9a7020 285deg,transparent 330deg 360deg;animation-direction:reverse;animation-duration:5s}
-.countdown-event.is-past .countdown-square::before{animation-direction:reverse;animation-duration:5s}
+.countdown-event.is-past .countdown-frame{--countdown-trail-stops:transparent 0deg 30deg,#4b9a7020 75deg,#4b9a7085 120deg,#4b9a70 180deg,#4b9a7085 240deg,#4b9a7020 285deg,transparent 330deg 360deg}
+.countdown-event.is-past .countdown-square::before{animation-direction:reverse}
 .time-notes.is-paused .countdown-frame,.time-notes.is-paused .countdown-square::before,.time-notes.is-paused .countdown-colon,.time-notes.is-paused .is-next :is(.countdown-pulse,.countdown-halo){animation-play-state:paused}
 @keyframes countdown-orbit{to{transform:rotate(1turn)}}
 @media(max-width:1000px){

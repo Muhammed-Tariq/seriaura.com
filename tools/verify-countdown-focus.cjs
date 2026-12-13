@@ -79,6 +79,27 @@ for (const rate of [44100,48000]) {
     assert.equal(await page.locator('.countdown-note').count(), 0);
     const home = page.locator('.back-home');
     assert.equal(await page.locator('[data-race-sound]').count(), 0);
+    // Compare the rendered gradients. Inheriting the same angle does not help
+    // if an independent transform also rotates the border.
+    for (const [days, effect] of [[16,'glow'],[7,'ripple'],[2,'combined']]) {
+      await beforeBrighton(days * 86400);
+      assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'), effect);
+      const samples = await hero.locator('.countdown-frame').evaluate(frame => {
+        const orbit = frame.getAnimations().find(a => a.animationName === 'countdown-orbit-phase');
+        const square = frame.querySelector('.countdown-square');
+        const lights = [...frame.querySelectorAll('.countdown-pulse,.countdown-halo')].filter(el => el.getClientRects().length);
+        return [.13,.42,.84].map(phase => {
+          orbit.currentTime = phase * orbit.effect.getTiming().duration;
+          const border = getComputedStyle(square,'::before');
+          return {image:border.backgroundImage, transform:border.transform, masks:lights.map(el => getComputedStyle(el).maskImage)};
+        });
+      });
+      assert.equal(new Set(samples.map(s => s.image)).size, 3);
+      for (const {image,transform,masks} of samples) {
+        assert.equal(transform, 'none');
+        assert.deepEqual(masks, effect === 'combined' ? [image,image] : [image]);
+      }
+    }
     for (const [width, viewportHeight] of [[1920,1080],[1600,720],[1440,900],[768,1024],[844,390],[568,320],[390,844],[320,568]]) {
       await page.setViewportSize({width,height:viewportHeight});
       await advance(0);
@@ -100,7 +121,7 @@ for (const rate of [44100,48000]) {
           assert.equal(await header.locator('.event-logo').evaluate(el => getComputedStyle(el).filter), 'grayscale(1)');
           assert.equal(await hero.locator('.event-logo').count(), 0);
         } else {
-          assert.equal(await header.innerText(), 'Next events');
+          assert.equal(await header.innerText(), prioritised ? 'Next event' : 'Next events');
           assert.equal(await hero.locator('.event-logo img').isVisible(), true);
         }
         const head = await header.boundingBox();
@@ -236,10 +257,12 @@ for (const rate of [44100,48000]) {
     for (const [secondsLeft,unit,digits] of [[86405,'hours','23'],[3605,'minutes','59'],[65,'seconds','59']]) {
       await beforeBrighton(secondsLeft);
       if (unit === 'hours') {
+        assert.equal(await header.innerText(), 'Next events');
         assert.ok((await stats.boundingBox()).y < (await hero.boundingBox()).y);
         await advance(5000);
         await page.waitForFunction(() => document.getAnimations().some(a => a.animationName === 'pass-behind'));
         await page.waitForFunction(() => !document.documentElement.dataset.countdownChange);
+        assert.equal(await header.innerText(), 'Next event');
         assert.ok((await stats.boundingBox()).y > (await hero.boundingBox()).y);
         assert.ok((await page.locator('.next-event-title').boundingBox()).y >= 0);
         await advance(1100);
