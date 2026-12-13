@@ -15,10 +15,10 @@
 .gap-progress::-webkit-progress-value{background:var(--orange)}
 .gap-progress::-moz-progress-bar{background:var(--orange)}
 @property --countdown-orbit-angle{syntax:'<angle>';inherits:true;initial-value:0deg}
-/* Share the border's phase with both halos, even when switching previews. */
+/* The border and both light masks inherit one rotating angle. */
 .countdown-frame{position:relative;display:block;animation:countdown-orbit-phase 5s linear infinite}
 .is-next .countdown-frame{animation-duration:3s}
-@keyframes countdown-orbit-phase{to{--countdown-orbit-angle:360deg}}
+@keyframes countdown-orbit-phase{from{--countdown-orbit-angle:0deg}to{--countdown-orbit-angle:360deg}}
 .countdown-pulse,.countdown-halo{display:none;position:absolute;inset:0;border:2px solid var(--clock-red);pointer-events:none}
 /* Only the featured future event pulses, without moving its digits or layout. */
 .time-notes[data-pulse]:not([data-pulse="original"]) .is-next .countdown-pulse{display:block}
@@ -81,9 +81,7 @@
 .countdown-event.is-next:not([data-event="tmua"]) .event-logo{height:132px}
 .countdown-event.is-next:not([data-event="tmua"]) .redemption-wordmark{height:auto}
 .countdown-event.is-next:not([data-event="tmua"]) .event-logo img{max-width:min(100%,340px);max-height:110px}
-.countdown-event.is-next .countdown-note{grid-column:1 / -1;justify-self:center;margin-top:-12px}
 [data-event="oxford"] .event-logo img{filter:brightness(0) invert(1)}
-.countdown-note{display:inline-block;margin-top:10px;font-size:12px;color:var(--muted);text-decoration-style:dotted}
 .countdown-values{--day-gap:36px;--clock-gap:24px;--clock-size:52px;display:flex;align-items:center;justify-content:center;gap:var(--day-gap);font-variant-numeric:tabular-nums lining-nums}
 .countdown-days{display:flex;flex-direction:column;align-items:center;gap:10px}
 .countdown-square{position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;width:148px;height:148px;container-type:size;flex-shrink:0}
@@ -115,7 +113,6 @@
   .countdown-event.is-next{grid-template-columns:1fr;gap:28px}
   .countdown-event.is-next .event-logo{justify-content:center;height:64px}
   .countdown-event.is-next .event-logo img{max-height:56px}
-  .countdown-event.is-next .countdown-note{justify-self:center}
 }
 @media(min-width:851px) and (max-width:1100px){.countdown-events{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){
@@ -170,7 +167,6 @@
 .completed-events .countdown-number{font-size:min(38px,calc(100cqi / var(--digits,3)));line-height:1}
 .completed-events .countdown-days{gap:7px}
 .completed-events .countdown-label{font-size:12px;white-space:nowrap}
-.completed-events .countdown-note{grid-column:2 / -1;margin:0}
 @media(max-width:600px){
   .completed-events{margin-top:40px}
   .completed-events h2,.next-event-title{font-size:25px}

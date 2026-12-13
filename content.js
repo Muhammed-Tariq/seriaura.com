@@ -6,7 +6,7 @@
    cropBox: [left, top, width, height] selects a rectangle in source percentages.
    See README.md for examples and the gallery's page position. */
 window.siteContent = {
-  // Explicit UK offsets keep these instants correct for visitors in every time zone.
+  // Explicit local offsets keep these instants correct for visitors in every time zone.
   time: {
     birth: '2008-04-09T07:00:00+01:00',
     gapStart: '2026-06-18T00:00:00+01:00',
@@ -15,22 +15,23 @@ window.siteContent = {
     events: [
       {id: 'tmua', name: 'TMUA', at: '2026-10-13T13:00:00+01:00',
         logo: 'assets/events/tmua.svg', href: 'https://esat-tmua.ac.uk/about-the-tests/tmua-test/'},
-      {id: 'bath', name: 'Bath Half', at: '2027-03-14T10:30:00+00:00',
+      {id: 'bath', name: 'Bath Half', at: '2027-03-14T10:30:00+00:00', durationMinutes:90,
         effects: {glow:21,ripple:7,combined:2},
         film: {src: 'assets/events/bath-half-loop.mp4', largeSrc: 'assets/events/bath-half-loop-1080.mp4', poster: 'assets/events/bath-half-poster.webp'},
         logo: 'assets/events/bath-stacked.svg', href: 'https://www.londonmarathonevents.co.uk/bath-half'},
-      {id: 'brighton', name: 'Brighton Marathon', at: '2027-04-04T09:45:00+01:00',
+      {id: 'brighton', name: 'Brighton Marathon', at: '2027-04-04T09:45:00+01:00', durationMinutes:180,
         effects: {glow:42,ripple:14,combined:3},
         film: {src:'assets/events/brighton-marathon-loop.mp4',largeSrc:'assets/events/brighton-marathon-loop-1080.mp4',poster:'assets/events/brighton-marathon-poster.webp'},
         logo: 'assets/events/brighton.svg', href: 'https://www.londonmarathonevents.co.uk/brighton-marathon-weekend/brighton-marathon',
         source: 'https://www.letsdothis.com/gb/e/2027-brighton-marathon-weekend-244393?occurrenceId=21111174386'},
-      // Race dates confirmed by the organisers; exact start times are not yet published.
-      // Date-only countdowns target midnight in the host city's time zone.
-      {id: 'ironman', name: 'IRONMAN France', at: '2027-09-12T00:00:00+02:00', dateOnly: true, timeZone: 'Europe/Paris',
+      // Estimates based on Nice's 2026 full-distance start and an 11-hour race.
+      {id: 'ironman', name: 'IRONMAN France', at: '2027-09-12T07:30:00+02:00', timeZone: 'Europe/Paris',
+        durationMinutes:660, provisional:true, source:'https://www.nice.fr/agenda/ironman/',
         effects: {glow:84,ripple:28,combined:7},
         film: {src:'assets/events/ironman-france-loop.mp4',largeSrc:'assets/events/ironman-france-loop-1080.mp4',poster:'assets/events/ironman-france-poster.webp'},
         logo: 'assets/events/ironman-france.png', href: 'https://www.ironman.com/races/im-france'},
       {id: 'oxford', name: 'Oxford Interview', at: '2026-12-14T12:00:00+00:00',
+        endsAt: '2026-12-15T10:05:00+00:00',
         film: {src: 'assets/events/oxford-interview-loop-1080.mp4', av1Src: 'assets/events/oxford-interview-loop.mp4',
           poster: 'assets/events/oxford-interview-poster.webp', largePoster: 'assets/events/oxford-interview-wide-poster.webp'},
         logo: 'assets/events/oxford.svg', href: 'https://www.ox.ac.uk/admissions/undergraduate/applying/guide-for-applicants/interviews'}

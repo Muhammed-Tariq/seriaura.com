@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <link rel="preload" as="image" fetchpriority="high" href="assets/logo.png">
+  <link rel="preload" as="image" fetchpriority="high" href="assets/logo-orange.png">
   <script src="entrance.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b1b1b">
@@ -21,12 +22,51 @@
   <meta name="twitter:description" content="Seriaura's lowercase personal website. For progeny and [REDACTED].">
   <meta name="twitter:image" content="https://seriaura.com/assets/favicon.png">
   <title>Seriaura</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preload" href="assets/fonts/Sentient-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="assets/fonts/SourceCodePro-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- Use the final flex layout from the first paint so the two logo images
+       round to the same pixels before and after the stylesheets arrive. -->
+  <style id="initial-sidebar">
+    body{margin:0;background:#1b1b1b}
+    .skip-link{position:absolute;transform:translateY(-180%)}
+    html:is(.site-loading,.site-ready) .home-layout .sidebar {
+      --unit:calc(100vw / 1920);position:fixed;left:3.7vw;top:50%;
+      width:10.6vw;min-width:0;transform:translateY(-50%);pointer-events:none;
+      nav,.logo-orange{display:none}
+      .brand{display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+        width:calc(100% + 40 * var(--unit));margin-left:calc(-20 * var(--unit));
+        padding:calc(24 * var(--unit)) calc(20 * var(--unit)) calc(37 * var(--unit))}
+      .brand-crop{position:relative;flex:none;width:116%;aspect-ratio:1886/474;overflow:hidden;transform:translateZ(0)}
+      /* Reserve the height of four navigation rows and their three gaps. */
+      @media(width > 1100px){padding-bottom:calc(184 * var(--unit))}
+      @media(max-width:1100px){
+        width:100%;left:0;top:0;transform:none;
+        .brand{width:210px;height:76px;margin:0 auto;padding:19px 20px}
+        .brand-crop{width:124%}
+      }
+      .logo{position:absolute;width:106.0445%;height:auto;left:-3.0223%;top:-149.789%}
+      .logo-white{filter:brightness(1.12)}
+    }
+  </style>
+</head>
+<body class="home-layout" data-no-photo-captions>
+  <a class="skip-link" href="#main">Skip to the words</a>
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" href="home" aria-label="Seriaura">
+      <span class="brand-crop"><img class="logo sidebar-logo logo-white" src="assets/logo.png" alt="セリアウラ" width="2000" height="2000"><img class="logo logo-orange" src="assets/logo-orange.png" alt="" aria-hidden="true" width="2000" height="2000"></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="home" data-section="home" aria-current="page"><span class="flower" aria-hidden="true"></span><span>Home</span></a>
+      <a href="musings" data-section="musings"><span class="flower" aria-hidden="true"></span><span>Musings</span></a>
+      <a href="thousings" data-section="thousings"><span class="flower" aria-hidden="true"></span><span>Thousings</span></a>
+      <a href="writings" data-section="writings"><span class="flower" aria-hidden="true"></span><span>Writings</span></a>
+    </nav>
+  </aside>
   <script src="home-routes.js"></script>
   <script src="site-options.js"></script>
   <link rel="stylesheet" href="now-archive.css">
   <script src="now-archive.js" defer></script>
-  <link rel="preload" href="assets/fonts/Sentient-Regular.otf" as="font" type="font/otf" crossorigin>
-  <link rel="preload" href="assets/fonts/SourceCodePro-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="mediaqueries.css">
   <link rel="stylesheet" href="writings.css">
@@ -45,28 +85,14 @@
   <script src="script.js" defer></script>
   <link rel="stylesheet" href="footer.css">
   <script src="footer.js" defer></script>
-<link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="image-preview.css">
   <script src="image-preview.js" defer></script>
   <link rel="stylesheet" href="text-background.css">
   <script src="text-background.js" defer></script>
   <link rel="stylesheet" href="article-classes.css">
   <script src="article-classes.js" defer></script>
-</head>
-<body class="home-layout" data-no-photo-captions>
-  <a class="skip-link" href="#main">Skip to the words</a>
-  <aside class="sidebar" aria-label="Main navigation">
-    <a class="brand" href="home" aria-label="Seriaura">
-      <span class="brand-crop"><img class="logo sidebar-logo logo-white" src="assets/logo.png" alt="セリアウラ" width="2000" height="2000"><img class="logo logo-orange" src="assets/logo-orange.png" alt="" aria-hidden="true" width="2000" height="2000"></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="home" data-section="home" aria-current="page"><span class="flower" aria-hidden="true"></span><span>Home</span></a>
-      <a href="musings" data-section="musings"><span class="flower" aria-hidden="true"></span><span>Musings</span></a>
-      <a href="thousings" data-section="thousings"><span class="flower" aria-hidden="true"></span><span>Thousings</span></a>
-      <a href="writings" data-section="writings"><span class="flower" aria-hidden="true"></span><span>Writings</span></a>
-    </nav>
-  </aside>
   <script>
+    document.getElementById('initial-sidebar').remove();
     // Set the incoming section before the sidebar's first paint. Scroll-based
     // selection resumes once fonts, ribbon layout and anchor positioning settle.
     (() => {

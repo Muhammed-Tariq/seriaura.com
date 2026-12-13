@@ -3,6 +3,68 @@
   const root = document.documentElement;
   root.classList.add('site-loading');
   root.classList.add('navigation-pending');
+  // Show the white logo immediately. Only the sweep needs both images.
+  let sweep, contentReady = false;
+  function finishSweep() {
+    if (!sweep || !contentReady || document.readyState !== 'complete') return;
+    // Finish this pass off the right edge. Nothing else waits for it.
+    const timing = sweep.effect.getComputedTiming();
+    sweep.effect.updateTiming({iterations:(timing.currentIteration ?? 0) + 1});
+  }
+  function startSweep({target: image}) {
+    if (!image.matches?.('.sidebar .sidebar-logo, .sidebar .logo-orange')) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    if (motion.matches) return;
+    const crop = image.closest('.brand-crop');
+    const white = crop.querySelector('.sidebar-logo');
+    const orange = crop.querySelector('.logo-orange');
+    if (image === white) crop.animate([{opacity:0}, {opacity:1}], {duration:200, easing:'ease'});
+    if (![white,orange].every(img => img?.complete && img.naturalWidth)) return;
+    document.removeEventListener('load', startSweep, true);
+    const brand = crop.closest('.brand');
+    if (brand.matches(':hover,:focus-within') || !CSS.supports('mask-image','radial-gradient(black,transparent)')) return;
+
+    // Move a feathered window over the actual orange artwork. The inverse
+    // transform keeps each pixel registered with the white logo underneath.
+    const mask = document.createElement('span');
+    mask.className = 'brand-sweep';
+    mask.setAttribute('aria-hidden','true');
+    mask.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;' +
+      'mask-image:radial-gradient(ellipse 48% 190%,black 34%,transparent)';
+    const ink = document.createElement('span');
+    ink.style.cssText = 'position:absolute;inset:0;background:var(--ground,#1b1b1b)';
+    const artwork = orange.cloneNode(false);
+    artwork.className = 'logo';
+    ink.append(artwork);
+    mask.append(ink);
+    crop.append(mask);
+    const travel = [{transform:'translateX(-115%)'}, {transform:'translateX(115%)'}];
+    const timing = {duration:1000,iterations:Infinity,fill:'both'};
+    sweep = mask.animate(travel, {...timing,id:'brand-sweep'});
+    const counter = ink.animate(travel, {...timing,direction:'reverse'});
+    const cancel = () => {
+      // Remove the mask before cancelling resets its transform to the centre.
+      mask.remove();
+      sweep?.cancel();
+    };
+    brand.addEventListener('pointerenter',cancel);
+    brand.addEventListener('focus',cancel);
+    motion.addEventListener('change',cancel);
+    sweep.onfinish = sweep.oncancel = () => {
+      mask.remove();
+      counter.cancel();
+      motion.removeEventListener('change',cancel);
+      brand.removeEventListener('pointerenter',cancel);
+      brand.removeEventListener('focus',cancel);
+      sweep = null;
+    };
+    finishSweep();
+  }
+  document.addEventListener('load', startSweep, true);
+  window.addEventListener('load', () => {
+    document.removeEventListener('load', startSweep, true);
+    finishSweep();
+  }, {once:true});
   let revealed = false;
   const reveal = () => {
     if (revealed) return;
@@ -44,6 +106,9 @@
         destination.scrollIntoView({ behavior: 'instant', block: 'start' });
       }
       reveal();
+      // A slow connection may have triggered the page's safety reveal already.
+      contentReady = true;
+      finishSweep();
       // Keep the incoming sidebar selection until the corrected anchor scroll
       // has landed, then hand selection back to normal reading-position updates.
       if (root.dataset.initialSection) requestAnimationFrame(() => {

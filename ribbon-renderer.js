@@ -140,7 +140,9 @@ class RibbonGraphics {
       if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     };
-    const characters = [...new Set(rows.flatMap(row => row.letters))];
+    const alphabet = new Set();
+    for (const row of rows) for (const letter of row.letters) alphabet.add(letter);
+    const characters = [...alphabet];
     const ids = new Map(characters.map((character, i) => [character, i]));
     // Match the opening's atlas to the projected type size. Filtering a 64px
     // glyph straight down to a few pixels otherwise makes small strokes sparkle.
@@ -167,14 +169,22 @@ class RibbonGraphics {
     gl.uniform4f(this.uniforms.atlasSize, atlas.width, atlas.height, cellWidth, cellHeight);
     gl.uniform2f(this.uniforms.inkSize, inkWidth, inkHeight);
     gl.uniform1f(this.uniforms.length, length);
-    const vertices = [];
     this.meshRows = [];
     const step = Math.min(advance, isPhone ? 3 : 4 * width / 1920);
+    // Sample each cross-section once. Each pair spans two triangles per row,
+    // with six floats per vertex. Write straight into the upload buffer.
+    const sections = [];
+    for (let distance = advance; distance < total - advance; distance += step) {
+      sections.push({frame:frameAt(distance), u:distance / advance});
+    }
+    const vertices = new Float32Array(Math.max(0, sections.length - 1) * rows.length * 6 * 6);
+    let cursor = 0;
     rows.forEach((row, r) => {
       const chunks = [];
       let chunk;
-      const edge = distance => {
-        const frame = frameAt(distance), point = position(frame, row.offset);
+      const velocity = row.direction * row.speed * (isPhone ? 1 : width / 1920) / advance;
+      const edge = ({frame,u}) => {
+        const point = position(frame, row.offset);
         return [0, 1].map(v => {
           const height = (v * 1.5 - 1.15) * fontSize * frame.glyphScale;
           const x = point.x + frame.nx * height, y = point.y + frame.ny * height;
@@ -183,28 +193,30 @@ class RibbonGraphics {
           const bounds = this.bands.get(band) || [Infinity, -Infinity];
           bounds[0] = Math.min(bounds[0], x); bounds[1] = Math.max(bounds[1], x);
           this.bands.set(band, bounds);
-          return [x, y, distance / advance, v, r, row.direction * row.speed * (isPhone ? 1 : width / 1920) / advance];
+          return [x, y, u, v, r, velocity];
         });
       };
-      let previous = edge(advance);
-      for (let distance = advance + step; distance < total - advance; distance += step) {
-        const next = edge(distance);
+      let previous;
+      for (const section of sections) {
+        const next = edge(section);
+        if (!previous) { previous = next; continue; }
         if (!chunk || chunk.count >= 192) {
-          chunk = {first:vertices.length / 6, count:0, minY:Infinity, maxY:-Infinity};
+          chunk = {first:cursor / 6, count:0, minY:Infinity, maxY:-Infinity};
           chunks.push(chunk);
         }
-        for (const vertex of [...previous, ...next]) {
+        for (const vertex of [previous[0], previous[1], next[0], next[0], previous[1], next[1]]) {
+          vertices.set(vertex,cursor);
+          cursor += 6;
           chunk.minY = Math.min(chunk.minY, vertex[1]); chunk.maxY = Math.max(chunk.maxY, vertex[1]);
         }
         chunk.count += 6;
-        vertices.push(...previous[0], ...previous[1], ...next[0], ...next[0], ...previous[1], ...next[1]);
         previous = next;
       }
       this.meshRows.push(chunks);
     });
     this.vertexCount = vertices.length / 6;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     const attribute = (name, size, offset) => {
       const location = gl.getAttribLocation(this.program, name);
       gl.enableVertexAttribArray(location); gl.vertexAttribPointer(location, size, gl.FLOAT, false, 24, offset);

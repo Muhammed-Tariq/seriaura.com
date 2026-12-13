@@ -20,9 +20,11 @@
   <link rel="stylesheet" href="../time.css">
   <link rel="stylesheet" href="../counting-wide.css">
   <link rel="stylesheet" href="../brighton-showcase.css">
+  <link rel="stylesheet" href="../countdown-focus.css">
   <script src="../content.js" defer></script>
   <script src="../brighton-showcase.js" defer></script>
   <script src="../rolling-number.js" defer></script>
+  <script src="../countdown-sounds.js" defer></script>
   <script src="../time.js" defer></script>
   <link rel="stylesheet" href="../article-age.css">
   <script src="../article-age.js" defer></script>
@@ -50,7 +52,9 @@
             </button>
           </div>
         </div>
-        <h2 class="next-event-title">Next events</h2>
+        <div class="countdown-heading">
+          <h2 class="next-event-title"><span>Next events</span></h2>
+        </div>
         <ol class="countdown-events" aria-label="Dates I’m counting down to"></ol>
         <section class="completed-events" aria-labelledby="completed-title" hidden>
           <h2 id="completed-title">Completed events</h2>

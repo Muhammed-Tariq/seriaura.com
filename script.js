@@ -28,20 +28,19 @@ let measuredWidth = 0;
 let measuredPhoneLayout = null;
 let ribbonRenderKey = '';
 function revealRibbon(layer) {
-  for (const animation of layer.getAnimations()) {
-    if (animation.id === 'ribbon-arrival') animation.cancel();
-  }
-  if (reducedMotion.matches) {
-    layer.classList.remove('ribbon-arriving');
-    return;
-  }
+  if (reducedMotion.matches) return;
+  // Move one pre-painted gradient over the visible ribbon. A changing mask on
+  // the entire page repainted the WebGL canvas and the tiles on every frame.
   const top = Math.max(0, -layer.getBoundingClientRect().top);
-  layer.classList.add('ribbon-arriving');
-  const arrival = layer.animate([
-    {'--ribbon-front': top + 'px'},
-    {'--ribbon-front': (top + innerHeight * 1.18) + 'px'}
-  ], {id:'ribbon-arrival', duration:540, easing:'cubic-bezier(.22,.6,.36,1)'});
-  arrival.onfinish = () => layer.classList.remove('ribbon-arriving');
+  const curtain = document.createElement('div');
+  curtain.className = 'ribbon-curtain';
+  curtain.style.top = top + 'px';
+  layer.append(curtain);
+  const arrival = curtain.animate([
+    {transform:'translate3d(0,-16vh,0)'},
+    {transform:'translate3d(0,102vh,0)'}
+  ], {id:'ribbon-arrival', duration:540, easing:'cubic-bezier(.22,.6,.36,1)', fill:'both'});
+  arrival.onfinish = arrival.oncancel = () => curtain.remove();
 }
 function startRibbonEntrance() {
   const root = document.documentElement;
@@ -569,13 +568,9 @@ function layoutContinuations(main, width) {
   });
 }
 
-// Map a flat strip of lettering onto the ribbon. The two columns of each glyph's
-// matrix retain the bend's distortion along each row, while the perpendicular
-// direction caps letter height independently so the glyphs never become tall.
-function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing) {
-  if (!ribbonFontsReady) return;
-  const fontSize = isPhone ? 7 : 9.5 * scale;
-  const documentTop = group.ownerSVGElement.getBoundingClientRect().top + scrollY;
+// All SVG tracks and the GPU mesh follow the same centre line. Compute its
+// tangent, width and running distance once, rather than once per row.
+function sampleRibbon(width, scale, depth, isPhone) {
   const samples = [];
   function add(x, y, slope, swell, glyphScale, stretch = 1) {
     const length = Math.hypot(1, slope);
@@ -595,6 +590,13 @@ function warpRibbonLetters(group, width, scale, depth, isPhone, tracks, spacing)
       add(frame.x, y, frame.slope, frame.swell, frame.glyphScale, frame.stretch);
     }
   }
+  return samples;
+}
+
+function warpRibbonLetters(group, width, scale, samples, isPhone, tracks, spacing) {
+  if (!ribbonFontsReady) return;
+  const fontSize = isPhone ? 7 : 9.5 * scale;
+  const documentTop = group.ownerSVGElement.getBoundingClientRect().top + scrollY;
   const probe = document.createElementNS(svgNS, 'text');
   // Measure in design pixels before scaling, so font rounding cannot change
   // which letters occupy each bend at different desktop widths.
@@ -785,27 +787,12 @@ function layoutRibbon() {
   // Upward-reading text starts at a fixed depth, never at a collection's bottom.
   // The SVG viewport clips this shared artwork to the current page height.
   const ribbonDepth = (Math.ceil(height / scale / 100) * 100 + 240) * scale;
+  const samples = sampleRibbon(width,scale,ribbonDepth,isPhone);
   for (let row = 0; row < tracks; row++) {
     const path = document.createElementNS(svgNS, 'path');
     const offset = (row - (tracks - 1) / 2) * spacing;
-    const points = [];
-    if (isPhone) {
-      // A broad, readable wave separates the phone heading from its full-width copy.
-      for (let x = -100; x <= width + 100; x += 3) {
-        const {y, slope} = ribbonPhoneFrame(x, width);
-        const length = Math.hypot(1, slope);
-        const taperedOffset = offset * ribbonTrackScale(x / width);
-        points.push(`${x - taperedOffset * slope / length},${y + taperedOffset / length}`);
-      }
-    } else {
-      // Offset perpendicular to the curve, so diagonal stretches retain their width.
-      for (let y = ribbonDepth; y >= -240 * scale; y -= 6 * scale) {
-        const {x, slope, swell} = ribbonArtFrame(y, width);
-        const length = Math.hypot(1, slope);
-        const taperedOffset = offset * swell;
-        points.push(`${x + taperedOffset / length},${y - taperedOffset * slope / length}`);
-      }
-    }
+    const points = samples.map(({x,y,nx,ny,swell}) =>
+      `${x + nx * offset * swell},${y + ny * offset * swell}`);
     path.id = `ribbon-${row}`;
     path.setAttribute('d', `M${points.join(' L')}`);
     defs.append(path);
@@ -821,11 +808,13 @@ function layoutRibbon() {
     textPath.textContent = rotatedText.repeat(Math.ceil(neededCharacters / rotatedText.length)).slice(0, neededCharacters);
     text.append(textPath); group.append(text);
   }
-  if (ribbonStyle === 'warped') warpRibbonLetters(group, width, scale, ribbonDepth, isPhone, tracks, spacing);
+  if (ribbonStyle === 'warped') warpRibbonLetters(group, width, scale, samples, isPhone, tracks, spacing);
 }
 function scheduleLayout() {
   ribbonViewportTop = scrollY;
   ribbonViewportHeight = innerHeight;
+  // geometryReady performs the first layout with the actual text and font.
+  if (!ribbonFontsReady && document.documentElement.classList.contains('site-loading')) return;
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(layoutRibbon);
 }
@@ -836,8 +825,8 @@ updateSectionNavigation();
 const ribbonReady = fetch('assets/text-art.txt').then(response => {
   if (!response.ok) throw new Error('Text could not be loaded');
   return response.text();
-}).then(text => { ribbonText = text.replace(/\s+/g, ' ').trim(); scheduleLayout(); })
-  .catch(() => { scheduleLayout(); });
+}).then(text => { ribbonText = text.replace(/\s+/g, ' ').trim(); })
+  .catch(() => { /* Use the built-in line if the text file is unavailable. */ });
 const photosReady = Promise.all([...document.querySelectorAll('.polaroid img')].map(image=>image.decode().catch(()=>{})));
 const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() => {
   ribbonFontsReady = true;
@@ -847,6 +836,11 @@ const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() =
   layoutRibbon();
 });
 window.siteReady = Promise.all([geometryReady,photosReady]);
+// On a slow connection the safety reveal can beat the font or text request.
+// Keep the copy laid out around the curve even before its letters arrive.
+document.addEventListener('siteentrance', () => {
+  if (!ribbonFontsReady) layoutRibbon();
+}, {once:true});
 const logoReady = document.querySelector('.sidebar .logo-white').decode().catch(()=>{});
 // On deep links, start at the corrected scroll position. Otherwise allow the
 // ribbon to arrive while photographs and the rest of the page are still settling.

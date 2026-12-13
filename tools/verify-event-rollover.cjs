@@ -29,7 +29,7 @@ function wrap(node){
 }
 const listeners={};
 const doc={hidden:false,documentElement:{clientWidth:390},currentScript:{src:'http://localhost/time.js'},querySelector:s=>wrap($(s)[0]),createElement:tag=>wrap($('<'+tag+'>')[0]),createTextNode:value=>wrap(new Text(value)),addEventListener:(name,fn)=>{listeners[name]=fn;}};
-const win={siteContent:{time:config},location:{search:''},addEventListener(){}};
+const win={siteContent:{time:config},location:{search:''},addEventListener(){},setTimeout(){}};
 let now=Date.parse('2026-11-13T12:00:00Z');
 class TestDate extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
 new Function('document','window','navigator','matchMedia','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','performance','Date','clearTimeout',fs.readFileSync('rolling-number.js','utf8')+'\n'+fs.readFileSync('time.js','utf8'))(doc,win,{},()=>({matches:true,addEventListener(){}}),class{observe(){}disconnect(){}},()=>0,()=>{},{now:()=>0},TestDate,()=>{});
@@ -37,13 +37,37 @@ const current=()=>$('.is-next').attr('data-event');
 now=Date.parse('2026-12-14T11:59:59Z');listeners.visibilitychange();
 assert.equal(current(),'oxford');assert.equal($('.is-next [data-seconds]').text(),'01');
 assert.match($('.is-next video.event-film').attr('poster'),/oxford-interview-wide-poster\.webp$/);
-now=Date.parse('2026-12-14T12:00:00Z');listeners.visibilitychange();
-assert.equal($('.completed-events [data-event=oxford]').length,1);
-assert.equal(current(),'bath');assert.equal($('video.event-film').length,1);
-assert.match($('.is-next video.event-film').attr('poster'),/bath-half-poster\.webp$/);
-now=Date.parse('2027-03-15T12:00:00Z');listeners.visibilitychange();assert.equal(current(),'brighton');assert.equal($('.completed-events [data-event=bath]').length,1);assert.match($('video.event-film').attr('poster'),/brighton-marathon-poster.webp/);
-now=Date.parse('2027-04-05T12:00:00Z');listeners.visibilitychange();assert.equal(current(),'ironman');assert.equal($('.completed-events [data-event=brighton]').length,1);assert.match($('video.event-film').attr('poster'),/ironman-france-poster.webp/);assert.equal($('.is-next .countdown-clock').attr('hidden'),undefined);
-assert.equal($('.event-film').length,1,'Only the featured event has a film');
-now=Date.parse('2027-09-13T12:00:00Z');listeners.visibilitychange();assert.equal($('.is-next').length,0);assert.equal($('.event-film').length,0);
+const at = instant => {now = instant; listeners.visibilitychange();};
+const elapsed = () => $('.is-next .countdown-clock b').toArray().map(el => $(el).text()).join(':');
+for (const [id, start, finish, last, next, poster] of [
+  ['oxford','2026-12-14T12:00Z','2026-12-15T10:05Z','22:04:59','bath','bath-half'],
+  ['bath','2027-03-14T10:30Z','2027-03-14T12:00Z','01:29:59','brighton','brighton-marathon'],
+  ['brighton','2027-04-04T08:45Z','2027-04-04T11:45Z','02:59:59','ironman','ironman-france'],
+  ['ironman','2027-09-12T05:30Z','2027-09-12T16:30Z','10:59:59',undefined]
+]) {
+  at(Date.parse(start) - 86401000);
+  assert.equal($('.event-first').length,0);
+  at(Date.parse(start) - 86400000);
+  assert.equal($('.event-first').length,1);
+  at(Date.parse(start));
+  assert.equal(current(),id);
+  assert.equal($('.event-first.in-progress.is-focusing .elapsed-time:not([hidden]) .elapsed-prefix').text(),'T+');
+  assert.equal($('.is-next [data-days]').text(),'0');
+  assert.equal($('.is-next [data-day-label]').text(),'seconds');
+  assert.equal(elapsed(),'00:00:00');
+  at(Date.parse(finish) - 1);
+  assert.equal(current(),id);
+  assert.equal(elapsed(),last);
+  assert.equal($('.is-next [data-days]').text(),'0');
+  assert.equal($('.completed-events [data-event='+id+']').length,0);
+  assert.equal($('video.event-film').length,1);
+  at(Date.parse(finish));
+  assert.equal($('.completed-events [data-event='+id+']').length,1);
+  assert.equal($('.in-progress').length,0);
+  assert.equal($('.is-focusing').length,0);
+  assert.equal(current(),next);
+  assert.equal($('video.event-film').length,next ? 1 : 0);
+  if (next) assert.ok($('.is-next video').attr('poster').endsWith(poster+'-poster.webp'));
+}
 assert.equal($('.completed-events .countdown-event').length,5);
-console.log('Passed: event-specific effect boundaries; Bath → Brighton → Nice rollover; single film lifecycle; all completed.');
+console.log('Passed event effects, 24-hour priority, T+ windows, film handovers and archive.');

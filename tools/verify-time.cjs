@@ -23,7 +23,7 @@ assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),config.birth),18);
 assert.ok(ageInYears(epoch('2026-04-09T05:59:59.999Z'),config.birth)<18);
 assert.equal(ageInYears(epoch('2027-10-09T06:00:00Z'),config.birth),19.5,'Leap birthday year has 366 days');
 assert.equal(ageInYears(epoch('2028-04-09T06:00:00Z'),config.birth),20);
-for (const [id,utc] of [['tmua','2026-10-13T12:00:00Z'],['oxford','2026-12-14T12:00:00Z'],['bath','2027-03-14T10:30:00Z'],['brighton','2027-04-04T08:45:00Z'],['ironman','2027-09-11T22:00:00Z']]) {
+for (const [id,utc] of [['tmua','2026-10-13T12:00:00Z'],['oxford','2026-12-14T12:00:00Z'],['bath','2027-03-14T10:30:00Z'],['brighton','2027-04-04T08:45:00Z'],['ironman','2027-09-12T05:30:00Z']]) {
   const event = config.events.find(event=>event.id===id);
   assert.equal(epoch(event.at),epoch(utc),'UK daylight-saving offset');
   assert.deepEqual(remaining(epoch(utc)-90061000,event.at),{days:1,hours:1,minutes:1,seconds:1,started:false});
@@ -88,7 +88,7 @@ const {chromium,webkit} = require('playwright');
       }
       await page.clock.setSystemTime(new Date('2026-09-30T12:00:00Z'));
       await page.clock.runFor(100);
-      assert.equal(await page.locator('.time-notes h2:visible').innerText(),'Next event');
+      assert.equal(await page.locator('.time-notes h2:visible').innerText(),'Next events');
       assert.equal(await page.locator('.event-logo img').count(),5);
       await page.locator('.event-logo img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
       assert.match(await page.locator('[data-event="tmua"] img').getAttribute('src'),/assets\/events\/tmua\.svg$/);
@@ -204,7 +204,7 @@ const {chromium,webkit} = require('playwright');
       await page.setViewportSize({width:1920,height:1080});
       await page.locator('.time-notes').scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>!document.querySelector('.time-notes').classList.contains('is-paused'));
-      await page.clock.setSystemTime(new Date('2027-03-14T10:30:01Z'));
+      await page.clock.setSystemTime(new Date('2027-03-14T12:00:00Z'));
       await page.clock.runFor(100);
       assert.equal(await page.locator('[data-event="bath"] [data-day-label]').innerText(),'days since');
       assert.equal(await page.locator('[data-event="brighton"] .countdown-clock').isVisible(),true);
@@ -212,7 +212,7 @@ const {chromium,webkit} = require('playwright');
       await page.clock.runFor(100);
       assert.equal(await page.locator('.completed-events [data-event="brighton"] [data-days]').innerText(),'0');
       assert.equal(await page.locator('.is-next').getAttribute('data-event'),'ironman');
-      assert.equal(await page.locator('.countdown-clock:visible').count(),0,'Date-only races do not imply a confirmed start time');
+      assert.equal(await page.locator('.countdown-clock:visible').count(),1,'The provisional start includes the race time');
       assert.match(await page.locator('[data-event="ironman"] .event-logo').getAttribute('title'),/12 September 2027/);
       await page.clock.setSystemTime(new Date('2027-09-13T08:45:01Z'));
       await page.clock.runFor(100);

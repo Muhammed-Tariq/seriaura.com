@@ -21,7 +21,7 @@ function environment(markup){
   const events=new Map(),el={node,style:{setProperty(k,v){this[k]=String(v);}},
    get className(){return $(node).attr('class')||'';},set className(v){$(node).attr('class',v);},
    get innerHTML(){return $(node).html();},set innerHTML(v){$(node).html(v);},
-   querySelector:s=>wrap($(node).find(s)[0]),querySelectorAll:s=>$(node).find(s).toArray().map(wrap),
+   closest:s=>wrap($(node).closest(s)[0]),querySelector:s=>wrap($(node).find(s)[0]),querySelectorAll:s=>$(node).find(s).toArray().map(wrap),
    classList:{add:n=>$(node).addClass(n),remove:n=>$(node).removeClass(n),contains:n=>$(node).hasClass(n),toggle:(n,on)=>$(node).toggleClass(n,on)},
    dataset:{},setAttribute:(k,v)=>$(node).attr(k,String(v)),
    addEventListener:(n,fn)=>listen(events,n,fn),removeEventListener:(n,fn)=>events.get(n)?.delete(fn),

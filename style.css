@@ -25,7 +25,6 @@ html.site-ready .home-layout>main{animation:none}
   html.site-ready:not(.entrance-complete) .home-layout .sidebar>:not(.brand),
   html.site-ready:not(.entrance-complete) .home-layout>.site-footer{animation:home-copy-arrive .55s ease backwards}
   @keyframes home-copy-arrive{0%,16%{opacity:0}}
-  .ribbon-arriving{mask-image:linear-gradient(to bottom,black calc(var(--ribbon-front) - 16vh),transparent var(--ribbon-front))}
 }
 /* Keep the live sidebar visible; cross-page snapshots can double its labels. */
 @keyframes site-appear{from{opacity:0}to{opacity:1}}
@@ -44,9 +43,8 @@ html:is(.site-loading,.navigation-pending) .sidebar{pointer-events:none}
 html:is(.site-loading,.navigation-pending) .sidebar>:not(.brand){visibility:hidden}
 html.site-loading .sidebar.at-footer .brand{visibility:visible;opacity:1}
 html.navigation-pending .sidebar,html.navigation-pending .sidebar *{transition:none!important}
-html:not(.entrance-complete) .sidebar .brand-crop{animation:site-appear .2s ease backwards}
 html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:site-appear .55s ease backwards}
-@media(prefers-reduced-motion:reduce){html.site-loading .sidebar .brand-crop,html.site-loading .info-layout::after,html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:none}}
+@media(prefers-reduced-motion:reduce){html.site-loading .info-layout::after,html.site-ready:not(.entrance-complete) .sidebar>:not(.brand){animation:none}}
 .brand{position:relative;display:flex;justify-content:center;align-items:center;width:calc(100% + 40px);margin-left:-20px;padding:24px 20px 37px;text-decoration:none}
 .brand-crop{display:block;position:relative;width:100%;aspect-ratio:1886/474;overflow:hidden;transform:translateZ(0)}
 /* Crossfade the supplied white and orange artwork without recolouring it. */
@@ -69,7 +67,7 @@ main:focus{outline:none}
 .text-ribbon{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;fill:#dfdeda;user-select:text}
 .text-ribbon text{font-family:'Source Code Pro',monospace;font-style:normal;font-weight:800;font-size:10px;letter-spacing:0}
 .ribbon-layer{position:absolute;inset:0;z-index:-1;pointer-events:none}
-@property --ribbon-front{syntax:"<length>";inherits:false;initial-value:0px}
+.ribbon-curtain{position:absolute;inset-inline:0;height:116vh;background:linear-gradient(transparent,var(--ground) 16vh);will-change:transform}
 .ribbon-canvas{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;contain:strict;background:var(--ground)}
 .ribbon-cache{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .ribbon-tile{position:absolute;contain:strict;transform:translateZ(0)}

@@ -30,7 +30,7 @@
  let stripTop=-Infinity,stripHeight=0,radius=0,needsLayout=true,needsMask=true;
  let frame=0,touchTimer=0,target=null,current=null,lastTime=0,litActive=false;
  let touchId=null,touchActive=false,touchAnchor=null;
- let ribbonDescent=0,phoneRibbonY=null,needsTint=true;
+ let ribbonDescent=0,ribbonShape=null,needsTint=true;
  function tintRest(){
   const preferences=window.SiteOptions?.get(),level=preferences?.backgroundOpacity??5;
   const chosen=preferences?.backgroundColor??'#eeece6';
@@ -74,10 +74,11 @@
   const nextWidth=main.clientWidth,nextFont=parseFloat(style.fontSize);
   const textChanged=nextWidth!==width||nextFont!==fontSize;
   const previousRibbonDescent=ribbonDescent;
-  const nextPhoneY=phoneLayout.matches&&typeof ribbonPhoneFrame==='function'?ribbonPhoneFrame(0,nextWidth).y:null;
+  const desktopShape=typeof ribbonRenderKey==='string'?ribbonRenderKey:null;
+  const nextShape=phoneLayout.matches&&typeof ribbonPhoneFrame==='function'?ribbonPhoneFrame(0,nextWidth).y:desktopShape||null;
   const intersectsStrip=area=>area&&area.bottom>stripTop&&area.top<stripTop+stripHeight;
-  const reuseStrip=nextPhoneY!==null&&nextPhoneY===phoneRibbonY&&!textChanged&&ratio===(devicePixelRatio||1)&&!intersectsStrip(writingsClear);
-  phoneRibbonY=nextPhoneY;
+  const reuseStrip=nextShape!==null&&nextShape===ribbonShape&&!textChanged&&ratio===(devicePixelRatio||1)&&!intersectsStrip(writingsClear);
+  ribbonShape=nextShape;
   width=nextWidth;height=main.clientHeight;mainTop=box.top+scrollY;mainLeft=box.left;
   footerTop=document.querySelector('.site-footer')?.getBoundingClientRect().top+scrollY||Infinity;
   fontSize=nextFont;lineHeight=fontSize*12.5/11;
@@ -91,8 +92,8 @@
   // hidden, especially during the phone history's height/clock animations.
   readingLayoutDirty=true;
   cacheWritingsFade();
-  // A disclosure below the horizontal ribbon does not change the stationary
-  // text pixels. Repaint only if the moving Writings fade reaches this strip.
+  // Font and resize notifications can arrive together at startup. Retain the
+  // painted strip if the ribbon and the visible Writings fade haven't changed.
   if(!reuseStrip||ribbonDescent!==previousRibbonDescent||intersectsStrip(writingsClear)||stripTop+stripHeight>height){stripTop=-Infinity;needsMask=true;}
   needsLayout=false;
  }

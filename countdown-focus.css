@@ -1,0 +1,571 @@
+/* Composite just the type to avoid coloured subpixel edges on dark backgrounds. */
+.counting-page :is(h1,.back-home,.time-stat,.countdown-heading,.completed-event-info,.completed-events h2,.countdown-number,.countdown-clock,.countdown-label) {
+  filter:opacity(1);
+}
+
+.countdown-heading {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  margin-top:40px;
+  scroll-margin-top:clamp(14px,2.5svh,32px);
+  padding-block:4px;
+  gap:12px 24px;
+}
+.countdown-heading .next-event-title {
+  display:grid;
+  align-items:center;
+  justify-items:start;
+  width:max-content;
+  min-width:min(210px,100%);
+  max-width:100%;
+  min-height:max(42px,1.25em);
+  white-space:nowrap;
+  margin:0;
+}
+.next-event-title .event-logo {height:auto;padding:0;filter:grayscale(1)}
+.next-event-title>* {grid-area:1/1}
+.next-event-title>span[aria-hidden=true]:first-child {opacity:0;transition:opacity .1s ease-out}
+.next-event-title .event-logo img {max-height:max(42px,1.15em);max-width:min(210px,72vw)}
+.next-event-title .redemption-wordmark {font-size:20px}
+.countdown-events,.next-event-title {
+  -webkit-user-select:none;
+  user-select:none;
+}
+.countdown-events img,.next-event-title img {-webkit-user-drag:none}
+/* The logo and footage share a single colour grade over the final two days. */
+.is-next .event-logo,.is-next .event-film-stage {
+  filter:grayscale(var(--grayscale));
+  transition:filter .6s ease;
+}
+.is-next[data-event="oxford"] .event-logo img {
+  filter:brightness(0) invert(1) drop-shadow(0 3px 6px #0009);
+}
+.next-event-title[data-event="oxford"] .event-logo img {filter:brightness(0) invert(1)}
+.time-notes {
+  --feature-height:76svh;
+  --brighton-height:min(clamp(320px,44vw,600px),calc(100svh - 108px));
+}
+.time-notes>.countdown-events>.is-next[data-event="brighton"] {
+  min-height:var(--brighton-height);
+  align-content:center;
+}
+.time-notes.is-close>.countdown-events>.is-next {
+  background:#000;
+  align-content:center;
+  min-height:max(var(--base-height),calc(var(--feature-height) * var(--urgency) + var(--base-height) * (1 - var(--urgency))));
+  --base-height:44svh;
+  --clock-red:color-mix(in srgb,#ba3048, #ff263b calc(100% * var(--urgency)));
+}
+.time-notes.is-close>.countdown-events>.is-next[data-event="brighton"] {
+  --base-height:var(--brighton-height);
+}
+.is-close .event-film-stage {
+  opacity:calc(1 - var(--blackout));
+  transition:opacity 1s linear, filter .6s ease;
+}
+.is-close .is-next::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 34%, #53000a66 100%);
+  opacity:calc(var(--urgency) * (1 - var(--blackout)));
+  transition:opacity 1s linear;
+}
+/* Let the supporting UI recede together. Keep navigation easier to find. */
+.counting-page :is(h1,.back-home,.time-stats,.completed-events),
+.time-notes>.countdown-events>.countdown-event:not(.is-next),
+.counting-page ~ .site-footer :is(.footer-top,.footer-bottom) {
+  opacity:calc(1 - var(--dim, .46) * var(--urgency, 0));
+  transition:opacity .6s ease, color .2s;
+}
+.counting-page .back-home {--dim:.32}
+.counting-page ~ .site-footer :is(.footer-top,.footer-bottom) {--dim:.22}
+.counting-page :is(.back-home,.time-stats,.completed-events,.countdown-event):is(:hover,:focus-within),
+.counting-page ~ .site-footer :is(.footer-top,.footer-bottom):is(:hover,:focus-within) {
+  --dim:0;
+}
+.countdown-clock .first-unit .countdown-colon {left:calc(var(--day-gap) / -2)}
+
+/* Grow the whole row with the film. The small units keep their width when
+   the frame moves to the next column, so the centre of the row stays put. */
+.is-close .is-next {
+  --orbit:2.6s;
+  --square-size:clamp(150px,calc(15vw + 12vw * var(--urgency)),calc(330px + 210px * var(--urgency)));
+  --square-limit:calc(29svh + 14svh * var(--urgency));
+  --digit-size:min(calc(4.4vw + 3.4vw * var(--urgency)),14svh,calc(94px + 68px * var(--urgency)));
+}
+.is-close .is-next[data-unit=hours] {
+  --orbit:2s;
+}
+.is-close .is-next[data-unit=minutes] {
+  --orbit:1.5s;
+}
+.is-close .is-next:is([data-unit=seconds],[data-unit=elapsed]) {
+  --orbit:1s;
+  --square-size:min(61vw,550px);
+  --square-limit:46svh;
+}
+.time-notes.is-close .is-next .countdown-values {
+  --clock-size:var(--digit-size);
+  --clock-gap:clamp(18px,calc(2vw + 1.4vw * var(--urgency)),70px);
+  --day-gap:calc(1.2 * var(--clock-gap));
+}
+.time-notes.is-close>.countdown-events>.countdown-event.is-next {
+  padding-block:clamp(22px,4svh,50px);
+  gap:clamp(18px,3.6svh,40px);
+}
+.time-notes.is-close .countdown-event.is-next .event-logo img {
+  max-height:min(calc(76px + 28px * var(--urgency)),12svh);
+  max-width:min(58vw,calc(260px + 88px * var(--urgency)));
+}
+.countdown-leading {display:flex;gap:var(--clock-gap);opacity:.58}
+.countdown-leading>span,.departing-zero {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  position:relative;
+  gap:6.8px;
+}
+.countdown-leading b,.departing-zero b {
+  font-size:var(--clock-size,inherit);
+  font-weight:600;
+  min-width:2ch;
+  text-shadow:0 2px 8px #000b;
+}
+.countdown-leading>span::after {
+  content:":" / "";
+  position:absolute;
+  top:calc(var(--clock-size) * .2);
+  right:calc(var(--clock-gap) / -2);
+  transform:translateX(50%);
+  font-size:calc(var(--clock-size) * .66);
+  color:var(--muted);
+  opacity:var(--colon-opacity,.7);
+}
+.countdown-leading>span:last-child::after,.countdown-leading>span:has(+ [hidden])::after {right:calc(var(--day-gap) / -2)}
+.departing-zero {position:absolute;pointer-events:none}
+.is-close .is-next .countdown-square {
+  width:min(var(--square-size),var(--square-limit));
+  height:min(var(--square-size),var(--square-limit));
+}
+.is-close .is-next .countdown-label {font-size:clamp(14px,calc(1vw + .55vw * var(--urgency)),26px)}
+.countdown-days {position:relative;transform-origin:top center}
+.in-transit .countdown-square {overflow:visible}
+.in-transit .countdown-square::before {inset:0}
+.in-transit .countdown-number {text-shadow:0 2px 8px #0009}
+.retiring-unit {
+  position:absolute;
+  left:50%;
+  translate:-50% -50%;
+  line-height:1;
+  white-space:nowrap;
+  pointer-events:none;
+}
+@media(min-width:701px) and (max-width:1100px) {
+  .is-close .is-next {
+    --square-size:calc(140px + 12vw * var(--urgency));
+    --digit-size:min(calc(52px + 3vw * var(--urgency)),14svh);
+  }
+}
+@media(max-width:700px) {
+  .is-close .is-next {
+    --square-size:calc(28vw + 8vw * var(--urgency));
+    --digit-size:calc(6.2vw + 3vw * var(--urgency));
+  }
+  .time-notes.is-close .is-next .countdown-values {--day-gap:5vw;--clock-gap:4vw}
+  .is-close .is-next .countdown-label {font-size:clamp(12px,3.55vw,17px)}
+}
+
+/* The border and the two masks all inherit the frame's angle. */
+.is-close .is-next .countdown-frame {
+  animation-duration:var(--orbit);
+  --countdown-trail-stops:transparent 0deg 18deg,
+    color-mix(in srgb,var(--clock-red) 22%,transparent) 70deg,
+    var(--clock-red) 162deg 198deg,
+    color-mix(in srgb,var(--clock-red) 22%,transparent) 290deg,transparent 342deg 360deg;
+}
+.is-close .is-next .countdown-square::before {
+  animation:none;
+  background-image:conic-gradient(from var(--countdown-orbit-angle),var(--countdown-trail-stops));
+}
+@media(prefers-reduced-motion:no-preference) {
+  .time-notes.is-close[data-pulse=combined] .is-next:is([data-unit=hours],[data-unit=minutes]) .countdown-halo {
+    animation:heartbeat-glow 1.8s ease-in-out infinite;
+  }
+  .time-notes.is-close[data-pulse=combined] .is-next:is([data-unit=hours],[data-unit=minutes]) .countdown-pulse {
+    animation:heartbeat-ripple 1.8s ease-out infinite;
+  }
+  .time-notes.is-focusing[data-pulse=combined] .is-next .countdown-halo {
+    animation:final-heartbeat-glow 1.8s ease-in-out infinite;
+  }
+  .time-notes.is-focusing[data-pulse=combined] .is-next .countdown-pulse {
+    animation:final-heartbeat-ripple 1.8s ease-out infinite;
+  }
+  .time-notes.is-close[data-pulse=combined] .is-next .countdown-halo::before {
+    box-shadow:0 0 28px 4px var(--clock-red),inset 0 0 18px 1px var(--clock-red);
+  }
+  .time-notes.is-close.is-paused[data-pulse] .is-next:not([data-unit=days]) :is(.countdown-pulse,.countdown-halo) {
+    animation-play-state:paused;
+  }
+}
+@keyframes heartbeat-glow {
+  0%,16%,48%,100% {opacity:.12}
+  7% {opacity:.95}
+  25% {opacity:.72}
+}
+@keyframes heartbeat-ripple {
+  0%,17%,18%,55%,100% {opacity:0}
+  0%,18% {transform:scale(1)}
+  7% {opacity:.95}
+  17% {transform:scale(1.08)}
+  25% {opacity:.75}
+  55%,100% {transform:scale(1.14)}
+}
+/* Same spacing as the double heartbeat. Bring up the fourth beat without
+   restarting the cycle or changing the rate at which the halo travels. */
+@keyframes final-heartbeat-glow {
+  0%,16%,34%,52%,84%,100% {opacity:.12}
+  7% {opacity:.95}
+  25% {opacity:.72}
+  43% {opacity:.84}
+  61% {opacity:calc(.12 + var(--fourth-beat,0))}
+}
+@keyframes final-heartbeat-ripple {
+  0%,17%,18%,35%,36%,53%,54%,91%,100% {opacity:0}
+  0%,18%,36%,54% {transform:scale(1)}
+  7% {opacity:.95}
+  17%,35%,53% {transform:scale(1.08)}
+  25% {opacity:.75}
+  43% {opacity:.86}
+  61% {opacity:var(--fourth-beat,0)}
+  91%,100% {transform:scale(1.14)}
+}
+
+/* The panel grows around a fixed point, shared by the last minute and T+. */
+@property --start-top {syntax:'<length>';inherits:true;initial-value:0px}
+@property --start-bottom {syntax:'<length>';inherits:true;initial-value:0px}
+html:has(.is-recalling,.is-focusing) {overflow:hidden;overscroll-behavior:none;overflow-anchor:none}
+body:has(.is-recalling,.is-focusing) {padding-inline-end:var(--scrollbar-width,0px)}
+body:has(.is-focusing) {
+  background-color:color-mix(in srgb,var(--ground),black calc(100% * var(--blackout)));
+  transition:background-color 1s linear;
+}
+.time-notes.is-focusing {
+  --spread:0;
+  --start-top:calc(118px + 4.5svh);
+  --start-bottom:max(0px,calc(100dvh - var(--start-top) - var(--feature-height)));
+  min-height:100dvh;
+}
+.is-focusing::before {
+  content:"";
+  order:-1;
+  width:100%;
+  height:var(--reserved-space,calc(var(--feature-height) + 24px));
+}
+/* Leave every other section painted in place. Only the advancing film
+   edge conceals it, with the space above reserved for the original row. */
+.time-notes.event-first.is-focusing>.countdown-events>.countdown-event.is-next {
+  position:fixed;
+  z-index:3;
+  inset:0;
+  /* Reveal a full-size film, so its crop and the clock stay put. The two-pixel
+     edge lets even a fraction of a pixel of movement show on each frame. */
+  --film-top:calc(var(--start-top) * (1 - var(--spread)));
+  --film-bottom:calc(100% - var(--start-bottom) * (1 - var(--spread)));
+  mask-image:linear-gradient(transparent calc(var(--film-top) - 2px), #000 var(--film-top),
+    #000 var(--film-bottom), transparent calc(var(--film-bottom) + 2px));
+  width:100%;
+  min-height:0;
+  margin:0;
+  padding:0;
+  border:0;
+  background:#000;
+  transition-property:none;
+}
+.is-focusing .event-film-toggle {bottom:calc(100% - var(--film-bottom) + 10px)}
+.is-focusing .is-next .countdown-values {
+  /* Reserve space for the returning T+ mark at the clock's maximum size.
+     Use that same centre throughout the minute so the zero never moves. */
+  --mark-clearance:136px;
+  --growth:.32;
+  --max-side:calc(min(var(--square-size),var(--square-limit)) * (1 + var(--growth)));
+  position:fixed;
+  left:50%;
+  top:max(47dvh,calc(var(--mark-clearance) + var(--max-side) / 2));
+  translate:-50% -50%;
+  scale:calc(1 + var(--growth) * var(--seconds-zoom,0));
+  transition-property:none;
+}
+.is-focusing .is-next .countdown-days .countdown-label {
+  opacity:var(--label-opacity,1);
+  position:absolute;
+  top:calc(100% + clamp(6px,1.5svh,16px));
+  font-size:clamp(12px,min(2.1svh,4vw),22px);
+}
+@media(max-height:680px) {
+  .time-notes {
+    --feature-height:min(76svh,calc(100svh - 70px));
+    --brighton-height:min(clamp(320px,44vw,600px),var(--feature-height));
+  }
+  .countdown-heading {padding-block:0;scroll-margin-top:8px;row-gap:6px}
+  .countdown-heading .next-event-title {min-height:max(36px,1.25em)}
+  .next-event-title .event-logo img {max-height:36px}
+  .time-notes>.countdown-events {margin-top:12px}
+  .time-notes>.countdown-events>.countdown-event.is-next,
+  .time-notes.is-close>.countdown-events>.countdown-event.is-next {
+    padding-block:3svh;
+    gap:3svh;
+  }
+  .time-notes .countdown-event.is-next .event-logo img {max-height:12svh}
+  .time-notes:not(.is-close) .countdown-event.is-next .countdown-square {
+    max-width:29svh;
+    max-height:29svh;
+  }
+  .is-close .is-next:is([data-unit=seconds],[data-unit=elapsed]) {--square-limit:44svh}
+  .time-notes.is-focusing {--start-top:min(21dvh,102px)}
+  .is-focusing::before {height:var(--reserved-space,calc(var(--feature-height) + 12px))}
+  .is-focusing .is-next .countdown-values {--mark-clearance:100px}
+}
+@media(max-height:450px) and (max-width:565px) {
+  .countdown-heading {gap:6px}
+  .countdown-heading .next-event-title {min-width:0}
+  .next-event-title .event-logo img {max-width:42vw}
+}
+
+/* Fill in beneath the rotating pattern as the light dies down, reaching
+   the same flat red on the first frame of 10, even on a late page load. */
+.is-focusing.is-settling .is-next .countdown-square::before {
+  background-color:color-mix(in srgb,var(--clock-red) var(--solid,0%),transparent);
+}
+.is-focusing.is-settling .is-next :is(.countdown-halo,.countdown-pulse) {
+  filter:opacity(calc(100% - var(--solid,0%)));
+}
+.time-notes.is-final-ten .is-next .countdown-square::before {background:var(--clock-red)}
+.is-final-ten:not(.show-elapsed) .is-next :is([data-day-label],.elapsed-time) {visibility:hidden}
+.is-settling .is-next .countdown-square::after {
+  background-color:#000;
+  transition:background-color 1.85s ease-in-out;
+}
+.is-final-ten .is-next .countdown-frame {animation-play-state:paused}
+.is-final-ten .event-film-stage,.is-final-ten .is-next::after {transition:none}
+.time-notes.is-final-ten[data-pulse] .is-next :is(.countdown-pulse,.countdown-halo) {display:none}
+@media(prefers-reduced-motion:reduce) {
+  .time-notes.is-close[data-pulse] .is-next :is(.countdown-pulse,.countdown-halo) {display:none;animation:none}
+}
+
+/* Keep the feature above the statistics for the last day and the event itself. */
+.counting-page:has(.event-first) {
+  padding-top:clamp(8px,2.5svh,32px);
+}
+.counting-page:has(.event-first) h1 {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  margin:0;
+}
+.counting-page:has(.event-first) .back-home {
+  margin-bottom:clamp(10px,2svh,26px);
+}
+.time-notes.event-first {
+  flex-flow:row wrap;
+  justify-content:center;
+  column-gap:32px;
+}
+.event-first .countdown-heading {
+  order:-2;
+  margin-top:0;
+}
+.event-first>.countdown-events {display:contents}
+.event-first>.countdown-events>.countdown-event.is-next {margin-top:24px}
+.event-first .time-stats {margin-top:clamp(24px,4vw,56px)}
+.event-first>.countdown-events>.countdown-event:not(.is-next) {margin-top:36px}
+@media(max-width:740px) {
+  .time-notes.event-first {column-gap:20px}
+  .event-first .countdown-heading .next-event-title {min-width:0}
+}
+@media(max-height:680px) {
+  .counting-page:has(.event-first) {padding-top:4px}
+  .counting-page:has(.event-first) .back-home {margin-bottom:6px}
+  .event-first>.countdown-events>.countdown-event.is-next {margin-top:12px}
+}
+@media(max-height:450px) {
+  .time-notes {
+    --feature-height:calc(100svh - 104px);
+    --brighton-height:calc(100svh - 124px);
+  }
+  .time-notes.is-close .is-next {--square-limit:calc(26svh + 13svh * var(--urgency))}
+  .time-notes.is-close .is-next:is([data-unit=seconds],[data-unit=elapsed]) {--square-limit:min(41svh,calc((100svh - 155px) / 1.32))}
+  .is-focusing .is-next .countdown-days .countdown-label {top:calc(100% + 4px);line-height:1}
+  .time-notes.is-close>.countdown-events>.countdown-event.is-next:not([data-unit=seconds]) {
+    padding-block:2svh;
+    gap:2svh;
+  }
+}
+@media(max-height:450px) and (max-width:680px) {
+  .event-first .countdown-heading {column-gap:8px}
+  .event-first .next-event-title .event-logo img {max-width:154px}
+}
+
+/* Keep the mark on the original heading baseline as the film approaches. */
+.counting-page .is-focusing .countdown-heading {
+  position:relative;
+  z-index:4;
+  pointer-events:none;
+  filter:none;
+}
+.is-focusing .next-event-title {position:relative;opacity:var(--mark-opacity,1)}
+.is-focusing .next-event-title.mark-hidden {visibility:hidden}
+.is-focusing .next-event-title .event-logo {
+  position:absolute;
+  left:0;
+  top:50%;
+  translate:0 -50%;
+  pointer-events:auto;
+}
+.is-focusing .next-event-title .event-logo img {max-height:42px;max-width:min(48vw,194px)}
+@media(max-height:680px) {
+  .is-focusing .next-event-title .event-logo img {max-height:36px}
+}
+@media(max-height:450px) {
+  .is-focusing .next-event-title .event-logo img {max-width:min(30vw,154px)}
+}
+.in-progress .next-event-title .event-logo {
+  filter:none;
+  opacity:.28;
+}
+.show-elapsed .next-event-title .event-logo {transition:opacity .38s ease-in-out}
+.show-elapsed .next-event-title .event-logo:is(:hover,:focus-visible) {opacity:1}
+.counting-page:has(.is-final-ten:not(.show-elapsed)) {--controls-opacity:.06}
+.counting-page:has(.is-focusing) .back-home {
+  z-index:5;
+  opacity:var(--controls-opacity,.35);
+  pointer-events:auto;
+  transition:opacity .55s ease,color .2s;
+}
+.counting-page:has(.is-focusing) .back-home:is(:hover,:focus-visible) {
+  opacity:1;
+  transition-duration:.15s;
+}
+
+/* Zero stays exactly where the last second was. Only the quiet clock below ticks. */
+.in-progress .elapsed-time {
+  opacity:var(--reveal,0);
+  position:fixed;
+  left:50%;
+  bottom:max(5dvh,env(safe-area-inset-bottom));
+  translate:-50% 0;
+  display:flex;
+  align-items:baseline;
+  gap:.65em;
+  color:#aaa9a7;
+  font-size:clamp(15px,min(4.5vw,3dvh),26px);
+  font-variant-numeric:tabular-nums;
+  line-height:1;
+}
+.elapsed-prefix {color:var(--paper);font-weight:500}
+.in-progress .is-next .countdown-clock {--clock-size:1em;--clock-gap:.7em}
+.in-progress .is-next .countdown-clock b {font-weight:500;text-shadow:none;line-height:1}
+.in-progress .is-next .countdown-clock .countdown-label,
+.in-progress .is-next .countdown-clock>span:first-child .countdown-colon {display:none}
+.in-progress .is-next .countdown-clock .countdown-colon {
+  position:absolute;
+  top:0;
+  left:calc(var(--clock-gap) / -2);
+  translate:0;
+  transform:translateX(-50%);
+  color:inherit;
+  font-size:1em;
+  line-height:1;
+  opacity:1;
+}
+@media(max-height:450px) {
+  .in-progress .elapsed-time {bottom:max(3dvh,env(safe-area-inset-bottom))}
+}
+
+/* The film passes in front of the statistics as they swap places. */
+html[data-countdown-change=promote] .time-stats {view-transition-name:stats}
+html[data-countdown-change=promote] .countdown-heading {view-transition-name:event-heading;background:var(--ground)}
+html[data-countdown-change=promote] .countdown-event.is-next {view-transition-name:feature}
+html[data-countdown-change=promote] .back-home {view-transition-name:home-link}
+html[data-countdown-change=promote] .counting-page:not(:has(.event-first)) h1 {view-transition-name:page-title}
+html[data-countdown-change=promote]::view-transition-old(page-title) {animation-duration:.3s}
+html[data-countdown-change=promote]::view-transition-group(*) {
+  animation-duration:.92s;
+  animation-timing-function:cubic-bezier(.45,0,.16,1);
+}
+html[data-countdown-change]::view-transition-group(stats) {z-index:1}
+html[data-countdown-change]::view-transition-group(feature) {
+  z-index:2;
+  overflow:clip;
+}
+html[data-countdown-change]:has(.is-next)::view-transition-group(feature) {background:var(--ground)}
+html[data-countdown-change]::view-transition-old(feature),
+html[data-countdown-change]::view-transition-new(feature) {
+  height:100%;
+  object-fit:cover;
+}
+/* Use only the live frame while moving the same film. */
+html[data-countdown-change=promote]::view-transition-old(feature) {display:none}
+html[data-countdown-change=promote]::view-transition-new(feature) {animation:none}
+html[data-countdown-change]::view-transition-group(event-heading),
+html[data-countdown-change]::view-transition-group(home-link) {z-index:3}
+html[data-countdown-change]::view-transition-image-pair(stats) {
+  animation:pass-behind .92s ease-in-out both;
+}
+@keyframes pass-behind {
+  0%,100% {opacity:1}
+  24%,66% {opacity:0}
+}
+
+/* At the finish keep the zero separate from the film. Let it settle in
+   place while the black panel retreats to reveal the full page beneath. */
+html[data-countdown-change=finish] .is-focusing .is-next .countdown-values {view-transition-name:final-zero}
+html[data-countdown-change=finish] .is-focusing .is-next .elapsed-time {view-transition-name:elapsed}
+html[data-countdown-change=finish] .is-focusing .countdown-heading {view-transition-name:event-heading}
+html[data-countdown-change=finish] .counting-page:has(.is-focusing) .back-home {view-transition-name:home-link}
+html[data-countdown-change=finish]::view-transition-group(root) {
+  background:#000;
+  overflow:clip;
+}
+html[data-countdown-change=finish]::view-transition-old(*) {
+  animation:detail-leave .3s ease-in-out both;
+  mix-blend-mode:normal;
+}
+html[data-countdown-change=finish]::view-transition-old(final-zero) {
+  animation:zero-leave .54s cubic-bezier(.4,0,.25,1) both;
+}
+html[data-countdown-change=finish]::view-transition-old(root) {
+  z-index:1;
+  /* Feather the retreating edges so they never slice through the text. */
+  --soft-edge:12dvh;
+  mask-image:linear-gradient(transparent,#000 var(--soft-edge),#000 calc(100% - var(--soft-edge)),transparent);
+  mask-repeat:no-repeat;
+  animation:panel-withdraw 1.4s cubic-bezier(.45,0,.18,1) both;
+}
+html[data-countdown-change=finish]::view-transition-new(root) {
+  animation:event-arrive 1s .2s ease-out both;
+  mix-blend-mode:normal;
+}
+@keyframes detail-leave {to{opacity:0}}
+@keyframes zero-leave {to{opacity:0;scale:.91}}
+@keyframes panel-withdraw {
+  0%,14% {
+    mask-position:0 calc(0px - var(--soft-edge));
+    mask-size:100% calc(100% + 2 * var(--soft-edge));
+    opacity:1;
+  }
+  46% {opacity:1}
+  100% {
+    mask-position:0 calc(var(--return-top) - var(--soft-edge));
+    mask-size:100% calc(var(--return-height) + 2 * var(--soft-edge));
+    opacity:0;
+  }
+}
+@keyframes event-arrive {from{opacity:0;translate:0 12px}}

@@ -89,7 +89,7 @@ const {createServer} = require('./serve.cjs');
         assert.equal(await page.locator('video').count(),1,'Brighton gets its own local video');
         await page.locator('.is-next').scrollIntoViewIfNeeded();
         await page.waitForFunction(()=>document.querySelector('video').src.endsWith('/brighton-marathon-loop.mp4'));
-        assert.equal(await page.locator('.event-overture').count(),0,'Brighton uses the standard countdown');
+        assert.equal(await page.locator('.brighton-reel').count(),8,'Brighton has its own animated logo');
         assert.equal(await page.locator('.completed-events [data-event="bath"]').count(),1);
         await page.clock.setSystemTime(new Date('2027-04-05T12:00:00Z'));
         await page.clock.runFor(1100);

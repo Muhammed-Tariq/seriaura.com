@@ -15,7 +15,8 @@
   window.BrightonShowcase={mount(row,event){
     if(event.id!=='brighton')return null;
     const link=row.querySelector('.event-logo'),motion=matchMedia('(prefers-reduced-motion: reduce)');
-    const mark=document.createElement('span');mark.className='brighton-identity';mark.setAttribute('aria-hidden','true');
+    const mark=document.createElement(event.href?'a':'span');mark.className='brighton-identity';mark.setAttribute('aria-hidden','true');
+    if(event.href){mark.href=link.href;mark.target=link.target;mark.rel=link.rel;mark.tabIndex=-1;}
     const sprite=new URL('assets/events/brighton-reels.svg',root).href,letters='brighton';
     const tile=letter=>`<svg viewBox="0 0 97.689 121.245" aria-hidden="true">${letter?`<use href="${sprite}#${letter}"/>`:''}</svg>`;
     mark.innerHTML='<span class="brighton-letters">'+[...letters].map((letter,i)=>{
@@ -23,7 +24,7 @@
       if(i%2)sequence.reverse();
       return '<span class="brighton-slot"><span class="brighton-reel">'+sequence.map(tile).join('')+'</span></span>';
     }).join('')+'</span><span class="brighton-flap"><svg viewBox="0 0 283 46.34"><use href="'+sprite+'#marathon"/></svg></span>';
-    link.append(mark);
+    row.append(mark);
     const reels=[...mark.querySelectorAll('.brighton-reel')],flap=mark.querySelector('.brighton-flap');
     let elapsed=0,stamp=0,frame=0,visible=false,paused=false,focused=false,destroyed=false,lastPaint='';
     function paint(){
@@ -36,7 +37,7 @@
       // A soft boundary moves left to right; only the replay fades uniformly.
       const edge=112-state.wipe*124;
       row.style.setProperty('--brighton-logo-mask',`linear-gradient(to left,#000 ${edge-12}%,transparent ${edge+12}%)`);
-      row.style.setProperty('--brighton-timer-mask',`linear-gradient(to left,transparent ${edge-12}%,#000 ${edge+12}%)`);
+      row.style.setProperty('--brighton-timer-mask',state.wipe===1?'none':`linear-gradient(to left,transparent ${edge-12}%,#000 ${edge+12}%)`);
       row.dataset.brightonView=state.wipe<.5?'logo':'timer';
       reels.forEach((reel,i)=>{const progress=i%2?1-state.reels[i]:state.reels[i];reel.style.transform=`translateY(${-300*progress}%)`;});
       flap.style.transform=`perspective(700px) rotateX(${-100*(1-state.flap)}deg)`;
@@ -51,7 +52,7 @@
     function sync(){
       cancelAnimationFrame(frame);frame=0;
       if(destroyed)return;
-      row.classList.toggle('brighton-showcase',!motion.matches);
+      row.classList.toggle('brighton-showcase',!motion.matches&&!paused);
       paint();
       if(visible&&!document.hidden&&!motion.matches&&(!paused||focused)&&(!focused||elapsed<2200)){stamp=performance.now();frame=requestAnimationFrame(tick);}
     }

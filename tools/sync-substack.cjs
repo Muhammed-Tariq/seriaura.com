@@ -95,7 +95,8 @@ function shell({title, description, body, depth, canonical}) {
   <link rel="canonical" href="${escape(canonical)}">
   <link rel="alternate" type="application/rss+xml" title="Seriaura on Substack" href="${source}/feed">
   <link rel="icon" href="${base}assets/favicon.png">
-  <link rel="preload" href="${base}assets/logo.png" as="image">
+  <link rel="preload" href="${base}assets/logo.png" as="image" fetchpriority="high">
+  <link rel="preload" href="${base}assets/logo-orange.png" as="image" fetchpriority="high">
   <script src="${base}site-options.js"></script>
   <script src="${base}entrance.js"></script>
   <link rel="stylesheet" href="${base}style.css">

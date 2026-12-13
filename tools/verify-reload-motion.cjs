@@ -1,0 +1,123 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {chromium} = require('playwright');
+
+// Hold individual resources instead of relying on a particular network speed.
+function hold() {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  return {pending, release};
+}
+
+(async () => {
+  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
+  try {
+    const root = path.resolve(__dirname, '..');
+    const page = await browser.newPage();
+    const errors = [];
+    const blockers = new Map();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== 'http://localhost') return route.abort();
+      let file = decodeURIComponent(url.pathname).slice(1);
+      if (['','home','musings','writings'].includes(file)) file = 'index.html';
+      if (file.endsWith('/')) file += 'index.html';
+      const absolute = path.resolve(root, file);
+      if (!absolute.startsWith(root + path.sep)) return route.abort();
+      await blockers.get(file)?.pending;
+      await route.fulfill({path:absolute});
+    });
+    await page.addInitScript(() => {
+      window.entrances = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        const effect = animate.call(this,frames,options);
+        if (['brand-sweep','ribbon-arrival'].includes(effect.id)) {
+          window.entrances.push({id:effect.id, duration:effect.effect.getTiming().duration,
+            transforms:frames.map(frame => frame.transform), y:this.offsetTop + this.parentElement.getBoundingClientRect().top});
+        }
+        return effect;
+      };
+      document.addEventListener('siteentrance', () => {
+        window.sweepingAtReveal = document.getAnimations().some(a => a.id === 'brand-sweep');
+      });
+    });
+    const crop = page.locator('.sidebar .brand-crop');
+    const ready = () => page.waitForSelector('html.entrance-complete');
+    const finished = () => page.waitForFunction(() =>
+      document.documentElement.classList.contains('ribbon-entered') &&
+      !document.querySelector('.brand-sweep,.ribbon-curtain'));
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:900});
+      const css = hold(), text = hold(), image = hold();
+      const whiteFirst = width === 1440;
+      blockers.set(whiteFirst ? 'assets/logo-orange.png' : 'assets/logo.png', image);
+      blockers.set(width === 1440 ? 'style.css' : 'mediaqueries.css', css);
+      blockers.set('assets/text-art.txt', text);
+      await page.goto('http://localhost/',{waitUntil:'commit'});
+      await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth > 0,
+        whiteFirst ? '.sidebar .logo-white' : '.sidebar .logo-orange');
+      if (whiteFirst) assert.ok(await crop.locator('.logo-white').isVisible());
+      assert.equal(await crop.locator('.brand-sweep').count(), 0);
+      image.release();
+      await page.waitForFunction(() => document.getAnimations().some(a =>
+        a.id === 'brand-sweep' && a.effect.getComputedTiming().currentIteration >= 1));
+      const first = await crop.boundingBox();
+      assert.ok(first.y > 0 && first.y < 900 && first.width > 100);
+      const artwork = await crop.evaluate(el => {
+        const mask = el.querySelector('.brand-sweep');
+        const ink = mask.querySelector('img');
+        const base = el.querySelector('.logo-white').getBoundingClientRect();
+        const passes = mask.getAnimations({subtree:true});
+        const positions = [1350,1500,1650].map(time => {
+          for (const pass of passes) pass.currentTime = time;
+          const rect = ink.getBoundingClientRect();
+          return {
+            offset:mask.getBoundingClientRect().left - el.getBoundingClientRect().left,
+            aligned:['x','y','width','height'].every(k => Math.abs(rect[k] - base[k]) < .01)
+          };
+        });
+        return {src:ink.currentSrc, filter:getComputedStyle(ink).filter, positions};
+      });
+      assert.equal(artwork.src, 'http://localhost/assets/logo-orange.png');
+      assert.equal(artwork.filter, 'none');
+      assert.ok(artwork.positions.every(p => p.aligned), 'Only the mask moves across the artwork');
+      assert.deepEqual(artwork.positions.map(p => Math.sign(Math.round(p.offset))), [-1,0,1]);
+      css.release();
+      await page.waitForLoadState('domcontentloaded');
+      if (width === 1440) {
+        await ready(); // Exercise the independent 3.5 s safety reveal.
+        assert.ok(await page.evaluate(() => window.sweepingAtReveal));
+        assert.ok(await page.locator('.opening').isVisible());
+        assert.equal(await page.locator('.brand-sweep').count(),1);
+      }
+      text.release();
+      await finished();
+      await ready();
+      const last = await crop.boundingBox();
+      for (const k of ['x','y','width','height']) assert.ok(Math.abs(first[k]-last[k]) < .01, width+'px logo '+k);
+      assert.equal(await page.locator('.sidebar .radial-ink').count(),1);
+      assert.equal(await page.locator('.text-ribbon').getAttribute('data-renderer'),'webgl');
+      blockers.clear();
+    }
+    await page.setViewportSize({width:1440,height:900});
+    await page.reload();
+    await finished();
+    const effects = await page.evaluate(() => window.entrances);
+    assert.deepEqual(effects.map(e => [e.id,e.duration]), [['brand-sweep',1000],['ribbon-arrival',540]]);
+    assert.ok(effects.every(e => e.transforms.every(value => value.startsWith('translate'))));
+    assert.ok(await page.evaluate(() => window.sweepingAtReveal), 'Page reveal must not wait for a sweep');
+    await page.goto('http://localhost/musings');
+    await finished();
+    assert.ok(await page.evaluate(() => scrollY > 0 && Math.abs(window.entrances.find(e =>
+      e.id === 'ribbon-arrival').y) <= 1), 'Deep links reveal the visible section');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.reload();
+    await ready();
+    assert.deepEqual(await page.evaluate(() => window.entrances), []);
+    assert.ok(await page.locator('.ribbon-layer').isVisible());
+    assert.deepEqual(errors, []);
+    console.log('Passed both logo load orders, original gradient, moving mask, slow CSS and text, repeated glow, stable logo, independent reveal, reload, deep links and reduced motion.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
