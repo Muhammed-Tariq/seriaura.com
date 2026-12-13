@@ -115,7 +115,7 @@ function hold() {
       assert.equal(await page.locator('.history-menu-status').isVisible(), false);
       await page.getByRole('menuitemradio',{name:'October 2026'}).click();
       await page.waitForSelector('#now-copy[data-month="2026-10"]');
-      assert.match(await page.locator('.now-following').textContent(), /emotional conviction/);
+      assert.ok((await page.locator('.now-following').textContent()).startsWith("I'm strongly convinced that AIs could soon be smarter than humans at almost everything."));
       assert.equal(archiveRequests, 1, 'Opening and switching reuse the preloaded archive');
       await page.keyboard.press('Escape');
       await page.locator('#now-archive').waitFor({state:'hidden'});
