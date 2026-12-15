@@ -157,6 +157,8 @@
 .completed-events .countdown-event h3{margin:0;container-type:normal;height:72px}
 .completed-events .countdown-event .event-logo{height:auto;padding:0;justify-content:center}
 .completed-events .countdown-event .event-logo img{max-width:76px;max-height:64px;width:auto;height:auto;object-fit:contain}
+/* Oxford's crest occupies the leftmost 552 units of the 2251 × 662 SVG. */
+.completed-events [data-event="oxford"] .event-logo img{height:64px;aspect-ratio:552/662;object-fit:cover;object-position:left center}
 .completed-events [data-event="tmua"] .event-logo img{width:52px;max-width:calc(100% - 16px)}
 .completed-events .countdown-event .redemption-wordmark{font-size:14px}
 .completed-events .completed-event-info{display:flex;flex-direction:column;gap:8px;min-width:0}
