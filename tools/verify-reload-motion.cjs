@@ -113,9 +113,15 @@ function hold() {
       if (width === 390) await trigger.click();
       await versions.first().waitFor();
       assert.equal(await page.locator('.history-menu-status').isVisible(), false);
+      const months = page.locator('#now-copy [data-gap-months]');
+      assert.match(await months.textContent(), /^\d+\.\d{5}$/);
       await page.getByRole('menuitemradio',{name:'October 2026'}).click();
       await page.waitForSelector('#now-copy[data-month="2026-10"]');
-      assert.ok((await page.locator('.now-following').textContent()).startsWith("I'm strongly convinced that AIs could soon be smarter than humans at almost everything."));
+      assert.equal(await months.count(), 0);
+      assert.ok((await page.locator('.now-following').textContent()).startsWith("I'm strongly convinced that AI could soon be smarter than humans at almost everything."));
+      await page.getByRole('menuitemradio',{name:'December 2026'}).click();
+      await page.waitForSelector('#now-copy[data-month="2026-12"]');
+      assert.match(await months.textContent(), /^\d+\.\d{5}$/);
       assert.equal(archiveRequests, 1, 'Opening and switching reuse the preloaded archive');
       await page.keyboard.press('Escape');
       await page.locator('#now-archive').waitFor({state:'hidden'});
@@ -139,15 +145,31 @@ function hold() {
       await page.mouse.move(0,0);
       await page.waitForFunction(s => document.querySelector(s + ' .radial-ink').style.opacity === '0', selector);
     }
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
     await page.goto('http://localhost/musings');
     await finished();
     assert.ok(await page.evaluate(() => scrollY > 0 && Math.abs(window.entrances.find(e =>
       e.id === 'ribbon-arrival').y) <= 1), 'Deep links reveal the visible section');
+    const counter = page.locator('#now-copy [data-gap-months]');
+    assert.equal(await counter.textContent(), '9.53226');
+    assert.ok(await counter.evaluate(el => {
+      const digits = getComputedStyle(el), prose = getComputedStyle(el.parentElement);
+      return ['fontFamily','fontSize','fontWeight','lineHeight','color'].every(key => digits[key] === prose[key]);
+    }), 'Month counter inherits the surrounding prose style');
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:30Z'));
+    await counter.locator('.rolling-digit-track').first().waitFor({state:'attached', timeout:3000});
+    assert.equal(await counter.textContent(), '9.53225');
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.reload();
     await ready();
     assert.deepEqual(await page.evaluate(() => window.entrances), []);
     assert.ok(await page.locator('.ribbon-layer').isVisible());
+    for (const [instant, expected] of [['2027-01-01T00:00:00Z','9.00000'],['2027-03-31T23:00:00Z','6.00000'],['2027-09-30T23:00:00Z','0.00000']]) {
+      await page.clock.setFixedTime(new Date(instant));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      assert.equal(await counter.textContent(), expected);
+      assert.equal(await counter.locator('.rolling-digit').count(), 0);
+    }
     assert.deepEqual(errors, []);
     console.log('Passed logo loading and hover, archive preloading, slow CSS and text, repeated glow, independent reveal, reload, deep links and reduced motion.');
   } finally { await browser.close(); }

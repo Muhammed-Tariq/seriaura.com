@@ -125,7 +125,7 @@ async function checkFootnoteScroll(page) {
       await trigger.hover();
       await page.locator('[data-section="musings"]').click();
       await page.waitForFunction(() => document.querySelector('[data-section="musings"]').hasAttribute('aria-current'));
-      assert.equal(await page.locator('.footnote-popup').count(), 9, 'Section navigation preserves the Home notes');
+      assert.equal(await page.locator('.footnote-popup').count(), 11, 'Section navigation preserves the Home notes');
       assert.equal(await page.locator('.footnote-trigger').first().getAttribute('id'), 'footnote-ref-home-1');
       await page.goto('about:blank');
       await open('#footnote-home-1');

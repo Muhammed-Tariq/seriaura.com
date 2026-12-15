@@ -12,9 +12,18 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
    await page.goto(base+'/');await page.evaluate(()=>window.siteReady);await page.locator('html.entrance-complete').waitFor();
    const trigger=page.locator('.history-trigger'),menu=page.locator('#now-archive');
    assert.equal(await page.locator('#opening-sentence').textContent(),"There's an inevitable gap between who I am and how I describe myself.");
-   assert.equal(await page.evaluate(()=>NowArchive.selected()),'2026-11');
-   assert((await page.locator('#now-copy').textContent()).includes("slept over at Cambridge in a place I definitely wasn't allowed to"));
-   assert((await page.locator('#now-copy').textContent()).includes('constitutional classifiers for the Impact First residency.'));
+   const checkDecember=async()=>{
+    const copy=page.locator('#now-copy[data-month="2026-12"]');
+    await copy.waitFor();
+    assert.equal(await page.evaluate(()=>NowArchive.selected()),'2026-12');
+    assert((await copy.textContent()).startsWith("Recently, I've finished my Oxford interviews, returned to running, and had a brief foray into philosophy."));
+    assert.equal(await copy.locator('.footnote-trigger').count(),1);
+    assert.equal(await copy.getByRole('link',{name:'red square',exact:true}).getAttribute('href'),'countdowns/');
+    const song=copy.getByRole('link',{name:'what happens now',exact:true});
+    assert.equal(await song.getAttribute('href'),'https://www.youtube.com/watch?v=IhDNUQAvoIw');
+    assert.equal(await song.getAttribute('target'),'_blank');
+   };
+   await checkDecember();
    for(const width of [320,390,768,1440,1920]){
     await page.setViewportSize({width,height:1000});await trigger.scrollIntoViewIfNeeded();await page.waitForTimeout(100);
     const geometry=await page.evaluate(()=>{const copy=document.querySelector('#now-copy').getBoundingClientRect(),parent=document.querySelector('#intro-copy').getBoundingClientRect(),brace=document.querySelector('.history-brace').getBoundingClientRect(),clock=document.querySelector('.history-clock').getBoundingClientRect();return {fullWidth:Math.abs(copy.width-parent.width)<1,braceOutside:brace.left>=copy.right,clockOutside:clock.left>=copy.right,clockFits:clock.right<=innerWidth,braceFits:Math.abs(brace.height-copy.height)<2,overflow:document.documentElement.scrollWidth>innerWidth};});
@@ -25,9 +34,14 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
     assert((width<=1100||menuBox.width<=240)&&menuBox.height<250&&menuBox.x>=0&&menuBox.x+menuBox.width<=width);
     if(width>=1440)assert(menuBox.x>buttonBox.x+buttonBox.width,'picker opens to the right');
     assert.equal(await page.locator('dialog:modal').count(),0);
-    assert.deepEqual(await page.locator('.history-version').evaluateAll(els=>els.map(el=>el.dataset.month)),['2026-11','2026-10']);
-    const grid=await menu.evaluate(el=>({rule:getComputedStyle(el,'::before').backgroundColor,shade:getComputedStyle(el,'::after').maskImage,rowRule:getComputedStyle(el.querySelector('.history-version'),'::after').backgroundImage,hover:getComputedStyle(el.querySelector('.history-version'),'::before').transitionProperty}));
-    assert(grid.rule==='rgb(101, 97, 90)'&&grid.shade.includes('linear-gradient')&&grid.rowRule.includes('linear-gradient')&&grid.hover==='none');
+    assert.deepEqual(await page.locator('.history-version').evaluateAll(els=>els.map(el=>el.dataset.month)),['2026-12','2026-11','2026-10']);
+    const grid=await menu.evaluate(el=>{
+     const row=el.querySelector('.history-version'),divider=getComputedStyle(row,'::after');
+     return {rule:getComputedStyle(el,'::before').backgroundColor,shade:getComputedStyle(el,'::after').maskImage,rowImage:divider.backgroundImage,rowColour:divider.backgroundColor,hover:getComputedStyle(row,'::before').transitionProperty};
+    });
+    assert(grid.rule==='rgb(101, 97, 90)'&&grid.shade.includes('linear-gradient')&&grid.hover==='none');
+    if(width<=1100)assert.equal(grid.rowColour,grid.rule,'Inline dates have a solid divider');
+    else assert(grid.rowImage.includes('linear-gradient'),'Desktop date dividers fade out');
     if([390,1440].includes(width))await page.screenshot({path:'.preview-refresh/history-picker-'+name+'-'+width+'.png'});
     await page.getByRole('menuitemradio',{name:/October 2026/}).click();assert(await menu.isVisible());
     await page.waitForFunction(()=>document.querySelector('#now-copy').textContent.includes('Hammersmith Apollo'));
@@ -36,10 +50,14 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
     assert.equal(await page.getByRole('menuitemradio',{name:/October 2026/}).getAttribute('aria-checked'),'true');
     await page.getByRole('menuitemradio',{name:/November 2026/}).click();assert(await menu.isVisible());
     await page.waitForFunction(()=>document.querySelector('#now-copy').textContent.includes('constitutional classifiers'));
+    assert((await page.locator('#now-copy').textContent()).includes("slept over at Cambridge in a place I definitely wasn't allowed to"));
+    assert((await page.locator('#now-copy').textContent()).includes('constitutional classifiers for the Impact First residency.'));
+    await page.getByRole('menuitemradio',{name:/December 2026/}).click();
+    await checkDecember();
     await trigger.click();await menu.waitFor({state:'hidden'});
    }
    await page.setViewportSize({width:1440,height:1000});await trigger.scrollIntoViewIfNeeded();
-   await trigger.click();await menu.waitFor({state:'visible'});await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');assert(await menu.isVisible());
+   await trigger.click();await menu.waitFor({state:'visible'});await page.keyboard.press('ArrowUp');await page.keyboard.press('Enter');assert(await menu.isVisible());
    assert.equal(await page.evaluate(()=>NowArchive.selected()),'2026-10');
    await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});assert(await trigger.evaluate(el=>el===document.activeElement));
    await page.mouse.click(10,400);await page.mouse.move(0,0);await page.emulateMedia({reducedMotion:'no-preference'});

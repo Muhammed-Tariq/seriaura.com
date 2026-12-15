@@ -1,5 +1,6 @@
 .now-update{display:block;position:relative;margin:1.5em 0}
 #now-copy{display:block}
+#now-copy [data-gap-months]{white-space:nowrap}
 #now-archive-entry{position:absolute;top:0;bottom:0;color:#f1f0ed;pointer-events:none}
 .history-brace{position:absolute;left:3px;top:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;filter:drop-shadow(0 0 3px #1b1b1b) drop-shadow(0 0 5px #1b1b1b)}
 .history-brace path{vector-effect:non-scaling-stroke}

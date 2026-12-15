@@ -10,18 +10,26 @@ const base = 'http://127.0.0.1:4173/';
       await context.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
         ? route.continue() : route.fulfill({contentType: 'text/html', body: 'External destination'}));
       const page = await context.newPage();
+      // Keep the live gap-year value stable during the full text comparison.
+      await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(base);
       await page.waitForFunction(() => document.documentElement.classList.contains('entrance-complete'));
-      assert.equal(await page.locator('.footnote-trigger').count(), 9);
+      assert.equal(await page.locator('.footnote-trigger').count(), 11);
+      await page.locator('.now-following .footnote-trigger').focus();
+      assert.equal(await page.locator('.footnote-popup:visible').innerText(), "I'm a bit too young to do anything about it though. I'm just very glad I chose to do a gap year.");
+      await page.keyboard.press('Escape');
+      await page.locator('#now-copy .footnote-trigger').focus();
+      assert.equal(await page.locator('.footnote-popup:visible').innerText(), "Compared to previous months, I think you can tell how many hobbies I've lost to interview prep...");
+      await page.keyboard.press('Escape');
       assert.equal(await page.locator('.footnote-popup a[href="https://80000hours.org/"]').count(), 1, 'Existing broken careers link is restored');
       const homeText = await page.locator('main .body-copy').allTextContents();
       const noteIds = await page.locator('.footnote-trigger').evaluateAll(notes => notes.map(note => note.id));
       for (const section of ['musings', 'thousings', 'home']) {
         await page.locator(`nav [data-section="${section}"]`).click();
         await page.waitForFunction(key => document.querySelector(`nav [data-section="${key}"]`).hasAttribute('aria-current'), section);
-        assert.equal(await page.locator('.footnote-popup').count(), 9);
+        assert.equal(await page.locator('.footnote-popup').count(), noteIds.length);
         assert.deepEqual(await page.locator('.footnote-trigger').evaluateAll(notes => notes.map(note => note.id)), noteIds);
       }
       assert.deepEqual(await page.locator('main .body-copy').allTextContents(), homeText, 'Section navigation preserves every word and note');
@@ -30,8 +38,8 @@ const base = 'http://127.0.0.1:4173/';
         document.dispatchEvent(new Event('collectionchange'));
         document.dispatchEvent(new Event('collectionchange'));
       });
-      assert.equal(await page.locator('.footnote-trigger').count(), 10, 'Repeated rendering does not duplicate references');
-      assert.equal(await page.locator('.footnote-popup').count(), 10);
+      assert.equal(await page.locator('.footnote-trigger').count(), noteIds.length + 1, 'Repeated rendering does not duplicate references');
+      assert.equal(await page.locator('.footnote-popup').count(), noteIds.length + 1);
       const trigger = page.locator('#rich-test .footnote-trigger');
       const popup = page.locator('.footnote-popup').first();
       await trigger.focus();

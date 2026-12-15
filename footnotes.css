@@ -1,4 +1,6 @@
-[data-footnote]{font-size:.7em;line-height:0;vertical-align:super;margin-inline-start:.12em;scroll-margin-block:120px 40px}
+/* The word joiner binds the reference to the preceding word. Keep the button with it. */
+[data-footnote]::before{content:"\2060"}
+[data-footnote]{white-space:nowrap;font-size:.7em;line-height:0;vertical-align:super;margin-inline-start:.12em;scroll-margin-block:120px 40px}
 .footnote-trigger{display:inline-block;padding:.3em .2em;margin:-.3em 0;border:0;border-radius:2px;background:transparent;color:var(--orange);font:inherit;line-height:1;cursor:pointer;scroll-margin-block:120px 40px}
 .footnote-trigger:hover,.footnote-trigger:focus-visible,.footnote-trigger[aria-expanded="true"]{color:#ffbf78}
 .footnote-trigger:focus-visible{outline-offset:3px}

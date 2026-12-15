@@ -17,6 +17,32 @@
   const format=key=>new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
   trigger.setAttribute('aria-label',`Past updates, ${format(selected)} selected`);
   const refreshMask=()=>window.dispatchEvent(new Event('readingartchange'));
+  // At UTC midnight London reads 00 in winter and 01 in summer. Use the
+  // actual UK month boundaries so clock changes don't move the deadline.
+  const londonHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'});
+  function monthStart(year,month){
+    const utc=Date.UTC(year,month,1);
+    return utc-Number(londonHour.format(utc))*3600000;
+  }
+  function calendarMonth(time){
+    const date=new Date(time),year=date.getUTCFullYear();
+    let month=date.getUTCMonth();
+    if(time>=monthStart(year,month+1))month++;
+    const start=monthStart(year,month);
+    return year*12+month+(time-start)/(monthStart(year,month+1)-start);
+  }
+  const gapEnd=calendarMonth(Date.parse(window.siteContent.time.gapEnd));
+  let monthTimer;
+  function syncMonths(roll=false){
+    clearTimeout(monthTimer);
+    const counter=copy.querySelector('[data-gap-months]');
+    if(!counter||document.hidden)return;
+    const remaining=Math.max(0,gapEnd-calendarMonth(Date.now()));
+    window.writeRollingNumber(counter,remaining.toFixed(5),roll);
+    if(remaining>0)monthTimer=setTimeout(()=>syncMonths(true),1000);
+  }
+  document.addEventListener('visibilitychange',()=>syncMonths());
+  syncMonths();
   function captureFlow(){
     if(!compact.matches)return null;
     const targets=[document.querySelector('.now-following')];
@@ -181,6 +207,8 @@
     copyAnimation=copy.animate([{opacity:1},{opacity:0}],{duration:motion.matches?0:110,easing:'ease-out',fill:'forwards'});
     await copyAnimation.finished.catch(()=>{});if(version!==revision)return;
     copy.innerHTML=item.html;copy.dataset.month=item.month;trigger.setAttribute('aria-label',`Past updates, ${format(item.month)} selected`);trigger.title=`Past updates · ${format(item.month)}`;
+    syncMonths();
+    document.dispatchEvent(new Event('collectionchange'));
     const newHeight=copy.getBoundingClientRect().height;copyAnimation.cancel();
     heightAnimation=copy.animate([{height:oldHeight+'px'},{height:newHeight+'px'}],{duration:motion.matches?0:260,easing:'cubic-bezier(.22,.7,.2,1)'});
     copyAnimation=copy.animate([{opacity:0,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:motion.matches?0:220,easing:'ease-out'});
