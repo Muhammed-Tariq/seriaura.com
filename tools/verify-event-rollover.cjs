@@ -40,12 +40,27 @@ assert.match($('.is-next video.event-film').attr('poster'),/oxford-interview-wid
 const at = instant => {now = instant; listeners.visibilitychange();};
 const elapsed = () => $('.is-next .countdown-clock b').toArray().map(el => $(el).text()).join(':');
 for (const [id, start, finish, last, next, poster] of [
-  ['oxford','2026-12-14T12:00Z','2026-12-15T10:05Z','22:04:59','bath','bath-half'],
+  ['oxford','2026-12-14T12:00Z','2026-12-15T10:05Z','22:04:59','battersea-5k','battersea-5k'],
+  ['battersea-5k','2027-02-13T11:11Z','2027-02-13T11:31Z','00:19:59','chase-the-moon','chase-the-moon'],
+  ['chase-the-moon','2027-02-24T19:04Z','2027-02-24T19:44Z','00:39:59','bath','bath-half'],
   ['bath','2027-03-14T10:30Z','2027-03-14T12:00Z','01:29:59','brighton','brighton-marathon'],
   ['brighton','2027-04-04T08:45Z','2027-04-04T11:45Z','02:59:59','ironman','ironman-france'],
   ['ironman','2027-09-12T05:30Z','2027-09-12T16:30Z','10:59:59',undefined]
 ]) {
+  const event = config.events.find(event => event.id === id);
   at(Date.parse(start) - 86401000);
+  assert.equal(current(),id);
+  assert.equal($('.is-next .event-logo').attr('href'),event.href);
+  assert.ok(fs.existsSync(event.logo),event.logo);
+  const {framing, ...files} = event.film;
+  for (const file of Object.values(files)) assert.ok(fs.existsSync(file),file);
+  if (framing) {
+    assert.equal(framing[0][0],0);
+    framing.forEach(([start, position], i) => {
+      if (i) assert.ok(start>framing[i-1][0]);
+      assert.match(position,/^\d+% \d+%$/);
+    });
+  }
   assert.equal($('.event-first').length,0);
   assert.equal($('.next-event-title span').first().text(),'Next events');
   at(Date.parse(start) - 86400000);
@@ -68,8 +83,8 @@ for (const [id, start, finish, last, next, poster] of [
   assert.equal($('.in-progress').length,0);
   assert.equal($('.is-focusing').length,0);
   assert.equal(current(),next);
-  assert.equal($('video.event-film').length,next ? 1 : 0);
-  if (next) assert.ok($('.is-next video').attr('poster').endsWith(poster+'-poster.webp'));
+  assert.equal($('video.event-film').length,poster ? 1 : 0);
+  if (poster) assert.ok($('.is-next video').attr('poster').endsWith(poster+'-poster.webp'));
 }
-assert.equal($('.completed-events .countdown-event').length,5);
+assert.equal($('.completed-events .countdown-event').length,config.events.length);
 console.log('Passed event effects, 24-hour priority, T+ windows, film handovers and archive.');

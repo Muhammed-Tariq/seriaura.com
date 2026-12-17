@@ -4,15 +4,17 @@
  const root=new URL('.',document.currentScript.src);
  const main=document.querySelector('[data-text-background]')||document.querySelector('main');
  if(!main||document.querySelector('.lyric-field'))return;
+ // Join the copy's fade even if the artwork arrives partway through it.
+ const layer=document.createElement('div');layer.className='lyric-field';layer.setAttribute('aria-hidden','true');
+ main.prepend(layer);
  const response=await fetch(new URL('assets/text-art/quintessentially-seri.txt',root));
  if(!response.ok)throw new Error('The text-art source could not be loaded.');
  const source=(await response.text()).replace(/\s+/g,' ').trim();
  await document.fonts.load('800 11px "Glow Source Code"');
  await document.fonts.load('800 11px "Source Code Pro"');
- const layer=document.createElement('div');layer.className='lyric-field';layer.setAttribute('aria-hidden','true');
  const rest=document.createElement('canvas');rest.className='lyric-rest';
  const lit=document.createElement('canvas');lit.className='lyric-lit';
- layer.append(rest,lit);main.prepend(layer);
+ layer.append(rest,lit);
  document.documentElement.dataset.lyricBackground='true';
  const wordMask=document.createElement('canvas');wordMask.className='lyric-word-mask';
  const wordContext=wordMask.getContext('2d');
@@ -416,6 +418,7 @@
    buildStrip(Math.max(0,Math.floor((visibleTop-192)/128)*128));
   }
   if(needsTint)tintRest();
+  if(!document.documentElement.dataset.lyricReady)document.documentElement.dataset.lyricReady='true';
   if(target){
    if(target.y+scrollY>=footerTop){layer.classList.add('is-over-footer');hide();return;}
    const amount=reduced.matches?1:1-Math.exp(-Math.min(50,time-lastTime)/45);lastTime=time;
@@ -423,7 +426,6 @@
    drawGlow(current.x-mainLeft,current.y+scrollY-mainTop);
    if(Math.hypot(target.x-current.x,target.y-current.y)>.3)schedule();
   }
-  document.documentElement.dataset.lyricReady='true';
  }
  function point(x,y,direct=false){
   if(document.querySelector('dialog[open]:not(.options-panel)')||document.elementFromPoint(x,y)?.closest('.options-panel,.history-menu')){hide();return;}

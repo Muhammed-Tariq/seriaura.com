@@ -160,9 +160,13 @@
 .film-preview-toggle:is(:hover, :focus-visible) { color: var(--paper); }
 .film-credits {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(12px, 1.7vw, 28px);
   margin-top: 1.5em;
+}
+@media (width > 580px) {
+  .film-credits a { grid-column: span 2; }
+  .film-credits a:nth-child(-n+2) { grid-column: span 3; }
 }
 .film-credits a {
   display: flex;

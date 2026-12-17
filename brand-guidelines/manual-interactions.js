@@ -109,125 +109,53 @@
   window.addEventListener('resize', () => paragraphs.forEach(finish));
   reducedMotion.addEventListener('change', () => paragraphs.forEach(finish));
 
-  async function buildParody(figure, before) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const node = (tag,attrs={}) => {
-      const element = document.createElementNS(ns,tag);
-      Object.entries(attrs).forEach(([key,value])=>element.setAttribute(key,value));
-      return element;
-    };
-    const piece = (element,kind,index,delay=0) => {
-      const group=node('g',{class:`parody-piece ${kind}`});
-      group.style.setProperty('--part-delay',`${delay}s`);
-      group.style.setProperty('--drift',`${(index%2?-1:1)*(50+index*12)}px`);
-      group.style.setProperty('--spin',`${(index%2?-1:1)*(80+index*35)}deg`);
-      group.append(element);return group;
-    };
-    try {
-      const response=await fetch('../assets/brand/parody.svg');
-      if(!response.ok)throw new Error('Parody artwork unavailable');
-      const parsed=new DOMParser().parseFromString(await response.text(),'image/svg+xml');
-      const scene=document.importNode(parsed.documentElement,true);
-      scene.setAttribute('class','parody-scene');scene.setAttribute('aria-hidden','true');
-      scene.removeAttribute('role');scene.removeAttribute('aria-label');
-      before.replaceChildren(scene);
-      // Split live SVG text at its measured glyph positions, preserving kerning.
-      for(const text of [...scene.querySelectorAll('text')]){
-        const small=text.textContent.includes('SEWIAUWA');
-        const letters=[...text.textContent];
-        const positions=letters.map((_,i)=>text.getStartPositionOfChar(i));
-        const group=node('g');
-        letters.forEach((letter,i)=>{
-          const glyph=text.cloneNode(false);glyph.textContent=letter;
-          glyph.setAttribute('x','0');glyph.setAttribute('y','0');glyph.setAttribute('letter-spacing','0');
-          const anchor=node('g',{transform:`translate(${positions[i].x} ${positions[i].y})`});
-          const kind=small?'piece-caption':`piece-auwa piece-auwa-${i}`;
-          anchor.append(piece(glyph,kind,i,small?.18+i*.026:.05+i*.055));group.append(anchor);
-        });
-        text.replaceWith(group);
-      }
-      for(const image of [...scene.querySelectorAll('image')]){
-        const partner=image.getAttribute('width')==='474';
-        const bounds=partner?[[0,100],[125,214],[260,376],[396,506],[535,640],[669,778],[800,904],[937,1018],[1067,1178],[1198,1307]]:[[0,375],[375,735]];
-        const group=node('g');
-        bounds.forEach(([left,right],i)=>{
-          const scale=partner?474/1307:1;
-          const anchor=node('g',{transform:`translate(${left*scale} ${partner?0:107})`});
-          const glyph=node('image',{href:partner?`../assets/brand/partner-glyph-${i}.png`:`../assets/brand/glyph-${i?'ri':'se'}.png`,width:(right-left)*scale,height:partner?80:367});
-          if(!partner)glyph.setAttribute('filter','url(#parody-effects)');
-          anchor.append(piece(glyph,partner?'piece-partner':`piece-japanese piece-japanese-${i}`,i,partner?.08+i*.032:i*.07));
-          group.append(anchor);
-        });
-        image.replaceWith(group);
-      }
-      const paths=[...scene.children].filter(element=>element.tagName==='path');
-      paths.slice(0,2).forEach(path=>path.classList.add('parody-scenery'));
-      const heart=paths[2];scene.append(piece(heart,'piece-heart',0,.08));
-      const fx=node('g',{class:'parody-fx',transform:'translate(600 165)'});
-      // Layered, stepped fire clouds: hot cores, orange flame and sooty smoke.
-      // Each lobe expands separately; the original characters are still thrown out.
-      const cloud='M-25-80H20V-65H55V-40H80V-10H95V25H70V55H35V75H-5V85H-40V65H-65V35H-85V0H-75V-35H-55V-60H-25Z';
-      const inner='M-15-55H20V-40H45V-15H65V15H45V40H15V55H-20V45H-45V20H-55V-10H-35V-35H-15Z';
-      for(let i=0;i<7;i++){
-        const smoke=node('path',{class:'blast-smoke',d:cloud});
-        smoke.style.setProperty('--blast-x',`${(i-3)*65}px`);
-        smoke.style.setProperty('--blast-y',`${-35-(i%3)*30}px`);
-        smoke.style.setProperty('--part-delay',`${.3+i*.04}s`);fx.append(smoke);
-      }
-      const ring=node('ellipse',{class:'blast-wave',rx:75,ry:40});fx.append(ring);
-      [[0,0,1.35],[-100,-35,1], [100,-45,1.15],[-155,30,.85],[155,25,.9],[-55,55,1],[65,55,.9],[-35,-85,.85]].forEach(([x,y,size],i)=>{
-        const flame=node('g',{class:'blast-flame'});
-        flame.style.setProperty('--blast-x',`${x}px`);flame.style.setProperty('--blast-y',`${y}px`);
-        flame.style.setProperty('--blast-size',size);flame.style.setProperty('--part-delay',`${.035+i*.025}s`);
-        flame.append(node('path',{d:cloud,fill:'#c74712'}),node('path',{d:cloud,fill:'#ff7912',transform:'scale(.88)'}),node('path',{d:inner,fill:'#ffca35'}),node('path',{d:inner,fill:'#fff4a0',transform:'scale(.55)'}));
-        fx.append(flame);
-      });
-      fx.append(node('path',{class:'blast-core',d:inner}));
-      for(let i=0;i<18;i++){
-        const angle=i*Math.PI/9;
-        const ember=node('path',{class:'blast-ember',d:i%2?'M-7-3H7V3H-7Z':'M-4-4H4V4H-4Z'});
-        ember.style.setProperty('--spark-x',`${Math.cos(angle)*(220+i%3*95)}px`);
-        ember.style.setProperty('--spark-y',`${Math.sin(angle)*(130+i%3*55)}px`);
-        ember.style.setProperty('--part-delay',`${.08+i*.009}s`);fx.append(ember);
-      }
-      scene.append(fx);figure.classList.add('parody-ready');
-    } catch(error) {
-      // The static artwork and normal hover correction remain usable offline.
-      console.warn(error.message);
-    }
-  }
-
   document.querySelectorAll('.example[data-corrected-label]').forEach(figure => {
     const art = figure.querySelector('.example-art');
     const before = document.createElement('div'), after = document.createElement('div');
     before.className = 'misuse-before'; after.className = 'misuse-after';
     after.setAttribute('aria-hidden', 'true');
     before.append(...art.childNodes);
-    if (figure.classList.contains('space-bad')) {
-      after.append(document.querySelector('.space-good .clearspace-pair').cloneNode(true));
-    } else if (figure.classList.contains('partner-unequal')) {
+    if (figure.classList.contains('partner-unequal')) {
       document.querySelectorAll('#partners .partner-equal .example-art > img').forEach(image => after.append(image.cloneNode(true)));
     } else {
       const image = document.createElement('img');
       image.src = '../assets/brand/logo.png'; image.alt = ''; image.width = 1886; image.height = 474;
       image.className = 'specimen-mark'; after.append(image);
     }
-    if (figure.matches('.cut-aura, .missing-hearts')) {
+    if (figure.matches('.cut-aura, .missing-hearts, .wrong-order, .six-hearts')) {
       const cutAura = figure.classList.contains('cut-aura');
+      const six = figure.classList.contains('six-hearts');
+      const swap = figure.classList.contains('wrong-order');
+      const missingAll = figure.classList.contains('missing-hearts');
+      // Each pixel heart is 72 units wide, with its neighbour 104 units away.
       const hearts = [595,699,803,907,1011,1115,1219].map((x,index) => {
-        const missing = !cutAura || index < 2 || index > 4;
-        const order = cutAura ? [0,1,0,0,0,2,3][index] : index;
-        return `<img class="rebuild-heart${missing?' new-heart':''}" src="../assets/brand/heart-${index+1}.png" alt="" width="72" height="72" style="left:${x/1886*100}%;--pop-delay:${(cutAura?.14:0)+order*.045}s">`;
+        let effect = '', delay = 0;
+        if (missingAll || (cutAura && (index < 2 || index > 4))) {
+          effect = 'new-heart';
+          delay = cutAura ? 140 + [0,1,0,0,0,2,3][index] * 45 : index * 45;
+        } else if (six) {
+          if (index === 3 || index === 4) {
+            effect = 'new-heart';
+            delay = index === 3 ? 500 : 590;
+          } else {
+            effect = index < 3 ? 'shift-left' : 'shift-right';
+          }
+        } else if (swap && (index === 1 || index === 5)) {
+          effect = index === 1 ? 'swap-left' : 'swap-right';
+        }
+        return `<img class="rebuild-heart ${effect}" src="../assets/brand/heart-${index+1}.png" alt="" width="72" height="72" style="left:${x/1886*100}%;--pop-delay:${delay}ms">`;
       }).join('');
+      // Two complementary clips of the same heart occupy one slot until it breaks.
+      const broken = six ? ['left','right'].map(side =>
+        `<img class="rebuild-heart broken-${side}" src="../assets/brand/heart-4.png" alt="" width="72" height="72" style="left:${959/1886*100}%">`).join('') : '';
       const letters = cutAura ? [['a',735,410],['u',1145,375],['ra',1520,366]].map(([name,x,width],index) =>
         `<img class="typed-glyph" src="../assets/brand/glyph-${name}.png" alt="" width="${width}" height="367" style="left:${x/1886*100}%;width:${width/1886*100}%;--type-delay:${.13+index*.09}s">`).join('') : '';
-      before.innerHTML = `<div class="logo-rebuild"><img class="rebuild-word" src="../assets/brand/logo.png" alt="Seriaura lettering" width="1886" height="474">${letters}${hearts}</div>`;
+      before.innerHTML = `<div class="logo-rebuild"><img class="rebuild-word" src="../assets/brand/logo.png" alt="Seriaura lettering" width="1886" height="474">${letters}${hearts}${broken}</div>`;
     }
     if (figure.classList.contains('recolouring')) {
       after.querySelector('img').src = '../assets/brand/logo-orange.png';
     }
     art.append(before, after);
-    if (figure.classList.contains('parody') && before.childElementCount) buildParody(figure, before);
     figure.classList.add('correctable');
     figure.setAttribute('role', 'button'); figure.tabIndex = 0;
     const caption = figure.querySelector('figcaption');
@@ -266,6 +194,20 @@
       if(event.key==='Enter'||event.key===' '){event.preventDefault();target.click();}
       if(event.key==='Escape'){pinned=hovered=false;dismissed=true;render();}
     });
+  });
+
+  // Count presses, even when the player combines a burst into a single sound.
+  const name = document.querySelector('#naming .pronunciation[href$="/seriaura-emma.wav"]');
+  const why = document.querySelector('.naming-why');
+  let presses = [], hideWhy;
+  name.addEventListener('click', () => {
+    const now = performance.now();
+    presses = presses.filter(time => now - time < 3000);
+    presses.push(now);
+    if (presses.length < 3 && why.getAttribute('aria-hidden') === 'true') return;
+    why.setAttribute('aria-hidden', 'false');
+    clearTimeout(hideWhy);
+    hideWhy = setTimeout(() => why.setAttribute('aria-hidden', 'true'), 4200);
   });
 
   const trigger = document.querySelector('.bard-email');

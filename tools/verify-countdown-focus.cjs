@@ -72,6 +72,8 @@ for (const rate of [44100,48000]) {
     const number = hero.locator('[data-days]');
     const label = hero.locator('[data-day-label]');
     const header = page.locator('.next-event-title');
+    const headingText = header.locator('span').first();
+    const headingNote = header.locator('.footnote-trigger');
     const square = hero.locator('.countdown-square');
     await header.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.fonts.ready);
@@ -121,7 +123,8 @@ for (const rate of [44100,48000]) {
           assert.equal(await header.locator('.event-logo').evaluate(el => getComputedStyle(el).filter), 'grayscale(1)');
           assert.equal(await hero.locator('.event-logo').count(), 0);
         } else {
-          assert.equal(await header.innerText(), prioritised ? 'Next event' : 'Next events');
+          assert.equal(await headingText.innerText(), prioritised ? 'Next event' : 'Next events');
+          assert.equal(await headingNote.isVisible(), !prioritised);
           assert.equal(await hero.locator('.event-logo img').isVisible(), true);
         }
         const head = await header.boundingBox();
@@ -211,7 +214,7 @@ for (const rate of [44100,48000]) {
     assert.ok((await opacities()).every(o => o < 1));
     assert.equal(await hero.evaluate(el => getComputedStyle(el).opacity),'1');
     assert.equal(await archive.isVisible(), true);
-    assert.equal(await archive.locator('.countdown-event').count(), 3);
+    assert.equal(await archive.locator('.countdown-event').count(), 5);
     await beforeBrighton(305);
     await advance(5000);
     assert.equal(await hero.locator('.brighton-reel').count(), 8);
@@ -257,12 +260,15 @@ for (const rate of [44100,48000]) {
     for (const [secondsLeft,unit,digits] of [[86405,'hours','23'],[3605,'minutes','59'],[65,'seconds','59']]) {
       await beforeBrighton(secondsLeft);
       if (unit === 'hours') {
-        assert.equal(await header.innerText(), 'Next events');
+        assert.equal(await headingText.innerText(), 'Next events');
+        await headingNote.focus();
+        assert.match(await page.locator('.footnote-popup:visible').innerText(), /countdown-warranting events in my life/);
         assert.ok((await stats.boundingBox()).y < (await hero.boundingBox()).y);
         await advance(5000);
         await page.waitForFunction(() => document.getAnimations().some(a => a.animationName === 'pass-behind'));
         await page.waitForFunction(() => !document.documentElement.dataset.countdownChange);
         assert.equal(await header.innerText(), 'Next event');
+        assert.equal(await page.locator('.footnote-popup').isVisible(), false);
         assert.ok((await stats.boundingBox()).y > (await hero.boundingBox()).y);
         assert.ok((await page.locator('.next-event-title').boundingBox()).y >= 0);
         await advance(1100);
@@ -426,7 +432,8 @@ for (const rate of [44100,48000]) {
     assert.equal(await hero.locator('.event-logo').getAttribute('title'), 'IRONMAN France - 12 September 2027');
     assert.ok((await opacities()).every(o => o === 1));
     assert.equal(await archive.locator('[data-event=brighton]').count(), 1);
-    assert.equal(await page.locator('.next-event-title').innerText(), 'Next events');
+    assert.equal(await headingText.innerText(), 'Next events');
+    assert.equal(await headingNote.isVisible(), true);
     assert.equal(await page.evaluate(() => scrollY), 0);
     assert.ok((await stats.boundingBox()).y < (await header.boundingBox()).y);
     assert.ok((await header.boundingBox()).y < (await hero.boundingBox()).y);
@@ -438,7 +445,7 @@ for (const rate of [44100,48000]) {
     assert.equal(await hero.locator('.countdown-halo').isVisible(), false);
     assert.equal(await hero.locator('video').evaluate(el => el.paused), true);
     await jump(initialTime);
-    assert.equal(await page.locator('.next-event-title').innerText(), 'Next events');
+    assert.equal(await headingText.innerText(), 'Next events');
     assert.equal(await hero.getAttribute('data-event'), 'oxford');
     assert.equal(await page.locator('.completed-events .countdown-event').count(), 1);
     assert.equal(await page.locator('.completed-events').isVisible(), true);
@@ -466,7 +473,7 @@ for (const rate of [44100,48000]) {
       .map(({id,at,endsAt,durationMinutes}) => ({id, start:Date.parse(at),
         end:endsAt ? Date.parse(endsAt) : Date.parse(at) + durationMinutes * 60000}))
       .sort((a,b) => a.start - b.start));
-    assert.deepEqual(schedule.map(event => event.id), ['oxford','bath','brighton','ironman']);
+    assert.deepEqual(schedule.map(event => event.id), ['oxford','battersea-5k','chase-the-moon','bath','brighton','ironman']);
     for (const [i,{id,start,end}] of schedule.entries()) {
       now = start - 65000;
       await page.clock.setFixedTime(new Date(now));
@@ -507,7 +514,7 @@ for (const rate of [44100,48000]) {
       assert.ok(await underlay.evaluateAll(nodes => nodes.every(node => !node.inert)));
     }
     assert.deepEqual(errors, []);
-    console.log('Passed layouts, handovers, shared orbit, heartbeat, final ten, race sound, reduced motion and all four live countdowns through T+.');
+    console.log('Passed layouts, handovers, shared orbit, heartbeat, final ten, race sound, reduced motion and all six live countdowns through T+.');
   } finally {
     await browser.close();
   }

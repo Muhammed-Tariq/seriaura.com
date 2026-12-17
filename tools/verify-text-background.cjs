@@ -41,14 +41,15 @@ const {createServer}=require('./serve.cjs');
      if(this.canvas.className==='lyric-rest'){window.maskPath=null;window.maskOperations=[];}
      return clearRect.apply(this,args);
     };
-    for(const method of ['stroke','fill']){
+    for(const method of ['beginPath','moveTo','lineTo','closePath','fill']){
      const original=CanvasRenderingContext2D.prototype[method];
-     CanvasRenderingContext2D.prototype[method]=function(path,...args){
-      if(!this.canvas.dataset.maskProbe&&path instanceof Path2D&&this.globalCompositeOperation==='destination-out'){
-       if(!window.maskPath)window.maskPath=path;
-       if(window.maskPath===path)window.maskOperations.push({method,path,alpha:this.globalAlpha,width:this.lineWidth});
+     CanvasRenderingContext2D.prototype[method]=function(...args){
+      if(this.canvas.className==='lyric-rest'&&this.globalCompositeOperation==='destination-out'){
+       if(method==='beginPath')window.maskPath=new Path2D();
+       else if(method==='fill')window.maskOperations.push({path:window.maskPath,alpha:this.globalAlpha});
+       else if(window.maskPath)window.maskPath[method](...args);
       }
-      return original.call(this,path,...args);
+      return original.apply(this,args);
      };
     }
    });
@@ -132,10 +133,10 @@ const {createServer}=require('./serve.cjs');
       const nx=phone?-frame.slope/length:1/length,ny=phone?1/length:-frame.slope/length;
       const high=phone?22*ribbonTrackScale(t/w)+descent*ribbonGlyphScale(t/w):52.5*w/1920*frame.swell+descent*frame.glyphScale;
       const bx=x+nx*high,by=y+ny*high;
-      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;canvas.dataset.maskProbe='true';
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
       const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,256,256);
       ctx.translate(128-bx,128-by);ctx.globalCompositeOperation='destination-out';ctx.strokeStyle=ctx.fillStyle='#000';ctx.lineJoin='round';
-      for(const op of maskOperations){ctx.globalAlpha=op.alpha;ctx.lineWidth=op.width;ctx[op.method](op.path);}
+      for(const op of maskOperations){ctx.globalAlpha=op.alpha;ctx.fill(op.path);}
       const sample=d=>ctx.getImageData(Math.round(128+nx*d),Math.round(128+ny*d),1,1).data[3];
       return {inside:sample(-4),near:sample(4),farther:sample(14),outside:sample(90)};
      });
@@ -148,7 +149,7 @@ const {createServer}=require('./serve.cjs');
    }
    await page.evaluate(()=>siteTextBackground.hide());await page.waitForTimeout(350);
    await page.locator('body').dispatchEvent('pointerdown',{clientX:275,clientY:350,pointerType:'touch',bubbles:true});await page.waitForTimeout(350);
-   assert.equal(await page.locator('.lyric-lit').evaluate(el=>getComputedStyle(el).opacity),'0.22');
+   assert.equal(await page.locator('.lyric-lit').evaluate(el=>getComputedStyle(el).opacity),'0.15');
    await page.waitForTimeout(1700);assert.equal(await page.locator('.lyric-lit').evaluate(el=>getComputedStyle(el).opacity),'0');
    const textBuilds=await page.evaluate(()=>siteTextBackground.diagnostics().textBuilds);
    for(const fraction of [.25,.65,.95,0]){

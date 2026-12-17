@@ -250,6 +250,27 @@
     if (paused) video.pause();
     else if (video.paused) video.play().catch(() => { if (video.paused) updatePlaybackButton(button, false); });
   }
+  // Shot start in seconds and object-position for narrow (x) and wide (y) crops.
+  // Use the presented frame, so the crop changes on the cut even during slow motion.
+  function frameFilm(video, shots) {
+    if (!shots) return;
+    let current;
+    function positionAt(time) {
+      const shot = shots.findLast(([start]) => start <= time);
+      if (!shot || current === shot) return;
+      current = shot;
+      video.style.objectPosition = shot[1];
+    }
+    const sync = () => positionAt(video.currentTime);
+    video.addEventListener('seeked', sync);
+    if (video.requestVideoFrameCallback) {
+      video.requestVideoFrameCallback(function frame(_, {mediaTime}) {
+        if (featuredMedia?.video !== video) return;
+        positionAt(mediaTime);
+        video.requestVideoFrameCallback(frame);
+      });
+    } else video.addEventListener('timeupdate', sync);
+  }
   function featureMedia(event) {
     if (event === featuredEvent) return;
     featuredEvent = event;
@@ -268,6 +289,7 @@
     video.muted = true; video.defaultMuted = true; video.loop = true; video.playsInline = true;
     video.preload = 'none';
     video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
+    frameFilm(video, event.film.framing);
     const button = document.createElement('button');
     button.className = 'event-film-toggle'; button.type = 'button';
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="film-play" d="m8 5 11 7-11 7Z"/><path class="film-pause" d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg>';
@@ -652,6 +674,9 @@
       if (footer) footer.inert = focus;
     }
     focused = focus;
+    if (!eventFirst && (promote || !nearest) && nextTitle.querySelector('.footnote-trigger[aria-expanded="true"]')) {
+      document.dispatchEvent(new Event('footnotereturn'));
+    }
     eventFirst = promote;
     panel.classList.toggle('event-first', eventFirst);
     panel.classList.toggle('in-progress', underway);

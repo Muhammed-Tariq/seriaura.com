@@ -32,9 +32,19 @@ function hold() {
     });
     await page.addInitScript(() => {
       window.entrances = [];
+      window.stages = [];
+      const visible = selector => [...document.querySelectorAll(selector)].some(el =>
+        el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+      const content = '.sidebar nav,.menu-toggle,.opening,.continuation,.scrapbook,.site-footer';
       const animate = Element.prototype.animate;
       Element.prototype.animate = function (frames, options) {
         const effect = animate.call(this,frames,options);
+        if (effect.id === 'ribbon-arrival') {
+          const logo = document.querySelector('.sidebar .brand-crop');
+          if (visible('.sidebar .sidebar-logo') && getComputedStyle(logo).opacity === '1') window.stages.push('logo');
+          if (!visible(content + ',.lyric-field')) window.stages.push('ribbon');
+          effect.finished.then(() => window.stages.push('ribbon finished'));
+        }
         if (['brand-sweep','ribbon-arrival'].includes(effect.id)) {
           window.entrances.push({id:effect.id, duration:effect.effect.getTiming().duration,
             transforms:frames.map(frame => frame.transform), y:this.offsetTop + this.parentElement.getBoundingClientRect().top});
@@ -42,11 +52,28 @@ function hold() {
         return effect;
       };
       document.addEventListener('siteentrance', () => {
+        if (visible('.opening') && visible('.sidebar nav,.menu-toggle') && visible('.lyric-field'))
+          window.stages.push('background and content');
+        const fades = ['.opening','.lyric-field'].map(selector => document.querySelector(selector).getAnimations()[0]);
+        if (fades.every(Boolean)) {
+          Promise.all(fades.map(fade => fade.ready)).then(() => {
+            window.fades = fades.map(fade => ({
+              name:fade.animationName, start:fade.startTime, timing:fade.effect.getTiming()
+            }));
+          });
+        }
         window.sweepingAtReveal = document.getAnimations().some(a => a.id === 'brand-sweep');
       });
     });
     const crop = page.locator('.sidebar .brand-crop');
     const ready = () => page.waitForSelector('html.entrance-complete');
+    const checkOrder = async () => {
+      assert.deepEqual(await page.evaluate(() => window.stages),
+        ['logo','ribbon','ribbon finished','background and content']);
+      const [copy,art] = await page.evaluate(() => window.fades);
+      assert.equal(copy.name,'site-appear');
+      assert.deepEqual(art,copy,'The text art and the copy share a start time, duration and easing');
+    };
     const finished = () => page.waitForFunction(() =>
       document.documentElement.classList.contains('ribbon-entered') &&
       !document.querySelector('.brand-sweep,.ribbon-curtain'));
@@ -95,6 +122,8 @@ function hold() {
         await ready(); // Exercise the independent 3.5 s safety reveal.
         assert.ok(await page.evaluate(() => window.sweepingAtReveal));
         assert.ok(await page.locator('.opening').isVisible());
+        assert.equal(await page.locator('.text-ribbon').getAttribute('data-renderer'),'webgl',
+          'A stalled text request uses the built-in line');
         assert.equal(await page.locator('.brand-sweep').count(),1);
         assert.equal(archiveRequests, 1, 'Past updates start loading before any clicks');
         await trigger.click();
@@ -104,6 +133,7 @@ function hold() {
       text.release();
       await finished();
       await ready();
+      if (width === 390) await checkOrder();
       const last = await crop.boundingBox();
       for (const k of ['x','y','width','height']) assert.ok(Math.abs(first[k]-last[k]) < .01, width+'px logo '+k);
       assert.equal(await page.locator('.sidebar .radial-ink').count(),1);
@@ -128,8 +158,17 @@ function hold() {
       blockers.clear();
     }
     await page.setViewportSize({width:1440,height:900});
+    const background = hold();
+    blockers.set('assets/text-art/quintessentially-seri.txt', background);
     await page.reload();
+    await page.waitForFunction(() => window.stages.includes('ribbon finished'));
+    await page.locator('.opening').waitFor({timeout:1500});
+    assert.equal(await page.locator('.lyric-rest').count(),0,'Copy appears while the text art request is pending');
+    background.release();
+    blockers.clear();
+    await page.locator('html[data-lyric-ready="true"]').waitFor();
     await finished();
+    await checkOrder();
     const effects = await page.evaluate(() => window.entrances);
     assert.deepEqual(effects.map(e => [e.id,e.duration]), [['brand-sweep',1000],['ribbon-arrival',540]]);
     assert.ok(effects.every(e => e.transforms.every(value => value.startsWith('translate'))));
@@ -148,6 +187,7 @@ function hold() {
     await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'));
     await page.goto('http://localhost/musings');
     await finished();
+    await checkOrder();
     assert.ok(await page.evaluate(() => scrollY > 0 && Math.abs(window.entrances.find(e =>
       e.id === 'ribbon-arrival').y) <= 1), 'Deep links reveal the visible section');
     const counter = page.locator('#now-copy [data-gap-months]');
@@ -164,6 +204,8 @@ function hold() {
     await ready();
     assert.deepEqual(await page.evaluate(() => window.entrances), []);
     assert.ok(await page.locator('.ribbon-layer').isVisible());
+    assert.ok(await page.locator('.lyric-field').isVisible());
+    assert.ok(await page.locator('.opening').isVisible());
     for (const [instant, expected] of [['2027-01-01T00:00:00Z','9.00000'],['2027-03-31T23:00:00Z','6.00000'],['2027-09-30T23:00:00Z','0.00000']]) {
       await page.clock.setFixedTime(new Date(instant));
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -171,6 +213,6 @@ function hold() {
       assert.equal(await counter.locator('.rolling-digit').count(), 0);
     }
     assert.deepEqual(errors, []);
-    console.log('Passed logo loading and hover, archive preloading, slow CSS and text, repeated glow, independent reveal, reload, deep links and reduced motion.');
+    console.log('Passed logo and ribbon order, synchronised text and background, glow and hover, archive preloading, slow assets, reloads, deep links and reduced motion.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

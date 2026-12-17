@@ -16,6 +16,7 @@
   <script src="../site-options.js"></script>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../footer.css">
+  <link rel="stylesheet" href="../footnotes.css">
   <link rel="stylesheet" href="../rolling-number.css">
   <link rel="stylesheet" href="../time.css">
   <link rel="stylesheet" href="../counting-wide.css">
@@ -26,6 +27,7 @@
   <script src="../rolling-number.js" defer></script>
   <script src="../countdown-sounds.js" defer></script>
   <script src="../time.js" defer></script>
+  <script src="../footnotes.js" defer></script>
   <link rel="stylesheet" href="../article-age.css">
   <script src="../article-age.js" defer></script>
   <script src="../footer.js" defer></script>
@@ -33,7 +35,7 @@
   <link rel="icon" type="image/png" href="../assets/favicon.png">
 </head>
 <body class="info-layout">
-  <main id="main" class="info-page counting-page" tabindex="-1">
+  <main id="main" class="info-page counting-page" data-footnote-scope="countdowns" tabindex="-1">
     <a class="back-home" href="../home">Home</a>
     <h1>Countdowns</h1>
       <section class="time-notes" aria-label="Time, lately" hidden>
@@ -53,7 +55,7 @@
           </div>
         </div>
         <div class="countdown-heading">
-          <h2 class="next-event-title"><span>Next events</span></h2>
+          <h2 class="next-event-title"><span>Next events</span><sup data-footnote><template>There are so many countdown-warranting events in my life that I can't predict. It just so happens that most of my gap year is full of countdown-warranting predictable events, but this isn't an exhaustive list of everything I have to wait for.</template></sup></h2>
         </div>
         <ol class="countdown-events" aria-label="Dates I’m counting down to"></ol>
         <section class="completed-events" aria-labelledby="completed-title" hidden>

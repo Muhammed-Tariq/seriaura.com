@@ -1,5 +1,16 @@
 # Event identities
 
+## Battersea Park films and badges
+
+The February 2027 event pages link to RunThrough films of earlier editions. Both countdowns use 20-second edits with the start, the course and the finish, at 25 fps in silent H.264 with fast-start metadata. Each has a 1920 × 1080 desktop version, a 1280 × 720 smaller version and a WebP poster. Only the featured race loads a film.
+
+- [Battersea Park 5K](https://www.runthrough.co.uk/event/battersea-park-5k-10k--half-marathon-february-2027) uses [Racing the Park, May 2026](https://www.youtube.com/watch?v=xnMkWfiJgvc). The film ends on the Millennium Arena track. The badge comes from the [official event shirt](https://www.runthroughkit.com/cdn/shop/files/Event_T-Shirt_-_2026-06-19T121547.050.png?v=1781867754&width=1556) and lists all three distances.
+- [Chase the Moon 10K](https://www.runthrough.co.uk/event/chase-the-moon-battersea-park-5k-10k-february-2027) uses [Battersea Park Chase the Moon, October 2023](https://www.youtube.com/watch?v=s-gc6XwEmnw). The film opens at the bandstand and follows the runners to the finish arch. The badge comes from the [official Chase the Moon shirt](https://www.runthroughkit.com/cdn/shop/files/Event_T-Shirt_-_2026-01-21T124245.791.png?v=1768999406).
+
+Both encodes of each race cut on the same frames. Each entry in `film.framing` pairs a shot's start time in seconds with its CSS `object-position`. The horizontal percentage controls the mobile crop and the vertical percentage keeps heads visible in the wide banner. Update these cues if the edit changes.
+
+The SVGs frame the original RunThrough Kit chest prints. The race names and distances are also available in the link titles and image descriptions. The original footage and artwork belong to their respective rights holders.
+
 ## Bath Half background film
 
 `bath-half-loop.mp4` is a silent, 20-second excerpt (00:08–00:28) from **Bath Half 2022**, the official event film by Suited & Booted Studios: https://www.youtube.com/watch?v=ZixL16g_TWg. It shows the race through Bath, rather than generic running footage. Retrieved 10 November 2026; original footage remains copyright Suited & Booted/the event rights holders, not covered by this repository's licence. Source attribution is retained here; the visible source link was removed at the owner's request. `bath-half-poster.webp` is a still from the same excerpt. The smaller clip is 1280×720; `bath-half-loop-1080.mp4` is a separate 1920×1080 encode from the original full-HD source, selected above 1100px viewport width. Both use H.264 at 25fps, without audio, with fast-start metadata. Only these excerpts and the poster are shipped, not the complete source film.

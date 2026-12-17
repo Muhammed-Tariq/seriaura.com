@@ -14,7 +14,22 @@ function createServer() {
         file = path.join(file, 'index.html');
       }
       const data = await fs.readFile(file);
-      res.writeHead(200,{'Content-Type':types[path.extname(file).toLowerCase()] || 'application/octet-stream'}).end(data);
+      const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      const headers = {'Content-Type':type,'Content-Length':data.length};
+      // Browsers request byte ranges when seeking or looping the countdown films.
+      if (type === 'video/mp4') {
+        headers['Accept-Ranges'] = 'bytes';
+        const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        if (req.method === 'GET' && range && (range[1] || range[2])) {
+          const start = range[1] ? Number(range[1]) : Math.max(0,data.length-Number(range[2]));
+          const end = range[1] && range[2] ? Math.min(Number(range[2]),data.length-1) : data.length-1;
+          if (start > end) return res.writeHead(416,{'Content-Range':'bytes */'+data.length}).end();
+          headers['Content-Range'] = `bytes ${start}-${end}/${data.length}`;
+          headers['Content-Length'] = end-start+1;
+          return res.writeHead(206,headers).end(data.subarray(start,end+1));
+        }
+      }
+      res.writeHead(200,headers).end(data);
     } catch {res.writeHead(404).end('Not found');}
   });
 }

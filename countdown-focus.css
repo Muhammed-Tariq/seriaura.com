@@ -25,6 +25,10 @@
   white-space:nowrap;
   margin:0;
 }
+.time-notes:not(.event-first) .next-event-title {display:block;align-content:center}
+.next-event-title [data-footnote] {font-size:.62em}
+#footnote-popup-countdowns-1 {font-size:clamp(15px,calc(var(--body-size) - 1px),18px)}
+.event-first .next-event-title [data-footnote] {display:none}
 .next-event-title .event-logo {height:auto;padding:0;filter:grayscale(1)}
 .next-event-title>* {grid-area:1/1}
 .next-event-title>span[aria-hidden=true]:first-child {opacity:0;transition:opacity .1s ease-out}

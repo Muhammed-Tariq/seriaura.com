@@ -27,8 +27,7 @@ const ribbonFadeHeight = 880; // Design pixels shared by the ink and its shadow.
 let measuredWidth = 0;
 let measuredPhoneLayout = null;
 let ribbonRenderKey = '';
-function revealRibbon(layer) {
-  if (reducedMotion.matches) return;
+async function revealRibbon(layer) {
   // Move one pre-painted gradient over the visible ribbon. A changing mask on
   // the entire page repainted the WebGL canvas and the tiles on every frame.
   const top = Math.max(0, -layer.getBoundingClientRect().top);
@@ -40,13 +39,14 @@ function revealRibbon(layer) {
     {transform:'translate3d(0,-16vh,0)'},
     {transform:'translate3d(0,102vh,0)'}
   ], {id:'ribbon-arrival', duration:540, easing:'cubic-bezier(.22,.6,.36,1)', fill:'both'});
-  arrival.onfinish = arrival.oncancel = () => curtain.remove();
-}
-function startRibbonEntrance() {
-  const root = document.documentElement;
-  if (!ribbonFontsReady || root.classList.contains('ribbon-entered')) return;
-  root.classList.add('ribbon-entered');
-  revealRibbon(document.querySelector('.ribbon-layer'));
+  // Finish promptly if the safety reveal fires or motion is switched off.
+  const finish = () => arrival.finish();
+  document.addEventListener('siteentrance', finish);
+  reducedMotion.addEventListener('change', finish);
+  await arrival.finished.catch(() => {});
+  document.removeEventListener('siteentrance', finish);
+  reducedMotion.removeEventListener('change', finish);
+  curtain.remove();
 }
 let ribbonSidebarEdge = 0;
 let ribbonPhoneY = 180;
@@ -594,7 +594,6 @@ function sampleRibbon(width, scale, depth, isPhone) {
 }
 
 function warpRibbonLetters(group, width, scale, samples, isPhone, tracks, spacing) {
-  if (!ribbonFontsReady) return;
   const fontSize = isPhone ? 7 : 9.5 * scale;
   const documentTop = group.ownerSVGElement.getBoundingClientRect().top + scrollY;
   const probe = document.createElementNS(svgNS, 'text');
@@ -836,19 +835,19 @@ const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() =
   layoutRibbon();
 });
 window.siteReady = Promise.all([geometryReady,photosReady]);
+window.revealHomeRibbon = async () => {
+  const root = document.documentElement;
+  await geometryReady;
+  if (!root.classList.contains('site-loading')) return;
+  root.classList.add('ribbon-entered');
+  if (!reducedMotion.matches) await revealRibbon(document.querySelector('.ribbon-layer'));
+};
 // On a slow connection the safety reveal can beat the font or text request.
-// Keep the copy laid out around the curve even before its letters arrive.
+// Use the built-in line until the downloaded text and fonts are available.
 document.addEventListener('siteentrance', () => {
   if (!ribbonFontsReady) layoutRibbon();
+  document.documentElement.classList.add('ribbon-entered');
 }, {once:true});
-const logoReady = document.querySelector('.sidebar .logo-white').decode().catch(()=>{});
-// On deep links, start at the corrected scroll position. Otherwise allow the
-// ribbon to arrive while photographs and the rest of the page are still settling.
-const anchoredEntrance = location.hash || ['musings','thousings','writings'].includes(window.HomeRoutes?.section());
-Promise.all([geometryReady,logoReady]).then(() => {
-  if (!anchoredEntrance || document.documentElement.classList.contains('site-ready')) startRibbonEntrance();
-  else document.addEventListener('siteentrance',startRibbonEntrance,{once:true});
-});
 window.addEventListener('resize', scheduleLayout);
 phoneLayout.addEventListener('change', scheduleLayout);
 // Font/float layout can settle after the first render, especially in WebKit.

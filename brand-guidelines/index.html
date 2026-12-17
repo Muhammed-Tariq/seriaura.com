@@ -19,9 +19,12 @@
   <link rel="stylesheet" href="../footer.css">
   <link rel="stylesheet" href="../info-pages.css">
   <link rel="stylesheet" href="../article-arcs.css">
+  <link rel="stylesheet" href="../image-preview.css">
   <link rel="stylesheet" href="manual-navigation.css">
   <link rel="stylesheet" href="brand-guidelines.css">
   <link rel="stylesheet" href="manual-examples.css">
+  <link rel="stylesheet" href="colours.css">
+  <script src="colours.js" defer></script>
   <link rel="stylesheet" href="../pronunciation.css">
   <script src="../pronunciation.js" defer></script>
   <script src="../site-options.js"></script>
@@ -52,6 +55,7 @@
           <nav class="chapter-nav" id="guideline-navigation" aria-label="Guideline sections">
             <a href="#preface" aria-current="location"><span class="flower" aria-hidden="true"></span><span>Preface</span></a>
             <a href="#logotype"><span class="flower" aria-hidden="true"></span><span>Primary Logotype</span></a>
+            <a href="#colours"><span class="flower" aria-hidden="true"></span><span>Brand colours</span></a>
             <a href="#naming"><span class="flower" aria-hidden="true"></span><span>Naming</span></a>
           </nav>
         </aside>
@@ -69,8 +73,21 @@
 
             <section id="clearspace" class="guideline-subsection" tabindex="-1"><header class="subsection-heading"><h3>Clearspace</h3></header>
             <p class="manual-copy">In order to preserve the integrity of the Primary Logotype, it is important that no other logos, type, or other graphic elements infringe on its space. The minimum clearspace around the logotype is equivalent to the width of a heart.</p><figure class="clearspace-demonstration"><div class="measured-mark"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" loading="lazy" width="1886" height="474"><svg class="heart-measure" viewBox="0 0 2030 618" aria-hidden="true"><path class="heart-width-rule" d="M667 52H739M680 43L667 52L680 61M726 43L739 52L726 61"/><path class="clearspace-width-rule" d="M0 309H72M13 300L0 309L13 318M59 300L72 309L59 318"/><path class="clearspace-height-rule" d="M1015 0V72M1006 13L1015 0L1024 13M1006 59L1015 72L1024 59"/></svg></div></figure><div class="example-grid">
-              <figure class="example space-good"><div class="example-art"><div class="clearspace-pair"><div class="protected-mark"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" loading="lazy" width="1886" height="474"></div><img class="partner-mark" src="../assets/brand/joshbuild.png" alt="/joshbuild" loading="lazy" width="1307" height="220"></div></div><figcaption><span class="verdict good">✓</span>Clearspace</figcaption></figure>
-              <figure data-corrected-label="Clearspace" class="example space-bad"><div class="example-art"><div class="clearspace-pair"><div class="protected-mark"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" loading="lazy" width="1886" height="474"></div><img class="partner-mark" src="../assets/brand/joshbuild.png" alt="/joshbuild" loading="lazy" width="1307" height="220"></div></div><figcaption><span class="verdict bad">×</span>Crowding</figcaption></figure></div>
+              <figure class="example space-good wide-example">
+                <div class="example-art">
+                  <div class="clearspace-pair">
+                    <div class="protected-mark"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" loading="lazy" width="1886" height="474"></div>
+                    <img class="partner-mark" src="../assets/brand/joshbuild.png" alt="/joshbuild" loading="lazy" width="1307" height="220">
+                  </div>
+                </div>
+                <figcaption>
+                  <span class="verdict" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path class="verdict-cross" d="M6 6 18 18M18 6 6 18"/><path class="verdict-tick" d="m4 12 5 5L20 6"/></svg>
+                  </span>
+                  <span class="correction-labels" role="status"><span>Clearspace</span><span>Crowding</span></span>
+                </figcaption>
+              </figure>
+            </div>
           </section>
 
             <section id="smallest-size" class="guideline-subsection" tabindex="-1"><header class="subsection-heading"><h3>Smallest size use</h3></header>
@@ -125,12 +142,40 @@
               <figure data-corrected-label="Upright" class="example rotated"><div class="example-art"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Rotation" loading="lazy" width="1886" height="474"></div><figcaption><span class="verdict bad">×</span>Rotation</figcaption></figure>
               <figure data-corrected-label="No outline" class="example "><div class="example-art"><img class="specimen-mark" src="../assets/brand/outlined.png" alt="Strokes" loading="lazy" width="1886" height="474"></div><figcaption><span class="verdict bad">×</span>Strokes</figcaption></figure>
               <figure data-corrected-label="No glow" class="example glowing"><div class="example-art"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Glow" loading="lazy" width="1886" height="474"></div><figcaption><span class="verdict bad">×</span>Glow</figcaption></figure>
-              <figure data-corrected-label="Primary logotype" class="example parody wide-example"><div class="example-art"></div><figcaption><span class="verdict bad">×</span>Why</figcaption></figure></div>
+              <figure data-corrected-label="Sufficient affection" class="example six-hearts">
+                <div class="example-art"><img class="specimen-mark" src="../assets/brand/no-hearts.png" alt="Seriaura lettering" loading="lazy" width="1886" height="474"></div>
+                <figcaption><span class="verdict bad">×</span>Insufficient affection</figcaption>
+              </figure>
+              <figure data-corrected-label="Correct order" class="example wrong-order">
+                <div class="example-art"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura with seven hearts" loading="lazy" width="1886" height="474"></div>
+                <figcaption><span class="verdict bad">×</span>Wrong order</figcaption>
+              </figure>
+            </div>
           </section>
+          </section>
+
+          <section id="colours" class="guideline-section" tabindex="-1">
+            <header class="section-heading"><h2>Brand colours</h2></header>
+            <p class="manual-copy">Our primary colour is the only one of the three that's neither black nor white. I appreciate this is a lot to take in, so I've drawn a Venn diagram.</p>
+            <figure class="colour-proof">
+              <div class="colour-venn" role="group" aria-label="White and orange are not black. Black and orange are not white. The intersection is orange.">
+                <div class="colour-sets" aria-hidden="true"><span>Not black</span><span>Not white</span></div>
+                <div class="colour-regions">
+                  <button type="button" class="colour-white" aria-label="Copy white hex code #F1F0ED"><span>White<code>#F1F0ED</code></span></button>
+                  <button type="button" class="colour-orange" aria-label="Copy orange hex code #FF8B19"><span>Orange<code>#FF8B19</code></span></button>
+                  <button type="button" class="colour-black" aria-label="Copy black hex code #1B1B1B"><span>Black<code>#1B1B1B</code></span></button>
+                </div>
+              </div>
+              <figcaption>
+                <strong>Fig. 1 &nbsp; Proof by elimination</strong>
+                <span role="status">Select a colour to copy its hex code.</span>
+              </figcaption>
+            </figure>
           </section>
 
           <section id="naming" class="guideline-section" tabindex="-1"><header class="section-heading"><h2>Naming</h2></header>
             <p class="manual-copy">My name is <span class="name-with-sound">Seriaura <a href="../assets/brand/seriaura-emma.wav" class="pronunciation" aria-label="Hear Seriaura, ˌsɛɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛɹiˈɔːɹə/</span></a></span>. Not <span class="name-with-sound">Siriaura <a href="../assets/brand/siriaura-emma.wav" class="pronunciation" aria-label="Hear Siriaura, ˌsɪɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɪɹiˈɔːɹə/</span></a></span>, <span class="name-with-sound">Ser-eye-aura <a href="../assets/brand/ser-eye-aura-emma.wav" class="pronunciation" aria-label="Hear Ser-eye-aura, sɜːɹˈaɪˌɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/sɜːɹˈaɪˌɔːɹə/</span></a></span>, or <span class="name-with-sound">Sewiauwa <a href="../assets/brand/sewiauwa-emma.wav" class="pronunciation" aria-label="Hear Sewiauwa, ˌsɛwiˈɔːwə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛwiˈɔːwə/</span></a></span>. Correct pronunciation must be followed to preserve your skeletal system. This may, at limited discretion, be shortened to "Seri".</p>
+            <span class="naming-why" aria-hidden="true">why</span>
           </section>
 
         </div>

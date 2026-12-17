@@ -23,12 +23,20 @@ const {createServer} = require('./serve.cjs');
         assert.equal(await page.locator('.copy-swap').count(), 5);
         assert.equal(await page.locator('#naming .name-list').count(), 0);
         assert.equal(await page.locator('.section-label, #phrase-style').count(), 0);
-        assert.equal(await page.locator('#examples .space-bad, #examples .partner-unequal').count(),0,'Duplicate misuse examples are removed');
-        assert.deepEqual(await page.locator('.chapter-nav a').allTextContents(), ['Preface', 'Primary Logotype', 'Naming']);
+        assert.equal(await page.locator('.space-bad, #examples .partner-unequal').count(),0,'Crowding and duplicate misuse examples are removed');
+        assert.equal(await page.locator('#clearspace .example').count(),1);
+        assert.deepEqual(await page.locator('.chapter-nav a').allTextContents(), ['Preface', 'Primary Logotype', 'Brand colours', 'Naming']);
         assert.equal(await page.locator('#logotype > .guideline-subsection').count(), 4);
         for (const width of [320, 390, 768, 1440]) {
           await page.setViewportSize({width, height: 1000});
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}`);
+          assert(await page.locator('.space-good .example-art').evaluate(box => {
+            const area = box.getBoundingClientRect();
+            const row = box.closest('.example-grid').getBoundingClientRect();
+            const pair = box.querySelector('.clearspace-pair').getBoundingClientRect();
+            return Math.abs(area.width-row.width)<1 && pair.width<=510 &&
+              Math.abs((pair.left+pair.right)-(area.left+area.right))<1;
+          }), 'The chase fills the row and starts with a centred pair at ' + width);
           assert(await page.evaluate(() => getComputedStyle(document.querySelector('.preface-copy')).fontSize === getComputedStyle(document.querySelector('#logotype .manual-copy')).fontSize), 'Preface uses the body text size');
           for (const pair of await page.locator('.partner-equal .example-art, .clearspace-pair').all()) {
             const marks = await pair.locator('img').evaluateAll(images => images.map(image => {
@@ -55,14 +63,41 @@ const {createServer} = require('./serve.cjs');
           return style.borderTopWidth === '1px' && style.borderTopStyle === 'solid' && parseFloat(style.borderRadius) > 0;
         })), 'Every image panel has a thin solid border and rounded corners');
         await page.setViewportSize({width: 1440, height: 1000});
+        const handle = page.locator('.partner-handle');
+        const protectedMark = page.locator('.space-good .protected-mark');
+        await handle.focus();
+        const homePosition = await protectedMark.boundingBox();
+        const partnerStart = await handle.boundingBox();
+        await handle.press('ArrowLeft');
+        await page.waitForFunction(x => document.querySelector('.space-good .protected-mark').getBoundingClientRect().x < x, homePosition.x);
+        await handle.press('ArrowUp');
+        const moved = await handle.boundingBox();
+        assert(moved.x < partnerStart.x && moved.y < partnerStart.y, 'The partner moves on both axes');
+        await handle.press('Escape');
+        assert.deepEqual(await protectedMark.boundingBox(), homePosition);
+        assert.deepEqual(await handle.boundingBox(), partnerStart);
+        const palette = page.locator('.colour-regions');
+        assert.deepEqual(await palette.locator('code').allTextContents(), ['#F1F0ED', '#FF8B19', '#1B1B1B']);
+        const copied = await palette.evaluate(async region => {
+          const codes = [];
+          Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{writeText:value => codes.push(value)}});
+          try {
+            for (const button of region.querySelectorAll('button')) button.click();
+          } finally {
+            delete navigator.clipboard;
+          }
+          return codes;
+        });
+        assert.deepEqual(copied, await palette.locator('code').allTextContents());
         const primary = page.locator('.primary-specimen');
+        const orangeLayer = primary.locator('.radial-ink');
         await primary.hover();
-        assert.equal(await primary.locator('.primary-orange').evaluate(element => getComputedStyle(element).opacity), '1');
+        assert.equal(await orangeLayer.evaluate(element => getComputedStyle(element).opacity), '1');
         await primary.screenshot({path: `.preview-refresh/manual-primary-orange-${name}.png`});
         await page.mouse.move(0, 0);
-        assert.equal(await primary.locator('.primary-orange').evaluate(element => getComputedStyle(element).opacity), '0');
+        assert.equal(await orangeLayer.evaluate(element => getComputedStyle(element).opacity), '0');
         await primary.focus();
-        assert.equal(await primary.locator('.primary-orange').evaluate(element => getComputedStyle(element).opacity), '1', 'Keyboard focus reveals the orange logo too');
+        assert.equal(await orangeLayer.evaluate(element => getComputedStyle(element).opacity), '1', 'Keyboard focus reveals the orange logo too');
         const downloading = page.waitForEvent('download');
         await page.locator('.logo-download').click();
         const download = await downloading;
@@ -98,6 +133,10 @@ const {createServer} = require('./serve.cjs');
         await page.waitForFunction(() => document.querySelector('.pronunciation-audio').ended && !document.querySelector('.pronunciation.is-playing'));
         assert.equal(await page.locator('.pronunciation.is-playing').count(), 0, 'Speaker animation stops when the clip finishes');
         assert.equal(new Set(clips).size, 4, 'Every pronunciation control plays a distinct local clip');
+        const why = page.locator('.naming-why');
+        assert.equal(await why.getAttribute('aria-hidden'), 'true', 'Trying each recording once is fine');
+        await page.locator('#naming .pronunciation').first().click({clickCount:3});
+        assert.equal(await why.getAttribute('aria-hidden'), 'false', 'Repeated presses reveal why');
         const trigger = page.locator('.bard-email'), warning = page.locator('#bard-warning');
         assert.equal(await trigger.getAttribute('href'), '#bard-warning');
         await trigger.click();
@@ -172,6 +211,11 @@ const {createServer} = require('./serve.cjs');
         assert.equal(await trigger.locator('.copy-back').evaluate(element=>getComputedStyle(element).animationName),'copy-back-float');
         assert.equal(await trigger.locator('svg').evaluate(element=>getComputedStyle(element).transform),'none');
         assert.equal(await trigger.locator('svg').evaluate(element=>getComputedStyle(element).overflow),'visible');
+        assert.equal(await page.locator('#examples .parody, #examples .ai-generated').count(), 0);
+        assert.deepEqual(await page.locator('.wrong-order .correction-labels > span').allTextContents(), ['Wrong order', 'Correct order']);
+        const swapped = page.locator('.wrong-order .swap-left');
+        assert.equal(await swapped.evaluate(heart => getComputedStyle(heart).transitionDuration), '0.8s');
+        const originalRight = await page.locator('.wrong-order .swap-right').boundingBox();
         for(const specimen of await page.locator('.example.correctable').all()){
           await specimen.hover();
           assert.equal(await specimen.getAttribute('aria-pressed'),'true','Incorrect example previews a correction');
@@ -179,6 +223,13 @@ const {createServer} = require('./serve.cjs');
           assert.equal(await specimen.locator('.verdict').getAttribute('data-state'),'correct');
           assert(await specimen.locator('.misuse-after img').count()>0);
           assert.equal(await specimen.locator('.correction-labels > :last-child').evaluate(el=>getComputedStyle(el).opacity),'1');
+          if (await specimen.locator('.swap-left').count()) {
+            assert(Math.abs((await swapped.boundingBox()).x - originalRight.x) < .2, 'Identical hearts trade places');
+          }
+          if (await specimen.locator('.broken-left').count()) {
+            const visible = await specimen.locator('.rebuild-heart').evaluateAll(hearts => hearts.filter(heart => getComputedStyle(heart).opacity === '1').length);
+            assert.equal(visible, 7, 'Two new hearts replace the broken one');
+          }
           await page.mouse.move(0,0);
           assert.equal(await specimen.getAttribute('aria-pressed'),'false','Leaving restores the original example');
         }

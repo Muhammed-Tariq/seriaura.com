@@ -1,10 +1,11 @@
 /* Hide only when JavaScript is available; always recover from slow assets. */
 (() => {
   const root = document.documentElement;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.classList.add('site-loading');
   root.classList.add('navigation-pending');
   // Show the white logo immediately. Only the sweep needs both images.
-  let sweep, contentReady = false;
+  let logoFade, sweep, contentReady = false;
   function finishSweep() {
     if (!sweep || !contentReady || document.readyState !== 'complete') return;
     // Finish this pass off the right edge. Nothing else waits for it.
@@ -13,12 +14,11 @@
   }
   function startSweep({target: image}) {
     if (!image.matches?.('.sidebar .sidebar-logo, .sidebar .logo-orange')) return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     if (motion.matches) return;
     const crop = image.closest('.brand-crop');
     const white = crop.querySelector('.sidebar-logo');
     const orange = crop.querySelector('.logo-orange');
-    if (image === white) crop.animate([{opacity:0}, {opacity:1}], {duration:200, easing:'ease'});
+    if (image === white) logoFade = crop.animate([{opacity:0}, {opacity:1}], {duration:200, easing:'ease'});
     if (![white,orange].every(img => img?.complete && img.naturalWidth)) return;
     document.removeEventListener('load', startSweep, true);
     const brand = crop.closest('.brand');
@@ -65,6 +65,17 @@
     document.removeEventListener('load', startSweep, true);
     finishSweep();
   }, {once:true});
+  async function showArtwork(positioned) {
+    const images = document.querySelectorAll('.sidebar .sidebar-logo, .sidebar .logo-orange');
+    await Promise.allSettled([...images].map(image => image.decode()));
+    // The white mark fades in once. Its orange sweep can keep cycling.
+    await logoFade?.finished.catch(() => {});
+    // Start the ribbon while the photos load, unless the visible part of the
+    // curve depends on the final scroll position of a section or footnote.
+    if (root.dataset.initialSection || location.hash) await positioned;
+    if (!revealed) await window.revealHomeRibbon?.();
+  }
+
   let revealed = false;
   const reveal = () => {
     if (revealed) return;
@@ -77,8 +88,13 @@
     // composited can make long pages disappear/repaint during iPad scrolling.
     setTimeout(() => root.classList.add('entrance-complete'), 650);
   };
-  const fallback = setTimeout(reveal, 3500); // Recover independently of the logo animation.
-  document.addEventListener('DOMContentLoaded', async () => {
+  // A stalled decoration must not keep the page hidden or lock the sidebar
+  // to its incoming section after the safety reveal.
+  let fallback;
+  const deadline = new Promise(resolve => {
+    fallback = setTimeout(() => { reveal(); resolve(); }, 3500);
+  });
+  async function positionPage() {
     await Promise.allSettled([
       document.fonts.ready,
       window.siteReady
@@ -97,24 +113,29 @@
         previous = top;
       }
     }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      clearTimeout(fallback);
-      // Native anchor scrolling can run before fonts and generated notes settle.
-      if (/^#footnote-(?:ref-)?[a-z]+-\d+$/.test(location.hash)) {
-        document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'center' });
-      } else if (destination) {
-        destination.scrollIntoView({ behavior: 'instant', block: 'start' });
-      }
-      reveal();
-      // A slow connection may have triggered the page's safety reveal already.
-      contentReady = true;
-      finishSweep();
-      // Keep the incoming sidebar selection until the corrected anchor scroll
-      // has landed, then hand selection back to normal reading-position updates.
-      if (root.dataset.initialSection) requestAnimationFrame(() => {
-        delete root.dataset.initialSection;
-        document.dispatchEvent(new Event('initialsectionready'));
-      });
-    }));
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    // Native anchor scrolling can run before fonts and generated notes settle.
+    if (/^#footnote-(?:ref-)?[a-z]+-\d+$/.test(location.hash)) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant', block: 'center' });
+    } else if (destination) {
+      destination.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const positioned = positionPage();
+    await Promise.allSettled([positioned, Promise.race([showArtwork(positioned), deadline])]);
+    clearTimeout(fallback);
+    reveal();
+    // A slow connection may have triggered the page's safety reveal already.
+    contentReady = true;
+    finishSweep();
+    // Keep the incoming sidebar selection until the corrected anchor scroll
+    // has landed, then hand selection back to normal reading-position updates.
+    if (root.dataset.initialSection) requestAnimationFrame(() => {
+      delete root.dataset.initialSection;
+      document.dispatchEvent(new Event('initialsectionready'));
+    });
   }, { once: true });
 })();

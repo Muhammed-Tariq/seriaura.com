@@ -34,7 +34,9 @@
 .example{margin:0;min-width:0}
 .example-art{height:210px;padding:34px;display:flex;align-items:center;justify-content:center;gap:28px;background:#252524;overflow:hidden;border:1px solid var(--line);border-radius:5px}
 .example figcaption{display:flex;gap:12px;padding:16px 0 24px;font:14px/1.5 'Space Grotesk',sans-serif;color:var(--muted)}
-.verdict{font:500 22px/1 'Space Grotesk',sans-serif;flex:none}.verdict.good{color:#b7c6a4}.verdict.bad{color:#f08273}
+.verdict{font:500 22px/1 'Space Grotesk',sans-serif;flex:none}
+.verdict.good,.space-good .verdict{color:#b7c6a4}
+.verdict.bad,.space-good.is-crowded .verdict{color:#f08273}
 .dark-example .example-art{background:radial-gradient(ellipse at top left,#363b40,#131618 80%)}
 .orange-example .example-art{background:radial-gradient(ellipse at top left,#315263,#102129 80%)}
 .wide-example{grid-column:1/-1}.wide-example .example-art{height:240px}
@@ -47,10 +49,9 @@
 .partner-unequal .specimen-mark{width:12%}.partner-unequal .partner-mark{width:78%}
 .partner-unequal .example-art{gap:5%}
 .clearspace-pair{display:flex;align-items:center;width:100%;gap:9%;container-type:inline-size}
+.space-good .clearspace-pair{max-width:510px;justify-content:center}
 .protected-mark{width:43%;flex:none;padding:calc(43cqw * 72 / 2030);outline:1px dashed var(--orange);background:#ff8b1908}
 .clearspace-pair>.partner-mark{width:auto;height:7.774877cqw;max-width:none;transform:translateY(1.133251cqw)}
-.space-bad .clearspace-pair{gap:0}.space-bad .partner-mark{margin-left:-4%;height:8.678818cqw;transform:translateY(1.265025cqw)}
-.space-bad .protected-mark{width:48%;padding:calc(48cqw * 72 / 2030)}
 .size-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .size-specimen{margin:0;background:#222221;border:1px solid var(--line);border-radius:5px;min-width:0}
 .size-stage{display:grid;place-items:center;min-height:250px;padding:16px 10px;box-sizing:border-box}
@@ -127,9 +128,6 @@
 :is(.distorted,.rotated,.glowing).is-corrected .misuse-before .specimen-mark{transform:none;filter:none;width:100%}
 .low-contrast .example-art::before{content:'';position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at top left,#363b40,#131618 80%);opacity:0;transition:opacity .6s}
 .low-contrast.is-corrected .example-art::before{opacity:1}
-.space-bad .misuse-after .clearspace-pair{gap:9%}
-.space-bad .misuse-after .protected-mark{width:43%;padding:calc(43cqw * 72 / 2030)}
-.space-bad .misuse-after .partner-mark{margin-left:0;height:7.774877cqw;transform:translateY(1.133251cqw)}
 .partner-unequal .misuse-after{gap:10%;container-type:inline-size}
 .partner-unequal .misuse-after .specimen-mark{height:10cqw;width:auto;max-width:none}
 .partner-unequal .misuse-after .partner-mark{height:7.742616cqw;width:auto;max-width:none;transform:translateY(1.128692cqw)}
@@ -144,10 +142,19 @@
 .verdict svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 .verdict-cross,.verdict-tick{transform-origin:12px 12px;transition:opacity .3s,transform .3s}
 .verdict-tick{opacity:0;transform:rotate(-20deg) scale(.5)}
-.is-corrected .verdict-cross{opacity:0;transform:rotate(70deg) scale(.5)}
-.is-corrected .verdict-tick{opacity:1;transform:none}
-:is(.space-bad,.partner-unequal,.cut-aura,.missing-hearts,.recolouring).is-corrected .misuse-before{opacity:1}
-:is(.space-bad,.partner-unequal,.cut-aura,.missing-hearts).is-corrected .misuse-after{opacity:0}
+:is(.is-corrected,.space-good:not(.is-crowded)) .verdict-cross{opacity:0;transform:rotate(70deg) scale(.5)}
+:is(.is-corrected,.space-good:not(.is-crowded)) .verdict-tick{opacity:1;transform:none}
+/* Keep both label widths reserved, but expose only the current verdict to readers. */
+.space-good:not(.is-crowded) .correction-labels>span:last-child,
+.space-good.is-crowded .correction-labels>span:first-child{visibility:hidden;opacity:0}
+.space-good.is-crowded .correction-labels>span:last-child{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .space-good .verdict{transition:color .3s ease-in-out}
+  .space-good :is(.verdict-tick,.verdict-cross){transition-timing-function:ease-in-out}
+  .space-good .correction-labels>span{transition-property:opacity,visibility}
+}
+:is(.partner-unequal,.cut-aura,.missing-hearts,.six-hearts,.wrong-order,.recolouring).is-corrected .misuse-before{opacity:1}
+:is(.partner-unequal,.cut-aura,.missing-hearts,.six-hearts,.wrong-order).is-corrected .misuse-after{opacity:0}
 .rotated.is-corrected .misuse-before .specimen-mark{width:100%}
 .recolouring .misuse-before .specimen-mark{filter:hue-rotate(180deg)}
 .recolouring .misuse-before .specimen-mark{transition:none}
@@ -156,12 +163,6 @@
 .partner-unequal.is-corrected .misuse-before{gap:10%}
 .partner-unequal.is-corrected .misuse-before .specimen-mark{width:39.78903%}
 .partner-unequal.is-corrected .misuse-before .partner-mark{width:46.00001%;transform:translateY(1.128692cqw)}
-.space-bad .misuse-before .clearspace-pair{transition:gap .65s ease}
-.space-bad .misuse-before .protected-mark{transition:width .65s ease,padding .65s ease}
-.space-bad .misuse-before .partner-mark{transition:height .65s ease,margin-left .65s ease,transform .65s ease}
-.space-bad.is-corrected .misuse-before .clearspace-pair{gap:9%}
-.space-bad.is-corrected .misuse-before .protected-mark{width:43%;padding:calc(43cqw * 72 / 2030)}
-.space-bad.is-corrected .misuse-before .partner-mark{margin-left:0;height:7.774877cqw;transform:translateY(1.133251cqw)}
 .logo-rebuild{position:relative;width:100%;aspect-ratio:1886/474}
 .logo-rebuild img{position:absolute;display:block;max-width:none}
 .logo-rebuild .rebuild-word{inset:0;width:100%;height:100%;clip-path:inset(22.573% 0 0 0)}
@@ -176,51 +177,48 @@
 /* Reversible transitions keep interrupted hovers and the return motion continuous. */
 .cut-aura .new-heart{opacity:0;transform:scale(.65);transition:opacity .3s ease,transform .45s cubic-bezier(.22,.68,0,1)}
 .cut-aura.is-corrected .new-heart{opacity:1;transform:none;animation:none;transition-delay:var(--pop-delay)}
+
+/* Number two and number six trade places on two different arcs. The same
+   angle runs backwards on exit, even if the pointer leaves halfway through. */
+@property --heart-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+/* Keep the full upper arc inside the panel, including at the single-column breakpoint. */
+:is(.wrong-order,.six-hearts) .logo-rebuild{max-width:420px}
+@media(max-width:650px){:is(.wrong-order,.six-hearts) .logo-rebuild{max-width:380px}}
+.wrong-order :is(.swap-left,.swap-right){
+  --radius:calc(100% * 208 / 72);
+  --lift:275%;
+  --rise:sin(var(--heart-angle));
+  transform:translate(calc(var(--radius) * (1 - cos(var(--heart-angle)))),calc(-1 * var(--lift) * var(--rise) * (2 - var(--rise))));
+  transition:--heart-angle .8s cubic-bezier(.35,0,.25,1)
+}
+.wrong-order .swap-right{--radius:calc(-100% * 208 / 72);--lift:132%}
+.wrong-order.is-corrected :is(.swap-left,.swap-right){--heart-angle:180deg}
+
+/* The fourth of six breaks apart. The others move half a slot to make
+   space for the two replacements. */
+.six-hearts .shift-left{transform:translateX(calc(100% * 52 / 72))}
+.six-hearts .shift-right{transform:translateX(calc(-100% * 52 / 72))}
+.six-hearts :is(.shift-left,.shift-right){transition:transform .35s ease}
+.six-hearts.is-corrected :is(.shift-left,.shift-right){transform:none;transition-delay:.18s}
+.six-hearts .broken-left{--side:-1;clip-path:polygon(0 0,52% 0,41% 40%,64% 49%,49% 69%,53% 100%,0 100%)}
+.six-hearts .broken-right{--side:1;clip-path:polygon(49% 0,100% 0,100% 100%,50% 100%,46% 69%,61% 49%,38% 40%)}
+.six-hearts :is(.broken-left,.broken-right){transition:opacity .23s .13s}
+.six-hearts.is-corrected :is(.broken-left,.broken-right){opacity:0;animation:heart-break .62s both}
+@keyframes heart-break{
+  0%{opacity:1;transform:none}
+  20%{opacity:1;transform:translateY(-10%) scale(1.27)}
+  50%{opacity:1;transform:translate(calc(var(--side) * 23%),-17%) rotate(calc(var(--side) * 21deg)) scale(1.12)}
+  100%{opacity:0;transform:translate(calc(var(--side) * 55%),56%) rotate(calc(var(--side) * 46deg)) scale(.72)}
+}
+
+#naming{position:relative}
+.naming-why{position:absolute;opacity:0;font:400 19px/1.5 var(--heading-font);transition:opacity .85s ease;pointer-events:none;user-select:none}
+.naming-why[aria-hidden=false]{opacity:1}
+@media(prefers-reduced-motion:reduce){
+  .six-hearts.is-corrected :is(.broken-left,.broken-right){animation:none}
+  .naming-why{transition:none}
+}
 .warning-frame-circuit{fill:none;stroke:#d84d52;stroke-width:1;opacity:.5;vector-effect:non-scaling-stroke}
 .warning-frame-nodes{fill:#ff8475}
-.parody .example-art{height:auto;min-height:0;padding:0;aspect-ratio:1200/330;background:#10253b}
-.parody .misuse-before,.parody .misuse-after{position:absolute;inset:0;width:100%;height:100%}
-.parody .misuse-before{transition:opacity .15s}
-.parody-mark{display:block;width:100%;height:100%;object-fit:fill}
-.parody .misuse-after{opacity:0;transform:scale(.92);transition:opacity .2s,transform .2s}
-.parody .misuse-after>.specimen-mark{width:min(72%,680px);height:auto}
-.parody.is-corrected .misuse-before{opacity:0;transition:none}
-.parody.is-corrected .misuse-after{opacity:1;transform:none;transition:opacity .35s .32s,transform .45s .3s}
-.parody-scene{display:block;width:100%;height:100%;overflow:visible}
-.parody-ready.is-corrected .misuse-before{opacity:1}
-.parody-ready.is-corrected .misuse-after{transition:none;animation:logo-stamp .4s 1.12s both}
-.parody-piece,.parody-scenery{transform-box:fill-box;transform-origin:center}
-.parody-fx>*{opacity:0;transform-box:fill-box;transform-origin:center}
-.parody.is-corrected .parody-scenery{animation:scenery-collapse .65s .2s both}
-.parody.is-corrected .piece-japanese-0{animation:character-bonk .95s var(--part-delay) both}
-.parody.is-corrected .piece-japanese-1{animation:character-rocket .85s var(--part-delay) both}
-.parody.is-corrected .piece-auwa-0{animation:character-bonk .8s var(--part-delay) both}
-.parody.is-corrected .piece-auwa-1{animation:character-tumble .9s var(--part-delay) both}
-.parody.is-corrected .piece-auwa-2{animation:character-helicopter .9s var(--part-delay) both}
-.parody.is-corrected .piece-auwa-3{animation:character-rocket .8s var(--part-delay) both}
-.parody.is-corrected :is(.piece-caption,.piece-partner){animation:character-tumble .85s var(--part-delay) both}
-.parody.is-corrected .piece-heart{animation:heart-launch .9s var(--part-delay) both}
-.blast-smoke{fill:#3a302c}
-.blast-wave{fill:none;stroke:#ffb84d;stroke-width:9}
-.blast-core{fill:#fffbdc}
-.blast-ember{fill:#ffcf58}
-.parody.is-corrected .blast-flame{animation:fireball .92s var(--part-delay) both}
-.parody.is-corrected .blast-core{animation:ignition .28s .025s both}
-.parody.is-corrected .blast-wave{animation:blast-wave .55s .04s both}
-.parody.is-corrected .blast-smoke{animation:blast-smoke 1s var(--part-delay) both}
-.parody.is-corrected .blast-ember{animation:blast-ember .95s var(--part-delay) both}
-@keyframes scenery-collapse{0%{opacity:1;transform:scale(1)}20%{opacity:1;transform:scale(1.04) rotate(-1deg)}100%{opacity:0;transform:scale(.5) rotate(8deg)}}
-@keyframes character-bonk{0%{opacity:1;transform:none}12%{transform:translateY(20px) scale(1.2,.65) rotate(-7deg)}30%{transform:translateY(-50px) scale(.85,1.2) rotate(12deg);opacity:1}100%{transform:translate(-170px,600px) rotate(-145deg) scale(.8);opacity:0}}
-@keyframes character-rocket{0%{opacity:1;transform:none}15%{transform:translateY(22px) scale(1.2,.7)}30%{opacity:1;transform:translateY(-60px) scale(.8,1.4)}100%{opacity:0;transform:translate(150px,-580px) rotate(45deg) scale(.6,1.5)}}
-@keyframes character-tumble{0%{opacity:1;transform:none}15%{transform:translateY(-25px) rotate(-12deg)}40%{opacity:1}100%{opacity:0;transform:translate(var(--drift),450px) rotate(var(--spin)) scale(.65)}}
-@keyframes character-helicopter{0%{opacity:1;transform:none}20%{transform:translateY(-15px) rotate(35deg)}45%{opacity:1;transform:translateY(-80px) rotate(-160deg)}100%{opacity:0;transform:translate(-100px,-450px) rotate(650deg) scale(.4)}}
-@keyframes heart-launch{0%{opacity:1;transform:none}18%{transform:scale(1.45,.7)}38%{opacity:1;transform:translate(100px,-90px) scale(.8,1.4) rotate(-25deg)}100%{opacity:0;transform:translate(480px,-600px) rotate(220deg) scale(.25)}}
-@keyframes fireball{0%{opacity:0;transform:translate(0,0) scale(.05)}16%{opacity:1}34%{opacity:1;transform:translate(var(--blast-x),var(--blast-y)) scale(var(--blast-size))}65%{opacity:1;filter:brightness(.85)}100%{opacity:0;filter:brightness(.45);transform:translate(var(--blast-x),calc(var(--blast-y) - 28px)) scale(calc(var(--blast-size) * 1.35))}}
-@keyframes ignition{0%{opacity:0;transform:scale(.1)}25%{opacity:1;transform:scale(2.3)}100%{opacity:0;transform:scale(3.8)}}
-@keyframes blast-wave{0%{opacity:0;transform:scale(.1)}15%{opacity:.9}100%{opacity:0;transform:scale(7,3.5)}}
-@keyframes blast-smoke{0%{opacity:0;transform:scale(.3)}35%{opacity:.8;transform:translate(var(--blast-x),var(--blast-y)) scale(1.3)}100%{opacity:0;transform:translate(var(--blast-x),calc(var(--blast-y) - 75px)) scale(2)}}
-@keyframes blast-ember{0%{opacity:0;transform:translate(0,0) scale(.1)}15%{opacity:1}60%{opacity:1}100%{opacity:0;transform:translate(var(--spark-x),var(--spark-y)) scale(.4) rotate(180deg)}}
-@keyframes logo-stamp{0%{opacity:0;transform:scale(1.35) rotate(-5deg)}50%{opacity:1;transform:scale(.94) rotate(2deg)}75%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:none}}
-@media(max-width:650px){.parody .example-art{aspect-ratio:2.8}}
-@media(prefers-reduced-motion:reduce){.parody.is-corrected .misuse-before{opacity:0}.parody .misuse-before,.parody .misuse-after,.new-heart,.typed-glyph{animation:none!important;transition:none!important;transform:none!important}.parody-scene *{animation:none!important;transition:none!important}}
-@media(prefers-reduced-motion:reduce){.verdict-cross,.verdict-tick,.rebuild-word,.rebuild-heart,.partner-unequal .misuse-before,.partner-unequal .misuse-before img,.space-bad .misuse-before .clearspace-pair,.space-bad .misuse-before .protected-mark,.space-bad .misuse-before .partner-mark{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.new-heart,.typed-glyph{animation:none!important;transition:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){.verdict-cross,.verdict-tick,.rebuild-word,.rebuild-heart,.partner-unequal .misuse-before,.partner-unequal .misuse-before img{transition:none!important}}

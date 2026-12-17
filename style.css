@@ -18,14 +18,10 @@ html.site-ready body>main,html.site-ready body>.site-footer{animation:site-appea
 html.entrance-complete body>main,html.entrance-complete body>.site-footer{animation:none}
 html.site-loading .home-layout>main{visibility:visible;opacity:1}
 html.site-loading .home-layout>main>:not(.ribbon-layer),
-html:is(.site-loading,.site-ready):not(.ribbon-entered) .home-layout>main>.ribbon-layer{visibility:hidden}
+html.site-loading:not(.ribbon-entered) .home-layout>main>.ribbon-layer{visibility:hidden}
 html.site-ready .home-layout>main{animation:none}
-@media(prefers-reduced-motion:no-preference){
-  html.site-ready:not(.entrance-complete) .home-layout>main>:is(.opening,.continuation,.scrapbook,.lyric-field),
-  html.site-ready:not(.entrance-complete) .home-layout .sidebar>:not(.brand),
-  html.site-ready:not(.entrance-complete) .home-layout>.site-footer{animation:home-copy-arrive .55s ease backwards}
-  @keyframes home-copy-arrive{0%,16%{opacity:0}}
-}
+/* The text art and copy fade together as soon as the ribbon finishes. */
+html.site-ready:not(.entrance-complete) .home-layout>main>:not(.ribbon-layer){animation:site-appear .55s ease backwards}
 /* Keep the live sidebar visible; cross-page snapshots can double its labels. */
 @keyframes site-appear{from{opacity:0}to{opacity:1}}
 button,a{-webkit-tap-highlight-color:transparent}

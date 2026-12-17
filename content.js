@@ -15,6 +15,24 @@ window.siteContent = {
     events: [
       {id: 'tmua', name: 'TMUA', at: '2026-10-13T13:00:00+01:00',
         logo: 'assets/events/tmua.svg', href: 'https://esat-tmua.ac.uk/about-the-tests/tmua-test/'},
+      // RunThrough UK start times. The T+ windows reflect my 20 and 40 minute targets.
+      {id: 'battersea-5k', name: 'Battersea Park 5K', at: '2027-02-13T11:11:00+00:00', durationMinutes:20,
+        film: {src:'assets/events/battersea-5k-loop.mp4', largeSrc:'assets/events/battersea-5k-loop-1080.mp4', poster:'assets/events/battersea-5k-poster.webp',
+          framing: [
+            [0,'49% 74%'], [4.24,'64% 5%'], [5.8,'48% 8%'], [7.28,'50% 16%'],
+            [8.84,'46% 5%'], [10.36,'50% 11%'], [11.56,'50% 8%'], [13.04,'76% 0%'],
+            [15.32,'12% 43%'], [17.2,'46% 52%'], [18.12,'46% 70%']
+          ]},
+        logo: 'assets/events/battersea-5k.svg', href: 'https://www.runthrough.co.uk/event/battersea-park-5k-10k--half-marathon-february-2027'},
+      {id: 'chase-the-moon', name: 'Chase the Moon 10K – Battersea Park', at: '2027-02-24T19:04:00+00:00', durationMinutes:40,
+        film: {src:'assets/events/chase-the-moon-loop.mp4', largeSrc:'assets/events/chase-the-moon-loop-1080.mp4', poster:'assets/events/chase-the-moon-poster.webp',
+          framing: [
+            [0,'50% 83%'], [0.8,'45% 14%'], [1.76,'24% 0%'], [2.96,'45% 46%'],
+            [4.68,'63% 18%'], [5.32,'50% 42%'], [7,'16% 28%'], [8.72,'60% 10%'],
+            [10.32,'21% 23%'], [11.84,'66% 17%'], [13.12,'38% 0%'], [13.76,'54% 53%'],
+            [15.2,'54% 42%'], [16.92,'80% 6%'], [18.68,'28% 33%']
+          ]},
+        logo: 'assets/events/chase-the-moon.svg', href: 'https://www.runthrough.co.uk/event/chase-the-moon-battersea-park-5k-10k-february-2027'},
       {id: 'bath', name: 'Bath Half', at: '2027-03-14T10:30:00+00:00', durationMinutes:90,
         effects: {glow:21,ripple:7,combined:2},
         film: {src: 'assets/events/bath-half-loop.mp4', largeSrc: 'assets/events/bath-half-loop-1080.mp4', poster: 'assets/events/bath-half-poster.webp'},

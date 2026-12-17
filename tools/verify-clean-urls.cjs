@@ -61,7 +61,7 @@ const {createServer} = require('./serve.cjs');
           }
           await page.goBack(); await positioned('writings');
           await page.goForward(); await positioned('home');
-          await page.locator('.intro-likes a[href="writings"]').click(); await positioned('writings');
+          await page.locator('.intro-likes a[href="#writings"]').click(); await positioned('writings');
           await page.locator('.footer-brand').click(); await positioned('home');
           assert.equal(page.url(), base + '/home');
           console.log(`${name} ${width}px: direct links, reloads and section history passed`);

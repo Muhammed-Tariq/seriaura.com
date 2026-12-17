@@ -19,3 +19,10 @@
   .redemption-wordmark{font-size:clamp(24px,2vw,42px)}
   .countdown-label{font-size:clamp(14px,1vw,20px)}
 }
+/* Four cards below the featured clock fit in one wide row or two equal pairs. */
+@media(600px < width < 851px){
+  .time-notes>.countdown-events:has(>:nth-child(5):last-child)>.countdown-event:not(.is-next){flex-basis:calc((100% - 32px) / 2)}
+}
+@media(width >= 851px){
+  .time-notes>.countdown-events:has(>:nth-child(5):last-child)>.countdown-event:not(.is-next){flex-basis:calc((100% - 96px) / 4)}
+}

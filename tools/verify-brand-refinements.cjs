@@ -31,7 +31,8 @@ const {createServer} = require('./serve.cjs');
           const r=range.getBoundingClientRect();
           return {images,opacity:getComputedStyle(before).opacity,caption:{x:r.x,y:r.y,width:r.width,height:r.height}};
         });
-        for (const kind of ['recolouring','rotated','partner-unequal','space-bad']) {
+        assert.equal(await page.locator('.space-bad').count(), 0);
+        for (const kind of ['recolouring','rotated','partner-unequal']) {
           const figure=page.locator('.example.'+kind);
           await figure.scrollIntoViewIfNeeded();
           await page.mouse.move(0,0); await finish(figure);
@@ -62,10 +63,6 @@ const {createServer} = require('./serve.cjs');
             assert(halfway.images[1].width<before.images[1].width&&halfway.images[1].width>after.images[1].width,'Dominant logo shrinks continuously');
             assert(Math.abs(after.images[0].height*367/474-after.images[1].height)<.2,'Corrected partner lettering heights match');
             assert(Math.abs(after.images[0].y+after.images[0].height-after.images[1].y-after.images[1].height)<.2,'Corrected partner baselines match');
-          }
-          if(kind==='space-bad'){
-            const gap=s=>s.images[1].x-s.images[0].x-s.images[0].width;
-            assert(gap(halfway)>gap(before)&&gap(halfway)<gap(after),'Crowded logos move apart continuously');
           }
           assert.equal(await figure.locator('.verdict-tick').evaluate(element=>getComputedStyle(element).opacity),'1');
           assert.equal(await figure.locator('.verdict-cross').evaluate(element=>getComputedStyle(element).opacity),'0');

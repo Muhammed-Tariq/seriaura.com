@@ -23,7 +23,15 @@ assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),config.birth),18);
 assert.ok(ageInYears(epoch('2026-04-09T05:59:59.999Z'),config.birth)<18);
 assert.equal(ageInYears(epoch('2027-10-09T06:00:00Z'),config.birth),19.5,'Leap birthday year has 366 days');
 assert.equal(ageInYears(epoch('2028-04-09T06:00:00Z'),config.birth),20);
-for (const [id,utc] of [['tmua','2026-10-13T12:00:00Z'],['oxford','2026-12-14T12:00:00Z'],['bath','2027-03-14T10:30:00Z'],['brighton','2027-04-04T08:45:00Z'],['ironman','2027-09-12T05:30:00Z']]) {
+for (const [id,utc] of [
+  ['tmua','2026-10-13T12:00:00Z'],
+  ['oxford','2026-12-14T12:00:00Z'],
+  ['battersea-5k','2027-02-13T11:11:00Z'],
+  ['chase-the-moon','2027-02-24T19:04:00Z'],
+  ['bath','2027-03-14T10:30:00Z'],
+  ['brighton','2027-04-04T08:45:00Z'],
+  ['ironman','2027-09-12T05:30:00Z']
+]) {
   const event = config.events.find(event=>event.id===id);
   assert.equal(epoch(event.at),epoch(utc),'UK daylight-saving offset');
   assert.deepEqual(remaining(epoch(utc)-90061000,event.at),{days:1,hours:1,minutes:1,seconds:1,started:false});
@@ -37,7 +45,9 @@ console.log('Date boundaries, leap years, and UK offsets passed.');
 const {chromium,webkit} = require('playwright');
 (async()=>{
   fs.mkdirSync(path.join(__dirname,'../.preview-refresh'),{recursive:true});
-  for (const [engine,options] of (process.argv.includes('--chromium-only') ? [[chromium,{channel:'msedge'}]] : [[chromium,{channel:'msedge'}],[webkit,{}]])) {
+  const engines = [[chromium, {channel:process.env.BROWSER_CHANNEL || 'msedge'}]];
+  if (!process.argv.includes('--chromium-only')) engines.push([webkit, {executablePath:process.env.WEBKIT_EXECUTABLE_PATH}]);
+  for (const [engine,options] of engines) {
     const browser = await engine.launch({headless:true,...options});
     try {
       const page = await browser.newPage({viewport:{width:1920,height:1080},timezoneId:'America/Los_Angeles'});
@@ -95,8 +105,8 @@ const {chromium,webkit} = require('playwright');
       }
       await page.clock.setSystemTime(new Date('2026-09-30T12:00:00Z'));
       await page.clock.runFor(100);
-      assert.equal(await page.locator('.time-notes h2:visible').innerText(),'Next events');
-      assert.equal(await page.locator('.event-logo img').count(),5);
+      assert.equal(await page.locator('.time-notes h2:visible > span').innerText(),'Next events');
+      assert.equal(await page.locator('.event-logo img').count(),config.events.length);
       await page.locator('.event-logo img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
       assert.match(await page.locator('[data-event="tmua"] img').getAttribute('src'),/assets\/events\/tmua\.svg$/);
       assert.equal(await page.locator('.countdown-colon:visible').count(),3);
@@ -106,7 +116,7 @@ const {chromium,webkit} = require('playwright');
       await page.clock.runFor(250);
       assert.notEqual(await page.locator('.countdown-colon').first().evaluate(el=>getComputedStyle(el).opacity),colonOpacity,'Colons fade smoothly');
       assert.equal(await page.locator('[data-colon-toggle],.countdown-controls').count(),0);
-      assert.equal(await page.locator('.countdown-event').count(),5);
+      assert.equal(await page.locator('.countdown-event').count(),config.events.length);
       assert.equal(await page.locator('[data-event="oxford"] [data-days]').innerText(),'75');
       assert.equal(await page.locator('.countdown-clock:visible').count(),1);
       assert.equal(await page.locator('[data-event="tmua"] .countdown-clock').isVisible(),true);
@@ -215,8 +225,31 @@ const {chromium,webkit} = require('playwright');
       await page.setViewportSize({width:1920,height:1080});
       await page.locator('.time-notes').scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>!document.querySelector('.time-notes').classList.contains('is-paused'));
+      await page.clock.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+      await page.clock.runFor(100);
+      assert.equal(await page.locator('.is-next').getAttribute('data-event'),'battersea-5k');
+      assert.match(await page.locator('.is-next .event-logo').getAttribute('title'),/13 Feb 2027.*11:11 UK/);
+      assert.match(await page.locator('[data-event="chase-the-moon"] .event-logo').getAttribute('title'),/24 Feb 2027.*19:04 UK/);
+      const supporting = page.locator('.time-notes > .countdown-events > .countdown-event:not(.is-next)');
+      for (const width of [320,390,600,601,768,850,851,1024,1100,1101,1920]) {
+        await page.setViewportSize({width,height:1080});
+        await page.clock.runFor(100);
+        const rows = await supporting.evaluateAll(cards => {
+          const counts = new Map();
+          for (const card of cards) {
+            const top = Math.round(card.getBoundingClientRect().top);
+            counts.set(top, (counts.get(top) || 0) + 1);
+          }
+          return [...counts.values()];
+        });
+        assert.deepEqual(rows, width >= 851 ? [4] : [2,2], `Upcoming races at ${width}px`);
+      }
       await page.clock.setSystemTime(new Date('2027-03-14T12:00:00Z'));
       await page.clock.runFor(100);
+      const symbols = page.locator('.completed-events :is([data-event="battersea-5k"],[data-event="chase-the-moon"]) .event-logo img');
+      assert.equal(await symbols.count(),2);
+      assert.ok(await symbols.evaluateAll(images=>images.every(img=>img.height>=54 && img.width<=76 &&
+        Math.abs(img.width / img.height - img.naturalWidth / img.naturalHeight)<.03)), 'Full badges fit in the archive');
       assert.equal(await page.locator('[data-event="bath"] [data-day-label]').innerText(),'days since');
       assert.equal(await page.locator('[data-event="brighton"] .countdown-clock').isVisible(),true);
       await page.clock.setSystemTime(new Date('2027-04-04T23:00:00Z'));
@@ -228,7 +261,7 @@ const {chromium,webkit} = require('playwright');
       await page.clock.setSystemTime(new Date('2027-09-13T08:45:01Z'));
       await page.clock.runFor(100);
       assert.equal(await page.locator('.countdown-clock:visible').count(),0);
-      assert.equal(await page.locator('.countdown-event.is-past').count(),5);
+      assert.equal(await page.locator('.countdown-event.is-past').count(),config.events.length);
       assert.equal(await page.locator('.countdown-event.is-tbc').count(),0);
       assert.equal(await page.locator('.countdown-pulse:visible,.countdown-halo:visible').count(),0,'No effects when all dated events have started');
       await page.clock.setSystemTime(new Date('2026-09-30T12:00:00Z'));

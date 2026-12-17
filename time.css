@@ -237,6 +237,11 @@
   .time-notes .countdown-event.is-next .event-logo img{max-height:62px;max-width:200px}
   .completed-events .countdown-event[data-event=tmua] .event-logo img{max-height:62px}
 }
+/* Compact race badges need more height than the wide event wordmarks. */
+.time-notes>.countdown-events>:is([data-event="battersea-5k"],[data-event="chase-the-moon"]):not(.is-next) .event-logo img{max-height:clamp(64px,6vw,100px)}
+.time-notes .is-next:is([data-event="battersea-5k"],[data-event="chase-the-moon"]) .event-logo img{max-height:clamp(96px,12vw,144px)}
+/* Retain enough of the picture for the close-ups on wide screens. */
+.time-notes>.countdown-events>.is-next:is([data-event="battersea-5k"],[data-event="chase-the-moon"]){min-height:min(32vw,76svh);align-content:center}
 /* Video and shade share one clipped coordinate space, avoiding bright edge seams. */
 .has-event-film::before{content:none}
 .event-film-stage{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
