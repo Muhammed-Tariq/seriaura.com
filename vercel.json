@@ -9,8 +9,7 @@
   "functions": {
     "api/writings.mjs": { "includeFiles": "{assets/icons/growth-*.svg,writings/posts.json}" }
   },
-  "rewrites": [
-    { "source": "/writings/:slug([a-z0-9-]+)/", "destination": "/api/writings?slug=:slug" },
-    { "source": "/writings/:slug([a-z0-9-]+)", "destination": "/api/writings?slug=:slug" }
+  "routes": [
+    { "src": "^/writings/([a-z0-9-]+)(?:/index\\.html|/)?$", "dest": "/api/writings?slug=$1" }
   ]
 }

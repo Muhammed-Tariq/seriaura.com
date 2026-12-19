@@ -23,16 +23,62 @@ async function verifyLiveWritings(page, base, future) {
   await page.goto(origin + '/index.html#writings');
   await page.locator('html.entrance-complete').waitFor();
   assert.deepEqual(await listLinks(page), homePosts.map(permalink), 'Static posts remain available while refreshing');
-  feed.resolve({html:renderHomeWritings(incoming)});
+  const response = {html:renderHomeWritings(incoming)};
+  feed.resolve(response);
   const link = page.locator(`.post-link[href="${permalink(future)}"]`);
   await link.waitFor({timeout:5000});
   assert.deepEqual(await listLinks(page), selectHomePosts(incoming).map(permalink));
   assert.equal(await link.locator('h3').innerText(), future.title);
   assert.equal(await link.locator('.writing-instrument .reading-time').innerText(), '1 min');
+
+  // Same URL, date and position. Only the edited fields should trigger a refresh.
+  const edit = {...future, title:'Revised title', description:'Updated summary', minutes:3};
+  response.html = renderHomeWritings([edit, ...posts]);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await link.getByRole('heading', {name:edit.title}).waitFor({timeout:5000});
+  assert.deepEqual(await listLinks(page), selectHomePosts(incoming).map(permalink));
+  assert.equal(await link.locator('.post-summary > p').innerText(), edit.description);
+  assert.equal(await link.locator('.writing-instrument .reading-time').innerText(), '3 min');
   await link.locator('.post-title-row[style*="--ribbon-inset"]').waitFor({timeout:5000});
   await link.locator('.post-importance').click();
   assert.equal(await page.locator('.article-class-card.is-open .class-heading').innerText(), 'Tangential');
-  console.log('Live Writings retained the pin, refreshed metadata, layout and class descriptions');
+  console.log('Live Writings refreshed new and edited posts, retained the pin, layout and class descriptions');
+
+  // Simulate a fresh HEAD response for an article already open in the reader.
+  const articleURL = origin + '/' + permalink(footnotePost);
+  const original = await fs.readFile(permalink(footnotePost) + 'index.html','utf8');
+  let revision = 'before', loads = 0, beacons = 0;
+  await page.route('https://static.cloudflareinsights.com/beacon.min.js', route => {
+    beacons++;
+    return route.fulfill({contentType:'text/javascript',body:'',headers:{'Access-Control-Allow-Origin':'*'}});
+  });
+  await page.route(articleURL, route => {
+    if (route.request().method() === 'HEAD') return route.fulfill({headers:{
+      'X-Writings-Source':'feed','X-Article-Revision':revision,'X-Writings-Checked':'200'
+    }});
+    loads++;
+    const markup = original.replace('<div class="post-body body-copy">', `<div class="post-body body-copy"><p id="revision">${revision}</p>`);
+    return route.fulfill({contentType:'text/html',body:markup.replace('</body>',
+      `<script defer src="/live-article.js" data-revision="${revision}" data-checked="100"></script><script defer src="/analytics.js"></script></body>`)});
+  });
+  await page.goto(articleURL);
+  await page.locator('html.entrance-complete').waitFor();
+  assert.equal(beacons, 1);
+  const poll = async () => {
+    const response = page.waitForResponse(r=>r.url()===articleURL && r.request().method()==='HEAD',{timeout:5000});
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await response;
+  };
+  await poll();
+  assert.equal(loads, 1);
+  revision = 'after';
+  await poll();
+  await page.locator('#revision').filter({hasText:'after'}).waitFor({timeout:5000});
+  await page.locator('html.entrance-complete').waitFor();
+  assert.equal(loads, 2);
+  assert.equal(beacons, 1, 'An automatic article update does not add an analytics visit');
+  assert.equal(await page.locator('.footnote-trigger').count(),16);
+  console.log('An open article refreshed once after a body edit and kept its footnotes and single visit');
 }
 
 async function run() {

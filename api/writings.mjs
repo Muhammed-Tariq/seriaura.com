@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import feed from '../tools/public-feed.cjs';
 
 // Share one short-lived request across the list and article visits on a warm instance.
@@ -8,7 +9,7 @@ async function readPosts(slug) {
   if (Date.now() - refreshedAt < 10000 && (!slug || latest.some(post => post.slug === slug))) return latest;
   if (!pending) {
     pending = feed.fetchPublicFeed(7000).then(xml => {
-      latest = writings.mergeFeed(xml, archive, {onlyNew:true}).posts;
+      latest = writings.mergeFeed(xml, archive).posts;
       refreshedAt = Date.now();
       return latest;
     }).finally(() => { pending = null; });
@@ -49,11 +50,21 @@ export async function GET(request) {
 
   const index = posts.findIndex(post => post.slug === slug);
   if (index === -1) return new Response('Not found', {status:404, headers:{'Cache-Control':'no-store'}});
+  // A Substack edit may change only the body, leaving both URL and date intact.
+  const revision = createHash('sha256').update(JSON.stringify(posts[index])).digest('hex');
+  headers['X-Article-Revision'] = revision;
+  headers['X-Writings-Checked'] = String(refreshedAt);
+  headers['Content-Type'] = 'text/html; charset=utf-8';
+  if (request.method === 'HEAD') return new Response(null, {headers});
   let html = writings.renderArticle(posts, index);
   // Relative links between posts must also work for a shared URL without a trailing slash.
   html = html.replace('<head>', `<head>\n  <base href="/writings/${slug}/">`);
   if (process.env.VERCEL_ENV === 'production') {
-    html = html.replace('</body>', '<script defer src="/analytics.js"></script>\n</body>');
+    html = html.replace('</body>', `<script defer src="/live-article.js" data-revision="${revision}" data-checked="${refreshedAt}"></script>
+<script defer src="/analytics.js"></script>
+</body>`);
   }
-  return new Response(html, {headers:{...headers, 'Content-Type':'text/html; charset=utf-8'}});
+  return new Response(html, {headers});
 }
+
+export const HEAD = GET;

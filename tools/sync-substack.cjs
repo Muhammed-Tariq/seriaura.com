@@ -196,7 +196,7 @@ const writingsRedirect = `<!doctype html>
 </html>
 `;
 
-function mergeFeed(xml, previous, {onlyNew = false} = {}) {
+function mergeFeed(xml, previous) {
   if (XMLValidator.validate(xml) !== true) throw new Error('Invalid feed; existing pages have been kept.');
   const feed = new XMLParser({ignoreAttributes:false, processEntities:false}).parse(xml);
   let items = feed.rss?.channel?.item;
@@ -207,8 +207,6 @@ function mergeFeed(xml, previous, {onlyNew = false} = {}) {
   for (const item of items) {
     const url = new URL(item.link), slug = url.pathname.match(/^\/p\/([a-z0-9-]+)\/?$/)?.[1];
     if (url.origin !== source || !slug || !item['content:encoded'] || !item.title) throw new Error('Incomplete post; existing pages have been kept.');
-    // Live requests reuse archived pages. The full sync also imports edits.
-    if (onlyNew && posts.has(slug)) continue;
     const html = cleanArticle(item['content:encoded'], slugs);
     const reading = cheerio.load(html);
     reading('noscript').remove(); // Fallback endnotes duplicate the template notes.

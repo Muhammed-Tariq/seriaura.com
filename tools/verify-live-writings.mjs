@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {GET} from '../api/writings.mjs';
+import {GET, HEAD} from '../api/writings.mjs';
 import archive from '../writings/posts.json' with {type:'json'};
 import {load} from 'cheerio';
 
@@ -42,4 +42,50 @@ test('a new public RSS post is readable before any GitHub commit', async t => {
   assert.equal(failed.status, 307);
   assert.equal(failed.headers.get('location'), 'https://muhammedtariq.substack.com/p/another-post');
   assert.match((await (await read()).json()).html, /writings\/just-published\//);
+});
+
+test('archived articles pick up edits without changing their URL or publication date', async t => {
+  const post = archive.find(post => post.slug === 'excellence-born-of-insecurity');
+  const query = '?slug=' + post.slug;
+  const head = () => HEAD(new Request('https://www.seriaura.com/api/writings' + query, {method:'HEAD'}));
+  let now = Date.now() + 60000;
+  t.mock.method(Date, 'now', () => now);
+  let content = xml.replace('/p/just-published', '/p/' + post.slug)
+    .replace(published, new Date(post.published).toUTCString())
+    .replace('Rock &amp; roll', 'Updated title').replace('Published a minute later', 'Edited summary');
+  t.mock.method(globalThis, 'fetch', async () => new Response(content));
+
+  const first = await read(query);
+  const revision = first.headers.get('X-Article-Revision');
+  assert.ok(revision);
+  const article = load(await first.text());
+  assert.equal(article('h1').text(), 'Updated title');
+  assert.equal(article('.post-body p').text(), 'A short post.');
+  assert.equal(article('time').attr('datetime'), post.published);
+  assert.equal(article('script[src="/live-article.js"]').attr('data-revision'), process.env.VERCEL_ENV === 'production' ? revision : undefined);
+  const list = load((await (await read()).json()).html);
+  assert.equal(list('.post-link').first().attr('href'), 'writings/' + post.slug + '/');
+  assert.equal(list('.post-link').first().find('.post-pin').length, 1);
+  assert.equal(list('.post-summary > p').first().text(), 'Edited summary');
+
+  now += 30000;
+  assert.equal((await head()).headers.get('X-Article-Revision'), revision);
+  content = content.replace('A short post.', 'An edited paragraph.');
+  now += 30000;
+  const changed = await head();
+  assert.equal(changed.status, 200);
+  assert.equal(await changed.text(), '');
+  assert.notEqual(changed.headers.get('X-Article-Revision'), revision);
+  assert.equal(changed.headers.get('X-Writings-Source'), 'feed');
+  assert.equal(changed.headers.get('X-Writings-Checked'), String(now));
+  const edited = await read(query);
+  assert.equal(edited.headers.get('X-Article-Revision'), changed.headers.get('X-Article-Revision'));
+  assert.equal(load(await edited.text())('.post-body p').text(), 'An edited paragraph.');
+
+  now += 30000;
+  content = 'Not a feed';
+  t.mock.method(console, 'error', () => {});
+  const fallback = await read(query);
+  assert.equal(fallback.headers.get('X-Writings-Source'), 'backup');
+  assert.equal(fallback.headers.get('X-Article-Revision'), changed.headers.get('X-Article-Revision'));
 });

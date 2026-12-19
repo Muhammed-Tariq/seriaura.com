@@ -39,6 +39,12 @@
   } catch {
     return;
   }
+  // A live edit can reload an open article without a new visit.
+  try {
+    const refreshed = sessionStorage.getItem('seriaura-article-refresh');
+    if (refreshed) sessionStorage.removeItem('seriaura-article-refresh');
+    if (refreshed === location.pathname && performance.getEntriesByType('navigation')[0]?.type === 'reload') return;
+  } catch {}
   const beacon = document.createElement('script');
   beacon.type = 'module';
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
