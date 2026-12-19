@@ -15,8 +15,7 @@ concurrency:
 
 jobs:
   sync:
-    # The public feed intermittently returns HTTP 403 to hosted Ubuntu runners.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,11 +28,18 @@ jobs:
       - run: npm ci --omit=dev
       - name: Fetch public RSS
         run: |
-          curl --fail --show-error --silent --location --max-time 30 \
-            --retry 2 --retry-all-errors --retry-delay 15 \
-            --user-agent 'SeriauraRSS/1.0 (+https://www.seriaura.com/writings)' \
-            --header 'Accept: application/rss+xml, application/xml;q=0.9, text/xml;q=0.8' \
-            https://muhammedtariq.substack.com/feed --output "$RUNNER_TEMP/substack.xml"
+          fetch_feed() {
+            curl --fail --show-error --silent --max-time 30 --retry 2 \
+              --user-agent 'SeriauraRSS/1.0 (+https://www.seriaura.com/writings)' \
+              --header 'Accept: application/rss+xml, application/xml;q=0.9, text/xml;q=0.8' \
+              --output "$RUNNER_TEMP/substack.xml" "$1" &&
+              grep -q '<rss' "$RUNNER_TEMP/substack.xml"
+          }
+          # Substack sometimes returns 403 to GitHub-hosted runners.
+          if ! fetch_feed https://muhammedtariq.substack.com/feed; then
+            echo 'Direct feed unavailable. Trying the public RSS copy on www.seriaura.com.'
+            fetch_feed https://www.seriaura.com/api/substack-feed
+          fi
       - name: Import and retain published articles
         run: |
           git config user.name 'github-actions[bot]'
