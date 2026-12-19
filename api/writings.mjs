@@ -1,10 +1,8 @@
-import archive from '../writings/posts.json' with {type:'json'};
+import {readFileSync} from 'node:fs';
 import feed from '../tools/public-feed.cjs';
-import writings from '../tools/sync-substack.cjs';
 
 // Share one short-lived request across the list and article visits on a warm instance.
-let pending, refreshedAt = 0;
-let latest = archive;
+let archive, writings, latest, pending, refreshedAt = 0;
 async function readPosts(slug) {
   // A reader may have seen a newer list on another server.
   if (Date.now() - refreshedAt < 10000 && (!slug || latest.some(post => post.slug === slug))) return latest;
@@ -19,21 +17,32 @@ async function readPosts(slug) {
 }
 
 export async function GET(request) {
-  const url = new URL(request.url);
+  const url = new URL(request.url, 'https://www.seriaura.com');
   const slug = url.searchParams.get('slug');
   if (slug !== null && !/^[a-z0-9-]+$/.test(slug)) return new Response('Not found', {status:404});
+  try {
+    archive ??= JSON.parse(readFileSync(new URL('../writings/posts.json', import.meta.url), 'utf8'));
+    latest ??= archive;
+    writings ??= (await import('../tools/sync-substack.cjs')).default;
+  } catch (error) {
+    console.error(error);
+    const reason = !archive ? 'archive' : error.code === 'ENOENT' ? 'assets' : error.code === 'MODULE_NOT_FOUND' ? 'dependencies' : 'renderer';
+    return new Response('Writings temporarily unavailable', {status:503, headers:{'Cache-Control':'no-store', 'X-Writings-Error':reason}});
+  }
   let posts;
+  const headers = {'Vercel-CDN-Cache-Control':'public, max-age=10', 'Cache-Control':'max-age=0, must-revalidate'};
   try {
     posts = await readPosts(slug);
+    headers['X-Writings-Source'] = 'feed';
   } catch (error) {
     console.error(error.message);
     // Keep the last good list. A link seen on another instance can still open on Substack.
     posts = latest;
+    headers['X-Writings-Source'] = 'backup';
     if (slug && !posts.some(post => post.slug === slug)) {
       return Response.redirect(feed.source + '/p/' + slug, 307);
     }
   }
-  const headers = {'Vercel-CDN-Cache-Control':'public, max-age=10', 'Cache-Control':'max-age=0, must-revalidate'};
   if (!slug) return Response.json({html:writings.renderHomeWritings(posts)}, {headers});
 
   const index = posts.findIndex(post => post.slug === slug);

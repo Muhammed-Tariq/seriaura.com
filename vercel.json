@@ -4,7 +4,7 @@
   "buildCommand": "node tools/build-site.cjs",
   "outputDirectory": "_site",
   "functions": {
-    "api/writings.mjs": { "includeFiles": "assets/icons/growth-*.svg" }
+    "api/writings.mjs": { "includeFiles": "{assets/icons/growth-*.svg,writings/posts.json}" }
   },
   "rewrites": [
     { "source": "/writings/:slug([a-z0-9-]+)/", "destination": "/api/writings?slug=:slug" },
