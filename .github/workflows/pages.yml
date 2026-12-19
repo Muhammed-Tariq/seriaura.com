@@ -15,19 +15,24 @@ concurrency:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    # The public feed intermittently returns HTTP 403 to hosted Ubuntu runners.
+    runs-on: macos-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: npm
       - run: npm ci --omit=dev
       - name: Fetch public RSS
         run: |
-          curl --fail --show-error --silent --location --max-time 30 --retry 3 \
+          curl --fail --show-error --silent --location --max-time 30 \
+            --retry 2 --retry-all-errors --retry-delay 15 \
+            --user-agent 'SeriauraRSS/1.0 (+https://www.seriaura.com/writings)' \
+            --header 'Accept: application/rss+xml, application/xml;q=0.9, text/xml;q=0.8' \
             https://muhammedtariq.substack.com/feed --output "$RUNNER_TEMP/substack.xml"
       - name: Import and retain published articles
         run: |
