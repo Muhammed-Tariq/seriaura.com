@@ -28,7 +28,11 @@ Run `npm ci`, then `npm run sync:blog` to refresh the public Substack feed. To r
 
 `.github/workflows/pages.yml` refreshes the Substack archive on pushes to main, daily at 06:23 UTC and on manual runs. It retries transient feed errors and commits changed articles. Branch rules must allow archive commits. Vercel builds the checked-in site independently with `node tools/build-site.cjs` and serves `_site/`. The build writes the published revision and its Git timestamp to `site-version.json` for the footer. If Git metadata is unavailable, it uses the matching saved timestamp or the build time.
 
-Production builds (`VERCEL_ENV=production`) add Cloudflare Web Analytics to the HTML in `_site/`, including new articles. Redirect pages are skipped to avoid duplicate page views. Local and preview builds omit the tag. View reports for `www.seriaura.com` in [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics).
+GitHub fetches the public RSS directly first. If that fails, it tries [the site's feed](https://www.seriaura.com/api/substack-feed), served by `api/substack-feed.mjs` on Vercel. The function fetches only the public Substack feed and caches successful responses for ten minutes. The importer validates the feed before writing. If neither source works, the job fails and keeps the published archive.
+
+Production builds (`VERCEL_ENV=production`) add Cloudflare Web Analytics to content pages including new articles. Only `www.seriaura.com` loads the beacon. Redirects, deployment aliases and previews are excluded. [View reports in Cloudflare](https://dash.cloudflare.com/?to=/:account/web-analytics).
+
+To exclude your own visits, open [Analytics preferences](https://www.seriaura.com/analytics.html) in each browser profile and choose **Exclude my visits**. Reload open tabs. This untracked page also lets you reverse the choice. The preference is stored locally and resets when site data is cleared.
 
 Preview with `node tools/serve.cjs` and open `http://127.0.0.1:4173/index.html#writings`. `npm run test:blog` starts its own temporary server and checks real posts, sanitization, local navigation, footnotes, the photo-and-writings layout at six widths, legacy redirects, section anchors, article arc loading, and no-JavaScript reading in installed Microsoft Edge. It saves screenshots in `.preview-refresh/`.
 

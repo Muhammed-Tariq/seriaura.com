@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Analytics preferences — Seriaura</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="/analytics.js" data-preferences></script>
+  <style>
+    main {display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+      max-width:36rem;margin:auto;padding:3rem 1.5rem;min-height:100svh;font-size:1.125rem;line-height:1.5}
+    .brand-crop {width:9rem;margin-bottom:3rem}
+    h1 {margin:0 0 1.25rem}
+    p {margin:0 0 1.25rem}
+    #status {color:var(--orange);font-size:1.35rem}
+    button {background:var(--paper);color:var(--ground);padding:.65rem 1.3rem;border:0;
+      border-radius:.25rem;cursor:pointer;font:500 1rem/1.5 'Space Grotesk',sans-serif}
+    button:hover {background:var(--orange)}
+    .note {margin:2rem 0 0;padding-top:1rem;border-top:1px solid var(--grid-rule);color:var(--muted);font-size:1rem}
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/" class="brand-crop"><img class="logo" src="assets/logo.png" alt="Seriaura home"></a>
+    <h1>Analytics preferences</h1>
+    <p id="status" role="status"></p>
+    <noscript>Analytics are off while JavaScript is disabled.</noscript>
+    <p>You can keep your visits out of this site’s Cloudflare Web Analytics reports. The change applies to future page loads in this browser profile.</p>
+    <button id="toggle" type="button" hidden></button>
+    <p class="note">Reload any open site tabs after changing this setting. Clearing site data resets your choice. On other devices or browsers, set your preference separately.</p>
+  </main>
+</body>
+</html>
