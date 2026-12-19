@@ -5,7 +5,7 @@ const {XMLParser, XMLValidator} = require('fast-xml-parser');
 const sanitize = require('sanitize-html');
 const cheerio = require('cheerio');
 const root = path.resolve(__dirname, '..');
-const source = 'https://muhammedtariq.substack.com';
+const {source, fetchPublicFeed} = require('./public-feed.cjs');
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date = iso => new Date(iso).toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
 
@@ -196,29 +196,19 @@ const writingsRedirect = `<!doctype html>
 </html>
 `;
 
-async function sync() {
-  const from = process.argv.indexOf('--feed-file');
-  let xml;
-  if (from !== -1) xml = await fs.readFile(process.argv[from + 1], 'utf8');
-  else {
-    const response = await fetch(source + '/feed', {signal: AbortSignal.timeout(30000)});
-    if (!response.ok) throw new Error(`Substack returned ${response.status}; existing pages have been kept.`);
-    xml = await response.text();
-  }
+function mergeFeed(xml, previous, {onlyNew = false} = {}) {
   if (XMLValidator.validate(xml) !== true) throw new Error('Invalid feed; existing pages have been kept.');
   const feed = new XMLParser({ignoreAttributes:false, processEntities:false}).parse(xml);
   let items = feed.rss?.channel?.item;
   if (!items) throw new Error('Empty or invalid RSS; existing pages have been kept.');
   if (!Array.isArray(items)) items = [items];
-  const destination = path.join(root, 'writings');
-  let previous = [];
-  try { previous = JSON.parse(await fs.readFile(path.join(destination, 'posts.json'), 'utf8')); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
   const posts = new Map(previous.map(post => [post.slug, post]));
   const slugs = new Set([...posts.keys(), ...items.map(item => new URL(item.link).pathname.split('/').filter(Boolean).at(-1))]);
   for (const item of items) {
-    const url = new URL(item.link), slug = url.pathname.match(/^\/p\/([a-z0-9-]+)$/)?.[1];
+    const url = new URL(item.link), slug = url.pathname.match(/^\/p\/([a-z0-9-]+)\/?$/)?.[1];
     if (url.origin !== source || !slug || !item['content:encoded'] || !item.title) throw new Error('Incomplete post; existing pages have been kept.');
+    // Live requests reuse archived pages. The full sync also imports edits.
+    if (onlyNew && posts.has(slug)) continue;
     const html = cleanArticle(item['content:encoded'], slugs);
     const reading = cheerio.load(html);
     reading('noscript').remove(); // Fallback endnotes duplicate the template notes.
@@ -227,16 +217,32 @@ async function sync() {
     posts.set(slug, {slug, title:decode(item.title), description:decode(item.description), published:new Date(item.pubDate).toISOString(), source:url.href, minutes:Math.max(1, Math.ceil(words / 220)), html});
   }
   const sorted = [...posts.values()].sort((a, b) => b.published.localeCompare(a.published));
-  const files = new Map();
-  for (const [i, post] of sorted.entries()) {
-    const adjacent = [sorted[i - 1], sorted[i + 1]].filter(Boolean).map(other => `<a href="../${other.slug}/"><span>${other.published > post.published ? 'Newer writing' : 'Older writing'}</span>${escape(other.title)}</a>`).join('');
-    const body = `<article>
+  return {posts:sorted, count:items.length};
+}
+
+function renderArticle(posts, i) {
+  const post = posts[i];
+  const adjacent = [posts[i - 1], posts[i + 1]].filter(Boolean).map(other => `<a href="../${other.slug}/"><span>${other.published > post.published ? 'Newer writing' : 'Older writing'}</span>${escape(other.title)}</a>`).join('');
+  const body = `<article>
         ${renderPostHeader(post)}
         <div class="post-body body-copy">${post.html}</div>
-        <p class="blog-source">Originally published on <a href="${post.source}">Substack</a>.</p>
+        <p class="blog-source">Originally published on <a href="${escape(post.source)}">Substack</a>.</p>
       </article>
       <div class="blog-adjacent" aria-label="More writings">${adjacent}</div>`;
-    files.set(`${post.slug}/index.html`, shell({title:post.title, description:post.description, body, depth:2, canonical:post.source}));
+  return shell({title:post.title, description:post.description, body, depth:2, canonical:post.source});
+}
+
+async function sync() {
+  const from = process.argv.indexOf('--feed-file');
+  const xml = from !== -1 ? await fs.readFile(process.argv[from + 1], 'utf8') : await fetchPublicFeed(30000);
+  const destination = path.join(root, 'writings');
+  let previous = [];
+  try { previous = JSON.parse(await fs.readFile(path.join(destination, 'posts.json'), 'utf8')); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const {posts:sorted, count} = mergeFeed(xml, previous);
+  const files = new Map();
+  for (const [i, post] of sorted.entries()) {
+    files.set(`${post.slug}/index.html`, renderArticle(sorted, i));
   }
   files.set('index.html', writingsRedirect);
   files.set('../index.html', updateHomeWritings(await fs.readFile(path.join(root, 'index.html'), 'utf8'), sorted));
@@ -248,7 +254,7 @@ async function sync() {
     await fs.writeFile(file + '.tmp', data);
     await fs.rename(file + '.tmp', file);
   }
-  console.log(`Imported ${items.length} public Substack posts; ${sorted.length} local posts available.`);
+  console.log(`Imported ${count} public Substack posts; ${sorted.length} local posts available.`);
 }
 if (require.main === module) sync().catch(error => {console.error(error.message); process.exitCode = 1;});
-module.exports = {cleanArticle, trimLinkWhitespace, selectHomePosts, postFlower, postImportance, renderPostHeader, postPin, renderHomeWritings, updateHomeWritings, writingsRedirect};
+module.exports = {cleanArticle, trimLinkWhitespace, selectHomePosts, postFlower, postImportance, renderPostHeader, postPin, renderHomeWritings, updateHomeWritings, writingsRedirect, mergeFeed, renderArticle};

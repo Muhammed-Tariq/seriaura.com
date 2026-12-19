@@ -95,6 +95,7 @@
   }
   function set(value){settings=validate({...settings,...value});let saved=true;try{localStorage.setItem(key,JSON.stringify(settings));}catch(_){saved=false;}render();window.dispatchEvent(new Event('articleagechange'));return saved;}
   window.ArticleAge={styles,defaults,get:()=>({...settings}),set,ageMonths,elapsed,create};
+  document.addEventListener('writingschange',renderHome);
   window.addEventListener('storage',event=>{if(event.key===key||event.key===null){settings=read();render();window.dispatchEvent(new Event('articleagechange'));}});
   document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('age-document-hidden',document.hidden);if(!document.hidden){render();tick();}else clearTimeout(timer);syncColons();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();

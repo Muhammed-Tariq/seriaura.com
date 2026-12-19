@@ -849,6 +849,7 @@ document.addEventListener('siteentrance', () => {
   document.documentElement.classList.add('ribbon-entered');
 }, {once:true});
 window.addEventListener('resize', scheduleLayout);
+document.addEventListener('writingschange', scheduleLayout);
 phoneLayout.addEventListener('change', scheduleLayout);
 // Font/float layout can settle after the first render, especially in WebKit.
 // Keep the taper tied to the final content height as well as viewport changes.

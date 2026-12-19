@@ -2,14 +2,45 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {chromium} = require('playwright');
 const {createServer} = require('./serve.cjs');
-const {cleanArticle, selectHomePosts, updateHomeWritings} = require('./sync-substack.cjs');
+const {cleanArticle, selectHomePosts, renderHomeWritings, updateHomeWritings} = require('./sync-substack.cjs');
 const posts = require('../writings/posts.json');
 const homePosts = selectHomePosts(posts);
+const footnotePost = posts.find(post => post.slug === 'why-im-an-atheist');
+const permalink = post => `writings/${post.slug}/`;
+const listLinks = page => page.locator('.post-link').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+
+async function verifyLiveWritings(page, base, future) {
+  // Exercise the production hostname guard while serving every asset locally.
+  const origin = 'https://www.seriaura.com';
+  const incoming = [future, ...posts];
+  const feed = Promise.withResolvers();
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/api/writings') return route.fulfill({json:await feed.promise});
+    return route.fulfill({response:await page.request.get(base + url.pathname.slice(1))});
+  });
+  await page.goto(origin + '/index.html#writings');
+  await page.locator('html.entrance-complete').waitFor();
+  assert.deepEqual(await listLinks(page), homePosts.map(permalink), 'Static posts remain available while refreshing');
+  feed.resolve({html:renderHomeWritings(incoming)});
+  const link = page.locator(`.post-link[href="${permalink(future)}"]`);
+  await link.waitFor({timeout:5000});
+  assert.deepEqual(await listLinks(page), selectHomePosts(incoming).map(permalink));
+  assert.equal(await link.locator('h3').innerText(), future.title);
+  assert.equal(await link.locator('.writing-instrument .reading-time').innerText(), '1 min');
+  await link.locator('.post-title-row[style*="--ribbon-inset"]').waitFor({timeout:5000});
+  await link.locator('.post-importance').click();
+  assert.equal(await page.locator('.article-class-card.is-open .class-heading').innerText(), 'Tangential');
+  console.log('Live Writings retained the pin, refreshed metadata, layout and class descriptions');
+}
+
 async function run() {
   const safe = cleanArticle('<script>alert(1)</script><p onclick="alert(1)">Words <a href="javascript:alert(1)">link</a><img src="https://example.com/a.png" onerror="alert(1)"></p>', new Set());
   assert.doesNotMatch(safe, /<script|onclick|onerror|javascript:/i);
   assert.equal(cleanArticle('<p>we<a href="https://example.com"><span> know </span></a>of</p>',new Set()),'<p>we <a href="https://example.com/"><span>know</span></a> of</p>');
-  const future = {...posts[0],slug:'future-post',published:'2030-01-01T00:00:00Z'};
+  const latest = Math.max(...posts.map(post => Date.parse(post.published)));
+  const future = {slug:'future-post',title:'A new post',description:'Fresh from the feed',minutes:1,published:new Date(latest + 1000).toISOString()};
   const selection = selectHomePosts([future,...posts]);
   assert.equal(selection.length,4);
   assert.equal(selection[0].slug,'excellence-born-of-insecurity');
@@ -38,11 +69,10 @@ async function run() {
       await page.setViewportSize({width,height:900});
       await page.goto(base + 'writings/?ribbon=on&view=cards'); await ready();
       assert.equal(new URL(page.url()).pathname, '/writings', 'The index opens the clean section URL');
-      assert.deepEqual(await page.locator('.post-link').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),homePosts.map(post=>`writings/${post.slug}/`));
+      assert.deepEqual(await listLinks(page),homePosts.map(permalink));
       assert.equal(await page.locator('.post-pin').count(),1);
-      assert.equal(await page.locator('.post-flower-3').count(),1);
-      assert.equal(await page.locator('.post-flower-2').count(),1);
-      assert.equal(await page.locator('.post-flower-1').count(),2);
+      const growth = await page.locator('.post-link .post-flower').evaluateAll(icons=>icons.map(icon=>icon.dataset.growth));
+      assert.deepEqual(growth, homePosts.map(post=>post.slug==='excellence-born-of-insecurity' ? 'evergreen' : post===footnotePost ? 'budding' : 'seedling'));
       assert.equal(await page.locator('.blog-tools,.blog-preview,.blog-ribbon,.post-cover,.post-list img').count(),0);
       assert.equal(await page.locator('#writings').innerText(),'Writings');
       assert.equal(await page.locator('.writings-substack').innerText(),'Read on Substack');
@@ -106,8 +136,11 @@ async function run() {
       assert.equal(new URL(page.url()).pathname, '/writings');
       requests.length = 0;
       const homeType = await page.locator('.continuation-copy').first().evaluate(el=>({size:getComputedStyle(el).fontSize,line:getComputedStyle(el).lineHeight,font:getComputedStyle(el).fontFamily}));
-      await page.locator('.post-link[href="writings/why-im-an-atheist/"]').click(); await ready();
-      assert.equal(await page.locator('h1').innerText(),posts[0].title);
+      // This article has 16 footnotes, even after it rolls off the home list.
+      const linked = homePosts.includes(footnotePost) ? footnotePost : homePosts[0];
+      await page.locator(`.post-link[href="${permalink(linked)}"]`).click(); await ready();
+      assert.equal(await page.locator('h1').innerText(),linked.title);
+      if (linked !== footnotePost) { await page.goto(base + permalink(footnotePost)); await ready(); }
       assert.equal(await page.locator('.post-body').evaluate(el=>getComputedStyle(el).fontFamily),homeType.font);
       assert.equal(await page.locator('.post-body').evaluate(el=>getComputedStyle(el).fontSize),width>1100?'22.99px':'17px','Mobile reading type avoids the desktop enlargement');
       if(width>=1101) assert.ok((await page.locator('.post-body').boundingBox()).width>=640,'Desktop article text has a comfortable reading width');
@@ -131,15 +164,17 @@ async function run() {
     }
     await page.setViewportSize({width:1440,height:900});
     for (const post of posts) {
-      await page.goto(base + `writings/${post.slug}/`); await ready();
+      const response = await page.goto(base + permalink(post)); await ready();
       assert.equal(await page.locator('h1').innerText(),post.title);
-      assert.ok((await page.locator('.post-body').innerText()).length > 5000);
+      assert.ok(post.html.trim() && (await response.text()).replaceAll('\r\n','\n').includes(post.html.replaceAll('\r\n','\n')), `Complete article body for ${post.slug}`);
+      assert.ok(await page.locator('.post-body').isVisible());
       assert.equal(await page.locator('.post-body script,.post-body iframe,.post-body form').count(),0);
       for (const href of await page.locator('.post-body a[href^="../"]').evaluateAll(links => links.map(a => a.href))) assert.equal((await context.request.get(href)).status(),200);
     }
+    await verifyLiveWritings(page, base, future);
     const noJS = await browser.newContext({javaScriptEnabled:false});
     const staticPage = await noJS.newPage();
-    await staticPage.goto(base + 'writings/' + posts[0].slug + '/');
+    await staticPage.goto(base + permalink(footnotePost));
     assert.ok(await staticPage.locator('.post-body').isVisible());
     assert.equal(await staticPage.locator('a[href="#footnote-1"]').count(),1);
     assert.equal(await staticPage.locator('#footnote-1').count(),1);

@@ -26,7 +26,7 @@
     card.style.top=`${Math.max(top+16,b.bottom+12+c.height<=top+height-16?b.bottom+12:b.top-c.height-12)}px`;
     card.classList.add('is-open');
   }
-  document.querySelectorAll('.post-importance').forEach(badge=>{
+  function attach(badge){
     const label=badge.getAttribute('aria-label')||badge.textContent.trim();if(!descriptions[label])return;
     badge.dataset.classDescription=label;
     const link=badge.closest('.post-link');
@@ -41,6 +41,11 @@
     (link||badge).addEventListener('blur',deferClose);
     badge.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open(badge);});
     if(!link)badge.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();active===badge?close():open(badge);}});
+  }
+  document.querySelectorAll('.post-importance').forEach(attach);
+  document.addEventListener('writingschange',event=>{
+    close();
+    event.target.querySelectorAll('.post-importance').forEach(attach);
   });
   card.addEventListener('pointerenter',()=>clearTimeout(timer));card.addEventListener('pointerleave',deferClose);
   document.addEventListener('pointerdown',e=>{if(active&&!active.contains(e.target)&&!card.contains(e.target))close();});

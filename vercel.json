@@ -1,6 +1,13 @@
 {
   "framework": null,
-  "installCommand": "",
+  "installCommand": "npm ci --omit=dev",
   "buildCommand": "node tools/build-site.cjs",
-  "outputDirectory": "_site"
+  "outputDirectory": "_site",
+  "functions": {
+    "api/writings.mjs": { "includeFiles": "assets/icons/growth-*.svg" }
+  },
+  "rewrites": [
+    { "source": "/writings/:slug([a-z0-9-]+)/", "destination": "/api/writings?slug=:slug" },
+    { "source": "/writings/:slug([a-z0-9-]+)", "destination": "/api/writings?slug=:slug" }
+  ]
 }
