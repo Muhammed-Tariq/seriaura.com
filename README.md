@@ -28,6 +28,8 @@ Run `npm ci`, then `npm run sync:blog` to refresh the public Substack feed. To r
 
 Use `node --test tools/verify-live-writings.mjs` to simulate a new publication and an outage without writing to the archive. The browser test in `tools/verify-blog.cjs` also checks that an open page picks up a new post.
 
+Vercel functions use `NODE_OPTIONS=--experimental-require-module` because the CommonJS sanitiser loads an ES module version of `htmlparser2`. Local Node 24 enables that behaviour by default.
+
 `writings/posts.json` retains older posts after they leave Substack's rolling RSS feed. Posts still present in the feed are updated on each sync. Deleted or unpublished posts must be removed from this cache and their generated directory deliberately; the importer does not infer deletion from a missing feed entry. Only content made available in the public feed is imported. For an older archive beyond that feed, import a saved RSS export first. Edit source posts on Substack, and edit article styles in `blog.css`, the Home index in `writings.css`, and the importer's template; generated HTML is replaced on refresh, including the marked Writings list inside `index.html`.
 
 `.github/workflows/pages.yml` refreshes the Substack archive on pushes to main, daily at 06:23 UTC and on manual runs. It retries transient feed errors and commits changed articles. Branch rules must allow archive commits. Vercel builds the checked-in site independently with `node tools/build-site.cjs` and serves `_site/`. The build writes the published revision and its Git timestamp to `site-version.json` for the footer. If Git metadata is unavailable, it uses the matching saved timestamp or the build time.

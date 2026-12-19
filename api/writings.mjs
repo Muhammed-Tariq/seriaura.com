@@ -26,7 +26,9 @@ export async function GET(request) {
     writings ??= (await import('../tools/sync-substack.cjs')).default;
   } catch (error) {
     console.error(error);
-    const reason = !archive ? 'archive' : error.code === 'ENOENT' ? 'assets' : error.code === 'MODULE_NOT_FOUND' ? 'dependencies' : 'renderer';
+    const reason = !archive ? 'archive' : error.code === 'ENOENT' ? 'assets'
+      : error.code === 'ERR_REQUIRE_ESM' ? 'module-format'
+      : ['MODULE_NOT_FOUND', 'ERR_MODULE_NOT_FOUND'].includes(error.code) ? 'dependencies' : 'renderer';
     return new Response('Writings temporarily unavailable', {status:503, headers:{'Cache-Control':'no-store', 'X-Writings-Error':reason}});
   }
   let posts;

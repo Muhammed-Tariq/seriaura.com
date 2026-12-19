@@ -3,6 +3,9 @@
   "installCommand": "npm ci --omit=dev",
   "buildCommand": "node tools/build-site.cjs",
   "outputDirectory": "_site",
+  "env": {
+    "NODE_OPTIONS": "--experimental-require-module"
+  },
   "functions": {
     "api/writings.mjs": { "includeFiles": "{assets/icons/growth-*.svg,writings/posts.json}" }
   },
