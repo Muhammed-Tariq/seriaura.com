@@ -28,6 +28,8 @@ Run `npm ci`, then `npm run sync:blog` to refresh the public Substack feed. To r
 
 `.github/workflows/pages.yml` refreshes the Substack archive on pushes to main, daily at 06:23 UTC and on manual runs. It retries transient feed errors and commits changed articles. Branch rules must allow archive commits. Vercel builds the checked-in site independently with `node tools/build-site.cjs` and serves `_site/`. The build writes the published revision and its Git timestamp to `site-version.json` for the footer. If Git metadata is unavailable, it uses the matching saved timestamp or the build time.
 
+Production builds (`VERCEL_ENV=production`) add Cloudflare Web Analytics to the HTML in `_site/`, including new articles. Redirect pages are skipped to avoid duplicate page views. Local and preview builds omit the tag. View reports for `www.seriaura.com` in [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics).
+
 Preview with `node tools/serve.cjs` and open `http://127.0.0.1:4173/index.html#writings`. `npm run test:blog` starts its own temporary server and checks real posts, sanitization, local navigation, footnotes, the photo-and-writings layout at six widths, legacy redirects, section anchors, article arc loading, and no-JavaScript reading in installed Microsoft Edge. It saves screenshots in `.preview-refresh/`.
 
 Use ordinary HTML: `<em>...</em>` or `<i>...</i>` for italics, `<strong>...</strong>` or `<b>...</b>` for bold, and `<a href="https://example.com">link text</a>` for links. Save `index.html` and refresh to preview. Photo positions, countdown data, and ribbon settings remain in `content.js`.
