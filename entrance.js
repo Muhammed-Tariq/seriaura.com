@@ -24,26 +24,23 @@
     const brand = crop.closest('.brand');
     if (brand.matches(':hover,:focus-within') || !CSS.supports('mask-image','radial-gradient(black,transparent)')) return;
 
-    // Move a feathered window over the actual orange artwork. The inverse
-    // transform keeps each pixel registered with the white logo underneath.
+    // Keep both images fixed so the browser never rounds two opposing
+    // transforms differently on fractional-width mobile logos.
     const mask = document.createElement('span');
     mask.className = 'brand-sweep';
     mask.setAttribute('aria-hidden','true');
     mask.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;' +
-      'mask-image:radial-gradient(ellipse 48% 190%,black 34%,transparent)';
-    const ink = document.createElement('span');
-    ink.style.cssText = 'position:absolute;inset:0;background:var(--ground,#1b1b1b)';
+      'background:var(--ground,#1b1b1b);' +
+      'mask:radial-gradient(ellipse 24% 190%,black 34%,transparent) 165% 50% / 200% 100% no-repeat';
     const artwork = orange.cloneNode(false);
     artwork.className = 'logo';
-    ink.append(artwork);
-    mask.append(ink);
+    mask.append(artwork);
     crop.append(mask);
-    const travel = [{transform:'translateX(-115%)'}, {transform:'translateX(115%)'}];
-    const timing = {duration:1000,iterations:Infinity,fill:'both'};
-    sweep = mask.animate(travel, {...timing,id:'brand-sweep'});
-    const counter = ink.animate(travel, {...timing,direction:'reverse'});
+    // A double-width mask moves right as its position decreases. Its centre
+    // travels from -65% to 165% of the logo, clearing both ends between passes.
+    sweep = mask.animate([{maskPosition:'165% 50%'}, {maskPosition:'-65% 50%'}],
+      {id:'brand-sweep',duration:1000,iterations:Infinity,fill:'both'});
     const cancel = () => {
-      // Remove the mask before cancelling resets its transform to the centre.
       mask.remove();
       sweep?.cancel();
     };
@@ -52,7 +49,6 @@
     motion.addEventListener('change',cancel);
     sweep.onfinish = sweep.oncancel = () => {
       mask.remove();
-      counter.cancel();
       motion.removeEventListener('change',cancel);
       brand.removeEventListener('pointerenter',cancel);
       brand.removeEventListener('focus',cancel);

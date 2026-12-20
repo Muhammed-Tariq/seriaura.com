@@ -100,21 +100,25 @@ function hold() {
         const mask = el.querySelector('.brand-sweep');
         const ink = mask.querySelector('img');
         const base = el.querySelector('.logo-white').getBoundingClientRect();
-        const passes = mask.getAnimations({subtree:true});
-        const positions = [1350,1500,1650].map(time => {
-          for (const pass of passes) pass.currentTime = time;
+        const [pass] = mask.getAnimations();
+        const style = getComputedStyle(mask);
+        const positions = [1000,1300,1500,1700,1999].map(time => {
+          pass.currentTime = time;
           const rect = ink.getBoundingClientRect();
+          // CSS mask positions are relative to the space left after sizing the mask.
+          const size = parseFloat(style.maskSize);
           return {
-            offset:mask.getBoundingClientRect().left - el.getBoundingClientRect().left,
+            centre:size / 2 + (100 - size) * parseFloat(style.maskPosition) / 100,
             aligned:['x','y','width','height'].every(k => Math.abs(rect[k] - base[k]) < .01)
           };
         });
-        return {src:ink.currentSrc, filter:getComputedStyle(ink).filter, positions};
+        return {src:ink.currentSrc, filter:getComputedStyle(ink).filter, repeat:style.maskRepeat, positions};
       });
       assert.equal(artwork.src, 'http://localhost/assets/logo-orange.png');
       assert.equal(artwork.filter, 'none');
+      assert.equal(artwork.repeat, 'no-repeat');
       assert.ok(artwork.positions.every(p => p.aligned), 'Only the mask moves across the artwork');
-      assert.deepEqual(artwork.positions.map(p => Math.sign(Math.round(p.offset))), [-1,0,1]);
+      assert.deepEqual(artwork.positions.map(p => Math.round(p.centre)), [-65,4,50,96,165]);
       css.release();
       await page.waitForLoadState('domcontentloaded');
       const trigger = page.locator('.history-trigger');
@@ -171,7 +175,7 @@ function hold() {
     await checkOrder();
     const effects = await page.evaluate(() => window.entrances);
     assert.deepEqual(effects.map(e => [e.id,e.duration]), [['brand-sweep',1000],['ribbon-arrival',540]]);
-    assert.ok(effects.every(e => e.transforms.every(value => value.startsWith('translate'))));
+    assert.ok(effects.find(e => e.id === 'ribbon-arrival').transforms.every(value => value.startsWith('translate')));
     assert.ok(await page.evaluate(() => window.sweepingAtReveal), 'Page reveal must not wait for a sweep');
     for (const selector of ['.sidebar .brand-crop', '.footer-brand .brand-crop']) {
       const mark = page.locator(selector);

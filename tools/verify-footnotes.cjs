@@ -18,7 +18,7 @@ const base = 'http://127.0.0.1:4173/';
       await page.waitForFunction(() => document.documentElement.classList.contains('entrance-complete'));
       assert.equal(await page.locator('.footnote-trigger').count(), 11);
       await page.locator('.now-following .footnote-trigger').focus();
-      assert.equal(await page.locator('.footnote-popup:visible').innerText(), "I'm a bit too young to do anything about it though. I'm just very glad I chose to do a gap year.");
+      assert.equal(await page.locator('.footnote-popup:visible').innerText(), "I feel like I'm a bit too young to do anything about it, although I might not be. I'm just very glad I chose to do a gap year.");
       await page.keyboard.press('Escape');
       await page.locator('#now-copy .footnote-trigger').focus();
       assert.equal(await page.locator('.footnote-popup:visible').innerText(), "Compared to previous months, I think you can tell how many hobbies I've lost to interview prep...");
