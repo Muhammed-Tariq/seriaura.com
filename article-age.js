@@ -28,16 +28,19 @@
     return {days:Math.floor(seconds/86400),hours:Math.floor(seconds/3600)%24,minutes:Math.floor(seconds/60)%60,seconds:seconds%60};
   }
 
-  const tracked=new Set();let colonFrame=0;
-  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  function syncColons(){
-    if(!window.requestAnimationFrame)return;
-    const visible=[...tracked].filter(note=>note.isConnected&&!note.classList.contains('age-paused'));
-    if(document.hidden||motion?.matches||!visible.length){window.cancelAnimationFrame(colonFrame);colonFrame=0;if(motion?.matches)visible.forEach(note=>note.style.setProperty('--age-colon-opacity','.7'));return;}
-    if(!colonFrame)colonFrame=window.requestAnimationFrame(()=>{colonFrame=0;const phase=String((1-Math.cos(Date.now()%1000/1000*Math.PI*2))/2);visible.forEach(note=>note.style.setProperty('--age-colon-opacity',phase));syncColons();});
+  const tracked=new Set();
+  function alignPulse(note) {
+    // Start every visible colon at the same point in the current wall second.
+    note.style.setProperty('--age-phase',-(Date.now()%1000)+'ms');
   }
-  motion?.addEventListener('change',syncColons);
-  const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const entry of entries){entry.target.classList.toggle('age-paused',!entry.isIntersecting);if(entry.isIntersecting)updateCounter(entry.target);}syncColons();}):null;
+  const observer='IntersectionObserver' in window ? new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) {
+      target.classList.toggle('age-paused',!isIntersecting);
+      if (isIntersecting) alignPulse(target);
+    }
+    tick(false);
+  }) : null;
+  const publishedDates=new Map();
   function updateCounter(note,roll=false){
     const value=elapsed(note.dataset.published);if(!value)return;
     for(const field of note.querySelectorAll('[data-age-unit]')){
@@ -48,12 +51,24 @@
     const label=value.days+' '+(value.days===1?'day':'days')+(clockLabel?'':' old');
     note.setAttribute('aria-label',(clockLabel||'Article age')+': '+label+', '+value.hours+' hours, '+value.minutes+' minutes and '+value.seconds+' seconds');
     note.style.setProperty('--age-digits',String(value.days).length);
-    if(!clockLabel)note.title='Published '+new Date(note.dataset.published).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC; '+ageAmount(ageMonths(note.dataset.published))+' ago.';
+    if(!clockLabel){
+      const iso=note.dataset.published;
+      if(!publishedDates.has(iso))publishedDates.set(iso,new Date(iso).toLocaleString('en-GB',{timeZone:'UTC'}));
+      const label='Published '+publishedDates.get(iso)+' UTC; '+ageAmount(ageMonths(iso))+' ago.';
+      if(note.title!==label)note.title=label;
+    }
   }
-  function tick(){
-    clearTimeout(timer);if(document.hidden)return;
-    for(const note of tracked){if(!note.isConnected){observer?.unobserve(note);tracked.delete(note);}else if(!note.classList.contains('age-paused'))updateCounter(note,true);}
-    if(tracked.size)timer=setTimeout(tick,1000-Date.now()%1000);
+  function tick(roll=true){
+    clearTimeout(timer);
+    if(document.hidden)return;
+    let visible=false;
+    for(const note of tracked){
+      if(!note.isConnected){observer?.unobserve(note);tracked.delete(note);continue;}
+      if(note.classList.contains('age-paused'))continue;
+      visible=true;
+      updateCounter(note,roll);
+    }
+    if(visible)timer=setTimeout(tick,1000-Date.now()%1000);
   }
   function create(style,months,published=null,{sample=false,clockLabel}={}){
     const note=document.createElement('span');note.className='article-age';note.dataset.ageStyle=validStyle(style)?style:defaults.style;
@@ -61,7 +76,14 @@
     note.dataset.published=published;
     if(clockLabel){note.dataset.clockLabel=clockLabel;note.setAttribute('role','timer');}
     note.innerHTML='<span class="age-day-tile"><b data-age-unit="days"></b></span><span class="age-clock">'+['hours','minutes','seconds'].map(unit=>'<span class="age-clock-unit"><b data-age-unit="'+unit+'"></b></span>').join('')+'</span>';
-    updateCounter(note);if(!sample){tracked.add(note);observer?.observe(note);clearTimeout(timer);timer=setTimeout(tick,1000-Date.now()%1000);}return note;
+    alignPulse(note);
+    updateCounter(note);
+    if(!sample){
+      tracked.add(note);
+      if(observer)observer.observe(note);
+      else {clearTimeout(timer);timer=setTimeout(tick,1000-Date.now()%1000);}
+    }
+    return note;
   }
   function removeNote(note){if(!note)return;observer?.unobserve(note);tracked.delete(note);note.remove();}
   function formatMeta(meta){
@@ -69,6 +91,7 @@
     if(date&&Number.isFinite(Date.parse(date.getAttribute('datetime')))){
       date.dataset.fullDate ||= date.textContent;date.title=date.dataset.fullDate;
       date.textContent=new Date(date.getAttribute('datetime')).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      date.setAttribute('aria-label',date.dataset.fullDate);
     }
     const reading=meta.querySelector('.reading-time');
     if(reading){reading.dataset.fullReading ||= reading.textContent;reading.title=reading.dataset.fullReading;reading.setAttribute('aria-label',reading.dataset.fullReading);reading.textContent=reading.dataset.fullReading.replace(/ min read$/,' min');}
@@ -80,7 +103,6 @@
       meta.classList.add('writing-instrument');meta.dataset.ageStyle=choice.style;
     }
     window.dispatchEvent(new Event('readingartchange'));
-    syncColons();
   }
   function render(){
     renderHome();const header=document.querySelector('.post-header');if(!header)return;
@@ -91,12 +113,15 @@
     const choice=settings,published=meta.querySelector('time[datetime]')?.getAttribute('datetime'),months=ageMonths(published);
     context.dataset.ageStyle=choice.style;
     if(months!==null)context.append(create(choice.style,months,published));
-    syncColons();
   }
   function set(value){settings=validate({...settings,...value});let saved=true;try{localStorage.setItem(key,JSON.stringify(settings));}catch(_){saved=false;}render();window.dispatchEvent(new Event('articleagechange'));return saved;}
   window.ArticleAge={styles,defaults,get:()=>({...settings}),set,ageMonths,elapsed,create};
   document.addEventListener('writingschange',renderHome);
   window.addEventListener('storage',event=>{if(event.key===key||event.key===null){settings=read();render();window.dispatchEvent(new Event('articleagechange'));}});
-  document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('age-document-hidden',document.hidden);if(!document.hidden){render();tick();}else clearTimeout(timer);syncColons();});
+  document.addEventListener('visibilitychange',()=>{
+    document.documentElement.classList.toggle('age-document-hidden',document.hidden);
+    if(!document.hidden)tracked.forEach(alignPulse);
+    tick(false);
+  });
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
 })();

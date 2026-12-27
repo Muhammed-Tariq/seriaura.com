@@ -135,6 +135,15 @@
     caption.textContent = source.closest('[data-no-photo-captions]') ? '' : captionFor(source);
     caption.hidden = !caption.textContent;
     preview.src = source.currentSrc || source.src;
+    if (source.dataset.original && preview.src !== source.src) {
+      const original = new Image(), selected = source;
+      original.src = selected.src;
+      // Animate the already-decoded thumbnail, then swap only if this exact
+      // preview is still open. A failed upgrade leaves a viewable photo.
+      original.decode().then(() => {
+        if (dialog.open && !closing && source === selected) preview.src = original.src;
+      }).catch(() => {});
+    }
     // Reuse the displayed resource immediately. Decoding must never gate input.
     if (!source.isConnected) return;
     const from = source.getClientRects().length ? sourceGeometry() : null;

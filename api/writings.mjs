@@ -56,7 +56,9 @@ export async function GET(request) {
   headers['X-Writings-Checked'] = String(refreshedAt);
   headers['Content-Type'] = 'text/html; charset=utf-8';
   if (request.method === 'HEAD') return new Response(null, {headers});
-  let html = writings.renderArticle(posts, index);
+  // The production build generates this same pair for every archived post.
+  // A local function can still serve the unbuilt checkout.
+  let html = writings.renderArticle(posts, index, {bundled:process.env.VERCEL_ENV === 'production'});
   // Relative links between posts must also work for a shared URL without a trailing slash.
   html = html.replace('<head>', `<head>\n  <base href="/writings/${slug}/">`);
   if (process.env.VERCEL_ENV === 'production') {

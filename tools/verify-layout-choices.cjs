@@ -28,6 +28,7 @@ function verifyHorizonAnimation(){
     const listeners=new Map();
     const el={
       node,
+      get parentElement(){return wrap(node.parent);},
       get className(){return $(node).attr('class');},set className(value){$(node).attr('class',value);},
       get firstElementChild(){return wrap($(node).children()[0]);},
       get childNodes(){return (node.children||[]).map(wrap);},
@@ -98,12 +99,12 @@ const formerDefaults={...options.win.SiteOptions.defaults(),strength:22};
 assert.equal(loadOptions('',{'seriaura-options-v1':JSON.stringify({version:2,values:formerDefaults})}).win.SiteOptions.get().strength,15);
 assert.equal(loadOptions('',{'seriaura-options-v1':JSON.stringify({version:2,values:{...formerDefaults,strength:30}})}).win.SiteOptions.get().strength,30);
 assert.equal(loadOptions('',{'seriaura-options-v1':JSON.stringify({version:3,values:{...formerDefaults,backgroundOpacity:40}})}).win.SiteOptions.get().backgroundOpacity,40);
-assert.deepEqual(options.api.get(),{footer:'balanced',home:'tile',lifeYears:85});
+assert.deepEqual(options.api.get(),{footer:'balanced',lifeYears:85});
 options.api.set({footer:'split'});assert.equal(options.data.size,1,'Preferences are saved');
 assert.equal(options.html.dataset.footerLayout,'split');
-assert(options.api.set({home:'tile',lifeYears:90}));
-assert.deepEqual(loadOptions('',Object.fromEntries(options.data)).api.get(),{footer:'split',home:'tile',lifeYears:90});
-options.api.set({footer:'invalid',home:'invalid',lifeYears:NaN});assert.deepEqual(options.api.get(),options.api.defaults);
+assert(options.api.set({lifeYears:90}));
+assert.deepEqual(loadOptions('',Object.fromEntries(options.data)).api.get(),{footer:'split',lifeYears:90});
+options.api.set({footer:'invalid',lifeYears:NaN});assert.deepEqual(options.api.get(),options.api.defaults);
 assert.equal(loadOptions('?footerLayout=quiet&homeLayout=breadcrumb&lifeYears=92').api.get().lifeYears,85,'Retired preview queries are ignored');
 assert.equal(loadOptions('',{},true).api.set({footer:'quiet'}),false,'Unavailable storage is reported');
 
@@ -191,8 +192,25 @@ async function browserChecks(){
       }
       await page.goto(base+'/countdowns/');await page.locator('.is-next').waitFor();await page.evaluate(()=>document.fonts.ready);
       if(width<=600){
-        const row=await page.locator('.is-next').evaluate(el=>{const boxes=[el.querySelector('.countdown-square'),...el.querySelectorAll('.countdown-clock b')].map(node=>node.getBoundingClientRect());return {centres:boxes.map(r=>r.top+r.height/2),gaps:boxes.slice(1).map((r,i)=>r.left-boxes[i].right),overflow:document.documentElement.scrollWidth>innerWidth};});
-        assert(Math.max(...row.centres)-Math.min(...row.centres)<1.5);assert(row.gaps.every(gap=>gap>=11));assert(!row.overflow);
+        const row=await page.locator('.is-next').evaluate(el=>{
+          // Flex centres the complete columns. The square and clock digits
+          // have different gaps above their labels (10px and .4em).
+          const boxes=[el.querySelector('.countdown-days'),...el.querySelectorAll('.countdown-clock > span')]
+            .map(node=>node.getBoundingClientRect());
+          const digits=[...el.querySelectorAll('.countdown-clock b')].map(node=>node.getBoundingClientRect());
+          const centre=rect=>rect.top+rect.height/2;
+          return {
+            centres:boxes.map(centre), digits:digits.map(centre),
+            visible:[...boxes,...digits,el.querySelector('.countdown-square').getBoundingClientRect()].every(r=>r.width>0&&r.height>0),
+            gaps:boxes.slice(1).map((r,i)=>r.left-boxes[i].right),
+            overflow:document.documentElement.scrollWidth>innerWidth
+          };
+        });
+        const detail=`Countdown at ${width}px ${JSON.stringify(row)}`;
+        assert(row.visible && row.centres.length===4 && row.digits.length===3,detail);
+        for(const centres of [row.centres,row.digits])assert(Math.max(...centres)-Math.min(...centres)<1.5,detail);
+        assert(row.gaps[0]>=14 && row.gaps.every(gap=>gap>=11),detail);
+        assert(!row.overflow,detail);
       }
       const initial=Number(await page.locator('.life-progress').getAttribute('value'));
       await page.locator('.age-horizon').hover();assert.equal(await page.locator('.age-horizon').getAttribute('data-scenario'),'true');

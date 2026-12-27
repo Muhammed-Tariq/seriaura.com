@@ -2,20 +2,25 @@
 
 ## Current alarm
 
-`missile-alert-original-light.wav` restores the actual source recording.
-It mixes 80% untouched audio with 20% phase-preserving spectral cleanup.
-The final mix can attenuate a frequency by no more than 4%; a generator check
-limits the RMS processing difference to under 1.5%. This preserves the timbre,
-transients and dynamics; it deliberately does not remove all background voices.
-The mix is attenuated to 68% and played at 0.6 volume. The original four
-675 ms sound-on windows still drive the warning from the audio playhead.
-No synthesized tones, added impacts or saturation remain in this version.
+`missile-alert-loop.mp3` is an excerpt of
+[Missile Alert](https://soundbible.com/2056-Missile-Alert.html) by BOMB SIREN
+(CC BY 3.0). It covers 4.2 to 8.2 seconds of the
+[original recording](https://soundbible.com/mp3/BOMB_SIREN-BOMB_SIREN-247265934.mp3)
+with short fades at both edges.
 
-Source: Missile Alert by BOMB SIREN, CC BY 3.0.
-https://soundbible.com/2056-Missile-Alert.html
-https://soundbible.com/mp3/BOMB_SIREN-BOMB_SIREN-247265934.mp3
-The retained source loop is the 4.2–8.2 second segment with edge fades.
-Attribution and modifications are also listed on the site's Credits page.
+`missile-alert-original-light.wav` is the four-second loop played on the
+brand page. The base mix blends 80% of the recording with 20% of a lightly
+denoised copy, then scales the result to 68%. The player volume remains 0.6.
+
+A second pass reduces background chatter, rumble and hiss between the blasts.
+It protects the recurring frequencies in the siren's echo and fades the
+noise reduction in and out within each gap. The generator verifies that
+all 64,800 samples in the four 675 ms blasts match the base mix exactly.
+The visual pulses still follow the audio playhead using
+`brand-guidelines/warning-cues.js`.
+
+To rebuild just the alarm, install NumPy and FFmpeg and run
+`python tools/generate-brand-audio.py --alarm-only` from the repository root.
 
 ## Current pronunciations
 

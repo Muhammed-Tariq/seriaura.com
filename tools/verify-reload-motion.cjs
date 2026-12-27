@@ -162,13 +162,18 @@ function hold() {
       blockers.clear();
     }
     await page.setViewportSize({width:1440,height:900});
-    const background = hold();
-    blockers.set('assets/text-art/quintessentially-seri.txt', background);
+    // The ribbon and texture now share the same text. Hold just the texture font.
+    await page.addInitScript(() => {
+      const load = document.fonts.load.bind(document.fonts);
+      const gate = new Promise(resolve => {window.releaseTexture = resolve;});
+      document.fonts.load = (spec, ...args) => spec.includes('Glow Source Code')
+        ? gate.then(() => load(spec,...args)) : load(spec,...args);
+    });
     await page.reload();
     await page.waitForFunction(() => window.stages.includes('ribbon finished'));
     await page.locator('.opening').waitFor({timeout:1500});
-    assert.equal(await page.locator('.lyric-rest').count(),0,'Copy appears while the text art request is pending');
-    background.release();
+    assert.equal(await page.locator('.lyric-rest').count(),0,'Copy appears while the texture font is pending');
+    await page.evaluate(() => window.releaseTexture());
     blockers.clear();
     await page.locator('html[data-lyric-ready="true"]').waitFor();
     await finished();

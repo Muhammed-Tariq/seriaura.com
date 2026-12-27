@@ -25,6 +25,15 @@
     }
   }
 
+  // Fetch the posters as the reader approaches the films, including when
+  // autoplay is disabled. Decoding the movies still waits for visibility.
+  const posters = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.poster = target.dataset.poster;
+      posters.unobserve(target);
+    }
+  }, {rootMargin:'650px 0px'});
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.isIntersecting) visible.add(entry.target);
@@ -32,7 +41,10 @@
     }
     sync();
   });
-  for (const video of videos) observer.observe(video);
+  for (const video of videos) {
+    posters.observe(video);
+    observer.observe(video);
+  }
   button.addEventListener('click', () => {
     enabled = !enabled;
     sync();

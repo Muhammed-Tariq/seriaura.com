@@ -37,12 +37,11 @@ add('instagram','0 0 24 24','<rect x="1.2" y="1.2" width="21.6" height="21.6" rx
 add('discord','0 0 24 24',part('discord-body',shape('discord').split('M8.02')[0])+group('discord-eyes',`<ellipse ${cut} cx="8.02" cy="12.91" rx="2.16" ry="2.42"/><ellipse ${cut} cx="15.99" cy="12.91" rx="2.16" ry="2.42"/>`));
 add('strava','0 0 24 24',part('strava-summit','M10.463 8.229l2.836 5.598h4.172L10.463 0l-7 13.828h4.169z')+part('strava-trail','M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066z'));
 add('goodreads','0 0 24 24',part('goodreads-letter',shape('goodreads')));
-// Convert this artwork's outline to absolute coordinates so every point
-// can bend continuously. There is no clipped upper/lower join in the ghost.
-function ghostPath(wind=0){
+// Absolute coordinate pairs let the hem and sleeve follow the body without
+// splitting the silhouette or embedding a full copy for every pose.
+function ghostPath(){
  const tokens=shape('snapchat').match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/g);
  let i=0,command='',x=0,y=0;const output=[];
- const point=(px,py)=>{const t=Math.max(0,Math.min(1,(py-9)/14)),weight=t*t*(3-2*t);return [(px+wind*1.3*weight*Math.sin((py-9)*.22)).toFixed(3),(py+wind*.55*weight*Math.sin(px*.4)).toFixed(3)].join(' ');};
  while(i<tokens.length){
   if(/[a-zA-Z]/.test(tokens[i]))command=tokens[i++];
   if(command==='z'||command==='Z'){output.push('Z');continue;}
@@ -54,11 +53,11 @@ function ghostPath(wind=0){
   if(kind==='h')points.push([values[0]+(relative?x:0),y]);
   else if(kind==='v')points.push([x,values[0]+(relative?y:0)]);
   else for(let j=0;j<count;j+=2)points.push([values[j]+(relative?x:0),values[j+1]+(relative?y:0)]);
-  output.push((['h','v'].includes(kind)?'L':command.toUpperCase())+points.map(p=>point(...p)).join(' '));[x,y]=points.at(-1);
+  output.push((['h','v'].includes(kind)?'L':command.toUpperCase())+points.flat().map(v=>+v.toFixed(3)).join(' '));[x,y]=points.at(-1);
  }
  return output.join(' ');
 }
-add('snapchat','0 0 24 24',`<path class="snapchat-shape" d="${ghostPath()}" data-morph-a="${ghostPath(1)}" data-morph-b="${ghostPath(-1)}"/>`);
+add('snapchat','0 0 24 24',`<path class="snapchat-shape" fill-rule="evenodd" d="${ghostPath()}"/>`);
 add('youtube','0 0 24 24','<rect class="social-piece youtube-screen" x="0" y="3.55" width="24" height="16.9" rx="5"/>'+group('youtube-play',`<path ${cut} d="M9.545 8.432 15.818 12l-6.273 3.568z"/>`));
 add('spotify','0 0 24 24','<circle cx="12" cy="12" r="12"/>'+`<g fill="none" class="social-cutout-stroke" stroke-linecap="round"><path class="social-piece bass-one" d="M4.8 8.5Q12 6.3 19.5 9.7" stroke-width="2"/><path class="social-piece bass-two" d="M5.8 12.1Q12 10.3 18.2 13.5" stroke-width="1.8"/><path class="social-piece bass-three" d="M6.7 16Q12 14.8 17 17" stroke-width="1.5"/></g>`);
 const letterboxd=shape('letterboxd').split(/(?=M320)|(?=m-201\.3)/);
@@ -68,7 +67,15 @@ const github=shape('github');
 const leftEar=github.replace('-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23','-.135-.303-.54-.023.105-1.676 0 0 1.005-.322 3.3-.27');
 const rightEar=github.replace('2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176','2.28-.052 3.285.27 3.285.27.645.153.24 1.373.12 1.676');
 if(leftEar===github||rightEar===github)throw new Error('GitHub ear source geometry changed');
-add('github','0 0 24 24',`<path class="github-shape" d="${github}" data-morph-a="${leftEar}" data-morph-b="${rightEar}"/>`);
+// Only nine coordinates change between the three poses. Store their offsets
+// and deltas, so the browser never needs to parse or tween the others.
+const numbers = path => [...path.matchAll(/-?(?:\d*\.)?\d+/g)];
+const left = numbers(leftEar), right = numbers(rightEar);
+const ears = numbers(github).flatMap(({0: value, index}, i) => {
+  const a = +(left[i][0] - value).toFixed(3), b = +(right[i][0] - value).toFixed(3);
+  return a || b ? [[index, value.length, a, b]] : [];
+});
+add('github','0 0 24 24',`<path class="github-shape" d="${github}" data-ears="${JSON.stringify(ears)}"/>`);
 const osu=shape('osu').split('M12 0');
 add('osu','0 0 24 24',part('osu-word',osu[0])+part('osu-ring','M12 0'+osu[1])+'<circle class="social-piece osu-echo" cx="12" cy="12" r="11.4" fill="none" stroke="currentColor" stroke-width=".7"/>');
 const file=path.join(root,'footer.js');let source=fs.readFileSync(file,'utf8');

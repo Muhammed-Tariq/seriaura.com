@@ -1,7 +1,6 @@
 /* Two bounded meshes reuse the Home ribbon renderer. Geometry/font work happens
    only on resize; visible animation updates only a clock uniform on the GPU. */
 (() => {
-  const root=new URL('.',document.currentScript.src);
   const main=document.querySelector('.blog-layout main, [data-arc-page]'),header=main?.querySelector('.post-header'),source=main?.querySelector('.blog-source');
   const dividers=[...main?.querySelectorAll('[data-text-arc]')||[]];
   if(!(header&&source)&&!dividers.length) return;
@@ -143,7 +142,7 @@
     sync();
   }
   function scheduleLayout(){if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);}
-  Promise.all([fetch(new URL('assets/text-art.txt',root)).then(r=>{if(!r.ok)throw new Error('Text artwork unavailable');return r.text();}),document.fonts.load('800 10px "Source Code Pro"')]).then(([raw])=>{
+  Promise.all([window.siteArtwork(),document.fonts.load('800 10px "Source Code Pro"')]).then(([raw])=>{
     const text=raw.replace(/\s*\/+\s*/g,' / ').replace(/\s+/g,' ').trim()+' ';
     if(!text.trim())return;
     const anchors=header&&source?[[header,true,false],[source,false,false]]:dividers.map(anchor=>[anchor,true,true]);

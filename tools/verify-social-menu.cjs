@@ -3,21 +3,55 @@ const fs = require('node:fs/promises');
 const {chromium} = require('playwright');
 const {createServer} = require('./serve.cjs');
 
+async function checkLinks(grid, profiles) {
+  const links = await grid.locator(':scope > a').evaluateAll(items =>
+    items.map(link => [link.getAttribute('aria-label'), link.href, link.target, link.rel]));
+  assert.deepEqual(links, profiles.map(([name, href]) => [name, href, '_blank', 'noopener noreferrer']));
+}
+
+async function checkFooter(page, updatedAt) {
+  const footer = page.locator('.site-footer');
+  const clocks = footer.locator('.footer-clock');
+  await clocks.nth(1).waitFor({state:'attached'});
+  const dates = await clocks.evaluateAll(items => items.map(item => item.dateTime));
+  assert.deepEqual(dates, ['2026-09-24T14:13:59+01:00', updatedAt]);
+  assert.equal(await clocks.locator('[role="timer"]').count(), dates.filter(iso => Date.parse(iso) <= Date.now()).length);
+  await clocks.first().focus();
+  assert.match(await clocks.first().getAttribute('title'), /^Created on /);
+  await clocks.nth(1).hover();
+  assert.match(await clocks.nth(1).getAttribute('title'), /^Last updated on /);
+  assert.ok(await footer.evaluate(el => {
+    const css = getComputedStyle(el);
+    return Math.abs(parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)) < 1;
+  }), 'Footer uses equal horizontal margins');
+  const crop = footer.locator('.footer-brand .brand-crop');
+  await crop.hover();
+  await page.waitForFunction(() => document.querySelector('.footer-brand .radial-base').style.opacity === '0');
+  await page.waitForFunction(() => document.querySelector('.sidebar .brand').inert);
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => document.querySelector('.footer-brand .radial-ink').style.opacity === '0');
+  await page.evaluate(() => scrollTo({top:0, behavior:'instant'}));
+  await page.waitForFunction(() => !document.querySelector('.sidebar .brand').inert);
+}
+
 async function run() {
   const server = createServer();
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   const base = `http://127.0.0.1:${server.address().port}/`;
   let browser;
   try {
-    browser = await chromium.launch({channel:'msedge'});
+    browser = await chromium.launch({channel:'msedge',args:['--use-in-memory-clipboard']});
     const context = await browser.newContext({reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
     const page = await context.newPage(), errors = [];
     page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    const {updatedAt} = JSON.parse(await fs.readFile('site-version.json','utf8'));
     await fs.mkdir('.preview-refresh',{recursive:true});
     for (const width of [320,390,600,601,768,1101,1440,1920]) {
       await page.setViewportSize({width,height:1000});
       await page.goto(base);
       await page.waitForFunction(()=>document.documentElement.classList.contains('entrance-complete'));
+      if ([390,1440].includes(width)) await checkFooter(page, updatedAt);
       const pager = page.locator('.social-page'), grid = page.locator('.social-links');
       await pager.scrollIntoViewIfNeeded();
       const bounds = await grid.boundingBox();
@@ -26,6 +60,13 @@ async function run() {
       assert.equal(await page.locator('.social-menu,.social-label').count(),0,'No menu or hover labels');
       const firstPage = await grid.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')));
       assert.equal(firstPage.length,9);
+      await checkLinks(grid, [
+        ['LinkedIn','https://www.linkedin.com/in/muhammed5371/'],
+        ['Personal website','https://www.muhammedtariq.com/'],
+        ['Substack','https://substack.com/@seriaura'],
+        ['Instagram','https://www.instagram.com/_muhammedtariq/'],
+        ['Strava','https://www.strava.com/athletes/160737412']
+      ]);
       await pager.focus();
       await page.keyboard.press('Enter');
       assert.equal(await pager.textContent(),'2');
@@ -34,13 +75,10 @@ async function run() {
       assert.equal(await grid.locator(':scope > :nth-child(5)').getAttribute('class'),'social-link social-page');
       assert.equal(await grid.locator(':scope > a').count(),8,'Second page contains eight profile links');
       assert.equal(await grid.locator('.social-empty').count(),0,'Page two is full');
-      assert.equal(await grid.locator('.social-empty').evaluateAll(els=>els.every(el=>el.tabIndex === -1 && el.getAttribute('aria-hidden')==='true')),true,'Empty cells are decorative and skipped by keyboard navigation');
       const secondBounds = await grid.boundingBox();
       for (const key of ['x','y','width','height']) assert.ok(Math.abs(bounds[key]-secondBounds[key])<.1,'Switching pages never shifts the grid');
-      const goodreads = grid.getByRole('link',{name:'Goodreads',exact:true});
-      assert.equal(await goodreads.getAttribute('href'),'https://www.goodreads.com/user/show/193354807-muhammed-tariq');
-      assert.equal(await goodreads.getAttribute('target'),'_blank');
-      for (const [name,href] of [
+      await checkLinks(grid, [
+        ['Goodreads','https://www.goodreads.com/user/show/193354807-muhammed-tariq'],
         ['X','https://x.com/Seriaura_'],
         ['YouTube','https://www.youtube.com/@seriaura'],
         ['Spotify','https://open.spotify.com/user/h32v6o66m76ypv7ztlzv1q0pc?si=60d42ea38a4e4dc0'],
@@ -48,12 +86,7 @@ async function run() {
         ['Steam','https://steamcommunity.com/id/Seriaura/'],
         ['GitHub','https://github.com/Muhammed-Tariq'],
         ['osu!','https://osu.ppy.sh/users/18736758']
-      ]) {
-        const link=grid.getByRole('link',{name,exact:true});
-        assert.equal(await link.getAttribute('href'),href);
-        assert.equal(await link.getAttribute('target'),'_blank');
-        assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
-      }
+      ]);
       assert.equal(await grid.locator('svg.social-icon').count(),8,'Every platform has inline, independently animated artwork');
       if(width<=1100)assert.ok(bounds.width>=206,'Mobile social grid has larger cells');
       const logo = await page.locator('.footer-brand').boundingBox();
@@ -67,10 +100,14 @@ async function run() {
       await pager.focus();await page.keyboard.press('Space');
       assert.equal(await pager.textContent(),'3');
       assert.equal(await grid.locator('.social-empty').count(),7);
+      assert.equal(await grid.locator('.social-empty').evaluateAll(els=>els.every(el=>el.tabIndex === -1 && el.getAttribute('aria-hidden')==='true')),true,'Empty cells are decorative and skipped by keyboard navigation');
       const snapchat=grid.getByRole('button',{name:'Copy Snapchat: seriaura',exact:true});
+      const ghost = snapchat.locator('.snapchat-shape');
+      const silhouette = await ghost.getAttribute('d');
       await snapchat.click();
       await page.waitForFunction(()=>document.querySelector('.copy-status').textContent==='Snapchat copied: seriaura');
       assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'seriaura');
+      assert.equal(await ghost.getAttribute('d'),silhouette,'Reduced motion keeps the resting ghost intact');
       await pager.focus();await page.keyboard.press('Space');
       assert.equal(await pager.textContent(),'1','Pager cycles back to the first page');
       assert.deepEqual(await grid.locator('a,button').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label'))),firstPage);
@@ -147,6 +184,7 @@ async function run() {
         assert.ok(await cell.evaluate(el=>el.classList.contains('is-animating')),`${platform} finishes smoothly after the pointer leaves`);
         await page.waitForFunction(platform=>!document.querySelector(`[data-platform="${platform}"]`).classList.contains('is-animating'),platform);
         assert.equal(await cell.evaluate(el=>el.getAnimations({subtree:true}).filter(a=>a.animationName).length),0,'Completed gestures stop all animation work');
+        if(!animation) assert.deepEqual(await cell.locator('path').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),beforePaths,`${platform} restores the exact artwork`);
       }
     }
     for(let i=0;i<2;i++){await pager.click();await page.waitForFunction(()=>!document.querySelector('.social-links').hasAttribute('aria-busy'));}
@@ -155,18 +193,35 @@ async function run() {
     assert.equal(await page.locator('[data-platform="spotify"]').evaluate(el=>el.matches(':focus-visible')),true);
     assert.ok(await page.locator('[data-platform="spotify"]').evaluate(el=>el.getAnimations({subtree:true}).some(a=>a.animationName==='spotify-beat')));
     await pager.click();await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='3'&&!document.querySelector('.social-links').hasAttribute('aria-busy'));
+    const ghost = page.locator('.snapchat-shape');
+    const resting = await ghost.getAttribute('d');
+    await pager.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.waitForFunction(()=>document.querySelector('.snapchat-shape').getBBox().y < -1,null,{timeout:2000});
+    assert.equal((await ghost.getAttribute('d')).split('M').length,4,'Both eyes appear within the rising outline');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>!document.querySelector('[data-platform="snapchat"]').classList.contains('is-animating'));
+    assert.equal(await ghost.getAttribute('d'),resting,'Changing motion preference mid-wave restores the original silhouette');
+    assert.equal(await page.evaluate(()=>document.activeElement.dataset.platform),'snapchat','Stopping a gesture preserves keyboard focus');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     await pager.click();
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.waitForFunction(()=>document.querySelector('.social-links').dataset.page==='1' && !document.querySelector('.social-links').hasAttribute('aria-busy'));
     assert.equal(await page.locator('.social-links').evaluate(grid=>grid.getAnimations({subtree:true}).length),0,'Reduced motion cancels the transition and settles on the requested page');
     console.log('All-icon page transitions, 17 custom hover motions, keyboard focus and reduced-motion switching passed');
-    for(const route of ['payment/','brand-guidelines/','writings/excellence-born-of-insecurity/']) {
+    for(const route of ['credits/','brand-guidelines/','writings/excellence-born-of-insecurity/']) {
       await page.goto(base+route);await page.locator('.social-page').click();
       assert.equal(await page.locator('.social-page').textContent(),'2');
       assert.equal(await page.locator('.social-links').getByRole('link',{name:'Goodreads',exact:true}).isVisible(),true);
       assert.equal(await page.locator('.social-links').getByRole('link',{name:'GitHub',exact:true}).isVisible(),true);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),1920);
+      assert.ok(await page.locator('.site-footer').evaluate(footer =>
+        Math.abs(footer.getBoundingClientRect().bottom + scrollY - document.documentElement.scrollHeight) < 1
+      ), 'The footer reaches the bottom of each standalone page');
     }
+    await page.locator('.footer-brand').click();
+    await page.waitForFunction(()=>location.pathname==='/home' && document.querySelector('.home-layout') && document.documentElement.classList.contains('entrance-complete'));
+    assert.equal(await page.locator('[data-section="home"]').getAttribute('aria-current'),'page');
     assert.deepEqual(errors,[]);
     console.log('Shared paginated footer passed on information and article pages');
   } finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

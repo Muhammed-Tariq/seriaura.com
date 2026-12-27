@@ -1,4 +1,4 @@
-.colour-proof{container-type:inline-size;margin:0;border:1px solid var(--line);border-radius:5px;background:var(--soft)}
+.colour-proof{margin:0;border:1px solid var(--line);border-radius:5px;background:var(--soft)}
 .colour-venn{container-type:inline-size;width:min(calc(100% - 24px),600px);margin:clamp(22px,4vw,44px) auto}
 .colour-sets{display:flex;justify-content:center;font:500 clamp(13px,2.7cqw,16px)/1.4 'Space Grotesk',sans-serif}
 .colour-sets span{width:33.3333%;text-align:center}
@@ -21,6 +21,6 @@
 .colour-regions code{display:block;margin-top:.45em;font:500 clamp(11px,2.7cqw,16px)/1.35 'Space Grotesk',sans-serif;text-decoration:underline transparent;text-underline-offset:.22em;transition:text-decoration-color .2s}
 .colour-regions button:focus-visible{outline:2px solid;outline-offset:4px}
 .colour-regions button:is(:hover,:focus-visible) code{text-decoration-color:currentColor}
-.colour-proof figcaption{display:flex;justify-content:space-between;gap:4px 16px;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font:500 13px/1.4 'Space Grotesk',sans-serif}
-.colour-proof strong{font-weight:500;color:var(--paper)}
-@container (max-width:480px){.colour-proof figcaption{flex-direction:column}}
+.colour-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.colour-regions .copied{position:relative;visibility:hidden}
+.colour-regions .copied::after{content:'Copied';position:absolute;inset:0;visibility:visible}

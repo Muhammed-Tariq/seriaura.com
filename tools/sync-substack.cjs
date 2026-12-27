@@ -82,24 +82,10 @@ function cleanArticle(html, slugs) {
   }));
 }
 
-function shell({title, description, body, depth, canonical}) {
+function shell({title, description, body, depth, canonical, bundled}) {
   const base = '../'.repeat(depth);
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#1b1b1b">
-  <meta name="description" content="${escape(description)}">
-  <title>${escape(title)} — Seriaura</title>
-  <link rel="canonical" href="${escape(canonical)}">
-  <link rel="alternate" type="application/rss+xml" title="Seriaura on Substack" href="${source}/feed">
-  <link rel="icon" href="${base}assets/favicon.png">
-  <link rel="preload" href="${base}assets/logo.png" as="image" fetchpriority="high">
-  <link rel="preload" href="${base}assets/logo-orange.png" as="image" fetchpriority="high">
-  <script src="${base}site-options.js"></script>
-  <script src="${base}entrance.js"></script>
-  <link rel="stylesheet" href="${base}style.css">
+  const assets = bundled ? `  <link rel="stylesheet" href="${base}article-page.css">
+  <script src="${base}article-page.js" defer></script>` : `  <link rel="stylesheet" href="${base}style.css">
   <link rel="stylesheet" href="${base}mediaqueries.css">
   <link rel="stylesheet" href="${base}footer.css">
   <link rel="stylesheet" href="${base}footnotes.css">
@@ -119,7 +105,23 @@ function shell({title, description, body, depth, canonical}) {
   <script src="${base}links.js" defer></script>
   <script src="${base}sidebar.js" defer></script>
   <link rel="stylesheet" href="${base}article-classes.css">
-  <script src="${base}article-classes.js" defer></script>
+  <script src="${base}article-classes.js" defer></script>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1b1b1b">
+  <meta name="description" content="${escape(description)}">
+  <title>${escape(title)} — Seriaura</title>
+  <link rel="canonical" href="${escape(canonical)}">
+  <link rel="alternate" type="application/rss+xml" title="Seriaura on Substack" href="${source}/feed">
+  <link rel="icon" href="${base}assets/${bundled ? 'tab-icon' : 'favicon'}.png">
+  <link rel="preload" href="${base}assets/logo.png" as="image" fetchpriority="high">
+  <link rel="preload" href="${base}assets/logo-orange.png" as="image" fetchpriority="high">
+  <script src="${base}site-options.js"></script>
+  <script src="${base}entrance.js"></script>
+${assets}
 </head>
 <body class="blog-layout">
   <a class="skip-link" href="#main">Skip to the words</a>
@@ -218,7 +220,7 @@ function mergeFeed(xml, previous) {
   return {posts:sorted, count:items.length};
 }
 
-function renderArticle(posts, i) {
+function renderArticle(posts, i, {bundled=false}={}) {
   const post = posts[i];
   const adjacent = [posts[i - 1], posts[i + 1]].filter(Boolean).map(other => `<a href="../${other.slug}/"><span>${other.published > post.published ? 'Newer writing' : 'Older writing'}</span>${escape(other.title)}</a>`).join('');
   const body = `<article>
@@ -227,7 +229,7 @@ function renderArticle(posts, i) {
         <p class="blog-source">Originally published on <a href="${escape(post.source)}">Substack</a>.</p>
       </article>
       <div class="blog-adjacent" aria-label="More writings">${adjacent}</div>`;
-  return shell({title:post.title, description:post.description, body, depth:2, canonical:post.source});
+  return shell({title:post.title, description:post.description, body, depth:2, canonical:post.source, bundled});
 }
 
 async function sync() {

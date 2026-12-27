@@ -30,6 +30,9 @@ test('a new public RSS post is readable before any GitHub commit', async t => {
   assert.equal(article('.post-body a').attr('href'), `../${archive[0].slug}/`);
   assert.equal(article('link[rel=canonical]').attr('href'), 'https://muhammedtariq.substack.com/p/just-published');
   assert.equal(article('script[src="/analytics.js"]').length, process.env.VERCEL_ENV === 'production' ? 1 : 0);
+  const bundled = process.env.VERCEL_ENV === 'production';
+  assert.equal(article('script[src$="article-page.js"]').length, bundled ? 1 : 0);
+  assert.equal(article('link[href$="article-page.css"]').length, bundled ? 1 : 0);
   assert.equal((await read('?slug=unknown-article')).status, 404);
   assert.equal((await read('?slug=../other')).status, 404);
 

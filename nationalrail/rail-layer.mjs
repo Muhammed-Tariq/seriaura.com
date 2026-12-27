@@ -30,71 +30,107 @@ function svg(tag, attrs) {
   for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
   return node;
 }
+// Keep projection and path formatting out of input and zoom handlers. If a
+// browser blocks workers, use the same renderer on the page.
+async function trackSource(init) {
+  let worker, local, next = 0;
+  const pending = new Map();
+  const fallback = () => local ??= import('./tracks.mjs').then(m => m.loadRenderer(init));
+  function request(message) {
+    return new Promise((resolve, reject) => {
+      const id = ++next;
+      pending.set(id, {resolve, reject});
+      worker.postMessage({id, ...message});
+    });
+  }
+  try {
+    worker = new Worker(new URL('./track-worker.mjs', import.meta.url), {type:'module'});
+    worker.onmessage = ({data:{id, batches, error}}) => {
+      const job = pending.get(id);
+      pending.delete(id);
+      if (error) job.reject(Error(error));
+      else job.resolve(batches);
+    };
+    worker.onerror = event => {
+      event.preventDefault();
+      worker.terminate();
+      worker = null;
+      for (const job of pending.values()) job.reject(Error(event.message));
+      pending.clear();
+    };
+    await request({init});
+  } catch (error) {
+    if (worker) {
+      worker.terminate();
+      throw error;
+    }
+    return fallback();
+  }
+  return async tile => {
+    if (worker) {
+      try { return await request({tile}); }
+      catch (error) { if (worker) throw error; }
+    }
+    return (await fallback())(tile);
+  };
+}
+
 export function createRailLayer(map, stations, byLine, state) {
-  const project=(lat,lon)=>map.project([lat,lon],0).divideBy(256);
-  const stops=index(stations.map(s=>{
-    const p=project(s.lat,s.lon);
+  const positions = new Map();
+  const stops = index(stations.map(s => {
+    const p = map.project([s.lat,s.lon],0).divideBy(256);
+    positions.set(s.id, p);
     return {s,p,bounds:[p.x,p.y,p.x,p.y]};
   }));
-  let tracks=index([]);
-  const overviewCache=new Map();
-  let cacheSize=0;
-  const layer=L.gridLayer({noWrap:true,updateWhenZooming:true,updateWhenIdle:true,
+  const layer = L.gridLayer({noWrap:true,updateWhenZooming:true,updateWhenIdle:true,
     keepBuffer:2,pane:'overlayPane',bounds:[[49,-9],[61,3]],className:'rail-grid'});
-  const tileCoords=new WeakMap();
-  layer.createTile=({x,y,z})=>{
-    const tile=svg('svg',{width:256,height:256,viewBox:'0 0 256 256','aria-hidden':'true'});
-    const scale=256*2**z, left=x*256,top=y*256;
-    const visible=(find,pad)=>find((left-pad)/scale,(top-pad)/scale,(left+256+pad)/scale,(top+256+pad)/scale);
-    const {selected}=state();
-    const isLine=selected && !selected.id.startsWith('region:');
-    const cacheKey=!isLine&&z<10?z+'/'+x+'/'+y:null;
-    const cached=overviewCache.get(cacheKey);
-    if(cached){
-      tile.append(cached.group.cloneNode(true));
-      tileCoords.set(tile,{x,y,z});paintStops(tile,{x,y,z});return tile;
+  const tileCoords = new WeakMap(), cache = new Map();
+  let render, cacheSize = 0;
+  function activeLine() {
+    const {selected} = state();
+    return selected && !selected.id.startsWith('region:') ? selected : null;
+  }
+  async function paintTracks(tile, coords) {
+    const {x,y,z} = coords, selected = activeLine();
+    const line = selected && {id:selected.id, color:selected.color};
+    const key = z + '/' + x + '/' + y + '/' + (line?.id ?? '');
+    coords.key = key;
+    const cached = cache.get(key);
+    if (cached) {
+      cache.delete(key);
+      cache.set(key, cached);
+      tile.firstChild.replaceWith(cached.group.cloneNode(true));
+      return;
     }
-    const detail=Math.max(0,Math.min(1,(z-10)/2)),width=.8+.9*Math.max(0,Math.min(1,(z-6)/7));
-    const batches=new Map();
-    for(const t of visible(tracks,8)){
-      if(z<t.minZoom)continue;
-      const active=!isLine || t.lines.includes(selected.id);
-      const palette=isLine&&active?[selected.color]:t.colours;
-      const count=detail?palette.length:1;
-      for(let k=0;k<count;k++){
-        const offset=(k-(count-1)/2)*(width+.35)*detail;
-        const colour=palette[k], opacity=(active?(t.lines.length?.78:.38):.1)*(k?detail:1);
-        const key=colour+' '+opacity;
-        let path='',lastX,lastY;
-        for(let i=0;i<t.points.length;i++){
-          const p=t.points[i];let px=p.x*scale-left,py=p.y*scale-top;
-          if(i && i<t.points.length-1 && Math.abs(px-lastX)+Math.abs(py-lastY)<.45)continue;
-          lastX=px;lastY=py;
-          if(offset){
-            const a=t.points[Math.max(0,i-1)],b=t.points[Math.min(t.points.length-1,i+1)];
-            const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
-            px-=dy/len*offset;py+=dx/len*offset;
-          }
-          path+=(i?'L':'M')+px.toFixed(2)+' '+py.toFixed(2);
-        }
-        if(!batches.has(key))batches.set(key,{colour,opacity,paths:[]});
-        batches.get(key).paths.push(path);
+    const batches = await render({x,y,z,line});
+    // The player may already have zoomed or switched lines during this job.
+    if (!tile.isConnected || coords.key !== key) return;
+    const group = svg('g',{});
+    let size = 0;
+    for (const {colour,opacity,width,d} of batches) {
+      size += d.length;
+      group.append(svg('path',{d,fill:'none',stroke:colour,'stroke-opacity':opacity,'stroke-width':width,
+        'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));
+    }
+    tile.firstChild.replaceWith(group);
+    if (!cache.has(key) && size <= 4000000) {
+      cache.set(key,{group:group.cloneNode(true),size});
+      cacheSize += size;
+      while (cacheSize > 4000000 || cache.size > 128) {
+        const oldest = cache.keys().next().value;
+        cacheSize -= cache.get(oldest).size;
+        cache.delete(oldest);
       }
     }
-    const group=svg('g',{});tile.append(group);
-    for(const {colour,opacity,paths} of batches.values())group.append(svg('path',{
-      d:paths.join(''),fill:'none',stroke:colour,'stroke-opacity':opacity,'stroke-width':width,
-      'stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));
-    if(cacheKey&&batches.size){
-      const size=Array.from(group.children,path=>path.getAttribute('d').length).reduce((a,b)=>a+b,0);
-      overviewCache.set(cacheKey,{group:group.cloneNode(true),size});cacheSize+=size;
-      while(cacheSize>4000000||overviewCache.size>128){
-        const oldest=overviewCache.keys().next().value;
-        cacheSize-=overviewCache.get(oldest).size;overviewCache.delete(oldest);
-      }
-    }
-    tileCoords.set(tile,{x,y,z});
-    paintStops(tile,{x,y,z});
+  }
+  layer.createTile = ({x,y,z}, done) => {
+    const tile = svg('svg',{width:256,height:256,viewBox:'0 0 256 256','aria-hidden':'true'});
+    const coords = {x,y,z};
+    tileCoords.set(tile,coords);
+    tile.append(svg('g',{}));
+    paintStops(tile,coords);
+    const job = render ? paintTracks(tile,coords) : Promise.resolve();
+    job.then(() => { if (tile.isConnected) done(null,tile); }, error => done(error,tile));
     return tile;
   };
   function paintStops(tile,{x,y,z}){
@@ -142,39 +178,43 @@ export function createRailLayer(map, stations, byLine, state) {
     const old=tile.querySelector('.station-layer');
     if(old)old.replaceWith(group);else tile.append(group);
   }
-  let tracksChanged=false,lastLine=null;
-  layer.setTracks=async raw=>{
-    const projected=[];
-    let sliceStart=performance.now();
-    for(const t of raw){
-      const bounds=[Infinity,Infinity,-Infinity,-Infinity];
-      const points=t.coordinates.map(([lat,lon])=>{
-        const p=project(lat,lon);
-        bounds[0]=Math.min(bounds[0],p.x);bounds[1]=Math.min(bounds[1],p.y);
-        bounds[2]=Math.max(bounds[2],p.x);bounds[3]=Math.max(bounds[3],p.y);return p;
-      });
-      const colours=[...new Set(t.lines.map(id=>byLine.get(id)?.color).filter(Boolean))].slice(0,4);
-      projected.push({points,bounds,lines:t.lines,minZoom:t.minZoom||0,colours:colours.length?colours:['#8393aa']});
-      if(projected.length%256===0&&performance.now()-sliceStart>12){
-        if(globalThis.scheduler?.yield)await globalThis.scheduler.yield();
-        else await new Promise(resolve=>setTimeout(resolve,0));
-        sliceStart=performance.now();
-      }
-    }
-    tracks=index(projected);overviewCache.clear();cacheSize=0;
-    tracksChanged=true;layer.schedule();
+  const tiles = () => layer.getContainer().querySelectorAll('svg.leaflet-tile');
+  layer.loadTracks = async packed => {
+    const colors = new Map(Array.from(byLine, ([id, line]) => [id, line.color]));
+    render = await trackSource({packed, colors});
+    await Promise.all(Array.from(tiles(), tile => paintTracks(tile, tileCoords.get(tile))));
   };
-  let frame=0;
-  layer.schedule=()=>{
-    if(frame)return;
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      const selected=state().selected;
-      const line=selected&&!selected.id.startsWith('region:')?selected.id:null;
-      if(tracksChanged||lastLine!==line){lastLine=line;tracksChanged=false;layer.redraw();return;}
-      for(const tile of layer.getContainer().querySelectorAll('svg.leaflet-tile')){
-        const coords=tileCoords.get(tile);if(coords)paintStops(tile,coords);
+  let frame = 0, lastLine = null, allStops = false;
+  const changed = new Set();
+  layer.schedule = ids => {
+    if (!ids) allStops = true;
+    else for (const id of ids) changed.add(positions.get(id));
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const line = activeLine();
+      const current = tiles();
+      // Leaflet rounds tile zoom during a flight. Once a line is selected or
+      // cleared at rest, use the exact fractional zoom for offsets and labels.
+      if (line !== lastLine && !zooming && current.length && tileCoords.get(current[0]).z !== map.getZoom()) {
+        layer.redraw();
+      } else for (const tile of current) {
+        const coords = tileCoords.get(tile);
+        if (render && lastLine !== line) paintTracks(tile,coords).catch(error => layer.fire('tileerror',{tile,error}));
+        if (allStops) paintStops(tile,coords);
+        else {
+          const {x,y,z} = coords, scale = 256 * 2 ** z, pad = z >= 11 ? 256 : 12;
+          for (const p of changed) {
+            if (Math.abs(p.x * scale - x * 256 - 128) > 128 + pad ||
+                Math.abs(p.y * scale - y * 256 - 128) > 128 + pad) continue;
+            paintStops(tile,coords);
+            break;
+          }
+        }
       }
+      changed.clear();
+      allStops = false;
+      lastLine = line;
     });
   };
   // Tile levels overlap during zoom. Measure each level's actual on-screen scale
@@ -182,14 +222,14 @@ export function createRailLayer(map, stations, byLine, state) {
   let sizingFrame=0,zooming=false;
   function sizeMarks(){
     sizingFrame=0;
-    const levels=layer.getContainer()?.children||[];
-    for(const level of levels){
-      const tile=level.firstElementChild;
-      if(!tile)continue;
-      const width=tile.getBoundingClientRect().width;
-      if(!width)continue;
-      const inverse=(256/width).toFixed(5);
-      if(level.style.getPropertyValue('--rail-inverse')!==inverse)level.style.setProperty('--rail-inverse',inverse);
+    const levels = layer.getContainer()?.children || [];
+    const styles = [];
+    for (const level of levels) {
+      const width = level.firstElementChild?.getBoundingClientRect().width;
+      if (width) styles.push([level, (256 / width).toFixed(5)]);
+    }
+    for (const [level, inverse] of styles) {
+      if (level.style.getPropertyValue('--rail-inverse') !== inverse) level.style.setProperty('--rail-inverse',inverse);
     }
     if(zooming)sizingFrame=requestAnimationFrame(sizeMarks);
   }
@@ -197,5 +237,9 @@ export function createRailLayer(map, stations, byLine, state) {
   map.on('zoomstart',()=>{zooming=true;queueSizing();});
   map.on('zoomend',()=>{zooming=false;queueSizing();});
   layer.on('tileload',queueSizing);
-  return layer.addTo(map);
+  layer.addTo(map);
+  // Matching the previous redraw at fractional fit zooms keeps the original
+  // path simplification, widths and positions at the whole-country scale.
+  if (!Number.isInteger(map.getZoom())) layer.redraw();
+  return layer;
 }

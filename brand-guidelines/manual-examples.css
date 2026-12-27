@@ -184,14 +184,17 @@
 /* Keep the full upper arc inside the panel, including at the single-column breakpoint. */
 :is(.wrong-order,.six-hearts) .logo-rebuild{max-width:420px}
 @media(max-width:650px){:is(.wrong-order,.six-hearts) .logo-rebuild{max-width:380px}}
+/* Measure travel from the mark. WebKit rounds percentage transforms
+   against the rendered width of each small heart. */
+.wrong-order .logo-rebuild{container-type:inline-size}
 .wrong-order :is(.swap-left,.swap-right){
-  --radius:calc(100% * 208 / 72);
+  --radius:calc(100cqw * 208 / 1886);
   --lift:275%;
   --rise:sin(var(--heart-angle));
   transform:translate(calc(var(--radius) * (1 - cos(var(--heart-angle)))),calc(-1 * var(--lift) * var(--rise) * (2 - var(--rise))));
   transition:--heart-angle .8s cubic-bezier(.35,0,.25,1)
 }
-.wrong-order .swap-right{--radius:calc(-100% * 208 / 72);--lift:132%}
+.wrong-order .swap-right{--radius:calc(-100cqw * 208 / 1886);--lift:132%}
 .wrong-order.is-corrected :is(.swap-left,.swap-right){--heart-angle:180deg}
 
 /* The fourth of six breaks apart. The others move half a slot to make

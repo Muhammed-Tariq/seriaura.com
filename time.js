@@ -1,22 +1,30 @@
 /* Local-clock notes; the featured film plays only while visible. */
 (() => {
   const clamp = value => Math.max(0, Math.min(100, value));
+  const timestamp = value => typeof value === 'number' ? value : Date.parse(value);
   function gapPercent(now, start, end) {
-    return clamp((now - Date.parse(start)) / (Date.parse(end) - Date.parse(start)) * 100);
+    const from = timestamp(start);
+    return clamp((now - from) / (timestamp(end) - from) * 100);
   }
+  // Reuse the current birthday interval across frames, but recalculate it
+  // when a birthday passes or the device clock moves in either direction.
+  let birthday;
   function ageInYears(now, birth) {
-    const born = new Date(birth);
-    const year = new Date(now).getUTCFullYear();
-    // 9 April at 07:00 UK time is 06:00 UTC (BST). Interpolate between
-    // birthdays, so a leap year is accounted for and birthdays are integers.
-    const anniversary = y => Date.UTC(y, born.getUTCMonth(), born.getUTCDate(), born.getUTCHours(), born.getUTCMinutes());
-    const lastYear = now < anniversary(year) ? year - 1 : year;
-    return lastYear - born.getUTCFullYear() + (now - anniversary(lastYear)) / (anniversary(lastYear + 1) - anniversary(lastYear));
+    if (!birthday || birthday.birth !== birth || now < birthday.from || now >= birthday.until) {
+      const born = new Date(birth);
+      const year = new Date(now).getUTCFullYear();
+      // 9 April at 07:00 UK time is 06:00 UTC (BST).
+      const anniversary = y => Date.UTC(y, born.getUTCMonth(), born.getUTCDate(), born.getUTCHours(), born.getUTCMinutes());
+      const lastYear = now < anniversary(year) ? year - 1 : year;
+      birthday = {birth, years:lastYear - born.getUTCFullYear(), from:anniversary(lastYear), until:anniversary(lastYear + 1)};
+    }
+    return birthday.years + (now - birthday.from) / (birthday.until - birthday.from);
   }
   function remaining(now, at) {
-    const seconds = Math.ceil(Math.max(0, Date.parse(at) - now) / 1000);
+    const start = timestamp(at);
+    const seconds = Math.ceil(Math.max(0, start - now) / 1000);
     return {days: Math.floor(seconds / 86400), hours: Math.floor(seconds / 3600) % 24,
-      minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60, started: now >= Date.parse(at)};
+      minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60, started: now >= start};
   }
   function countdownEffect(millisecondsLeft, thresholds={glow:10,ripple:5,combined:1}) {
     if (millisecondsLeft <= 0 || millisecondsLeft > thresholds.glow * 86400000) return 'original';
@@ -42,10 +50,11 @@
     return easedProgress(1, 2.4, (40 - seconds) / 28);
   }
   function elapsedDays(now, at) {
-    return Math.max(0, Math.floor((now - Date.parse(at)) / 86400000));
+    return Math.max(0, Math.floor((now - timestamp(at)) / 86400000));
   }
+  const shortHorizon = Date.UTC(2035,0,1);
   function lifeProgress(now,birth,years=85,scenario=false){
-    return scenario?gapPercent(now,birth,'2035-01-01T00:00:00Z'):clamp(ageInYears(now,birth)/years*100);
+    return scenario?gapPercent(now,birth,shortHorizon):clamp(ageInYears(now,birth)/years*100);
   }
   function easedProgress(from,to,progress){
     const t=Math.max(0,Math.min(1,progress));return from+(to-from)*t*t*(3-2*t);
@@ -58,11 +67,13 @@
   const config = window.siteContent?.time;
   if (!panel || !config) return;
   const assetRoot = new URL('.', document.currentScript.src);
-  const scheduledAt = event => event.at ? Date.parse(event.at) : Infinity;
-  const events = config.events.map(event => ({
-    ...event,
-    finish:event.endsAt ? Date.parse(event.endsAt) : scheduledAt(event) + (event.durationMinutes || 0) * 60000
-  })).sort((a, b) => scheduledAt(a) - scheduledAt(b));
+  const birth = Date.parse(config.birth), gapStart = Date.parse(config.gapStart), gapEnd = Date.parse(config.gapEnd);
+  const events = config.events.map(event => {
+    const start = event.at ? Date.parse(event.at) : Infinity;
+    const finish = event.endsAt ? Date.parse(event.endsAt) : start + (event.durationMinutes || 0) * 60000;
+    return {...event, start, finish};
+  }).sort((a, b) => a.start - b.start);
+  const startById = new Map(events.map(event => [event.id, event.start]));
   function fitBand() {
     const width = document.documentElement.clientWidth;
     panel.style.setProperty('--countdown-page-width',width+'px');
@@ -150,10 +161,12 @@
   const horizonButton=panel.querySelector('.age-horizon'),lifeBar=panel.querySelector('.life-progress'),horizonLabel=panel.querySelector('[data-horizon-label]'),lifePercent=panel.querySelector('[data-life-percent]');
   let horizonHovered=false,horizonFocused=false,horizonPinned=false;
   let horizonFrame=0,horizonDisplayed=null,horizonTarget=0,horizonStamp=0;
+  let lastScenario, lastYears, lastPinned;
   function paintLife(value){
     horizonDisplayed=value;lifeBar.value=value;
     writeNumber(lifePercent, value.toFixed(2)+'%', !document.hidden);
-    const normal=lifeProgress(Date.now(),config.birth,window.LayoutChoices?.get().lifeYears||85),short=lifeProgress(Date.now(),config.birth,85,true);
+    const now = Date.now();
+    const normal=lifeProgress(now,birth,window.LayoutChoices?.get().lifeYears||85),short=lifeProgress(now,birth,85,true);
     const blend=Math.max(0,Math.min(1,(value-normal)/Math.max(.001,short-normal)));
     const colour=[255,139,25].map((channel,i)=>Math.round(channel+([186,48,72][i]-channel)*blend));
     horizonButton.style.setProperty('--scenario-mix',String(blend));
@@ -169,10 +182,18 @@
   function updateLife(){
     if(!lifeBar)return;
     const scenario=horizonHovered||horizonFocused||horizonPinned,years=window.LayoutChoices?.get().lifeYears||85;
-    const percentage=lifeProgress(Date.now(),config.birth,years,scenario);
-    lifeBar.setAttribute('aria-label',scenario?'Life elapsed to 1 January 2035':'Life elapsed against an assumed '+years+'-year lifespan');
-    horizonLabel.textContent=scenario?'Short timeline scenario':'Business-as-usual scenario';
-    horizonButton.dataset.scenario=String(scenario);horizonButton.setAttribute('aria-pressed',String(horizonPinned));
+    const percentage=lifeProgress(Date.now(),birth,years,scenario);
+    if (scenario !== lastScenario || years !== lastYears) {
+      lifeBar.setAttribute('aria-label',scenario?'Life elapsed to 1 January 2035':'Life elapsed against an assumed '+years+'-year lifespan');
+      horizonLabel.textContent=scenario?'Short timeline scenario':'Business-as-usual scenario';
+      horizonButton.dataset.scenario=String(scenario);
+      lastScenario = scenario;
+      lastYears = years;
+    }
+    if (horizonPinned !== lastPinned) {
+      horizonButton.setAttribute('aria-pressed',String(horizonPinned));
+      lastPinned = horizonPinned;
+    }
     horizonTarget=percentage;
     if(horizonDisplayed===null||motion.matches||document.hidden){cancelAnimationFrame(horizonFrame);horizonFrame=0;paintLife(percentage);return;}
     if(!horizonFrame){
@@ -313,6 +334,7 @@
     observer.observe(row); syncMedia();
   }
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const hide = (node, hidden) => { if (node.hidden !== hidden) node.hidden = hidden; };
   const writeNumber = window.writeRollingNumber;
   const writeDays = (node, text, roll) => {
     if (node.textContent === text) return;
@@ -373,7 +395,7 @@
     if (stage.unit === 'seconds' || stage.unit === 'elapsed') {
       if (finalMinute?.parts.event !== nearest) {
         const parts = rows.find(parts => parts.event === nearest);
-        finalMinute = {parts, start:scheduledAt(nearest), fadeDistance:1};
+        finalMinute = {parts, start:nearest.start, fadeDistance:1};
         measureFocus();
       }
       finalMinute.orbit = finalMinute.parts.frame.getAnimations?.().find(a => a.animationName === 'countdown-orbit-phase');
@@ -522,6 +544,11 @@
   }
   function renderUnits(parts, value, stage, roll) {
     const {row, clock, days, label, leading, primary, elapsed} = parts;
+    // Supporting cards only show whole days. Rebuild the clock immediately
+    // when a card becomes the featured event, even if its day count is unchanged.
+    if (!stage && parts.cardDays === value.days && parts.started === value.started) return;
+    parts.cardDays = stage ? null : value.days;
+    parts.started = value.started;
     const unit = stage?.unit || 'days';
     const changed = row.dataset.unit !== unit;
     if (changed && row.dataset.unit === 'elapsed') {
@@ -560,7 +587,7 @@
       leading.children[1].hidden = first !== 2;
     }
     if (unit === 'seconds' && changed) row.style.setProperty('--seconds-zoom', stage.zoom.toFixed(6));
-    clock.hidden = !stage || unit === 'seconds';
+    hide(clock, !stage || unit === 'seconds');
     const count = value[unit];
     if (before) days.textContent = before.digit.text;
     writeDays(days, String(count), roll && (!changed || animate) && (!stage?.still || count === 10));
@@ -589,6 +616,7 @@
     }
     returnFrame = requestAnimationFrame(step);
   }
+  let lastAge, lastGap;
   function render(roll) {
     // Only the event timeline can be offset. Personal stats and audio use wall time.
     const wallTime = Date.now();
@@ -601,12 +629,25 @@
     // The colon reaches zero on the same wall-clock boundary as the digits.
     // Deriving opacity from time avoids independent CSS animation phases/drift.
     if (activeClock) activeClock.parentElement.style.setProperty('--colon-opacity', motion.matches ? '.7' : String((1 - Math.cos(now % 1000 / 1000 * Math.PI * 2)) / 2));
-    writeNumber(age, ageInYears(wallTime, config.birth).toFixed(7), roll);
-    const complete = gapPercent(wallTime, config.gapStart, config.gapEnd);
-    writeNumber(percent, complete.toFixed(5), roll); progress.value = complete;
+    // Keep the first frame of every visible digit change, without repainting
+    // a progress element or inspecting rolling digit nodes on intervening frames.
+    const ageText = ageInYears(wallTime, birth).toFixed(7);
+    if (!roll || ageText !== lastAge) {
+      writeNumber(age, ageText, roll);
+      lastAge = ageText;
+    }
+    const complete = gapPercent(wallTime, gapStart, gapEnd);
+    const gapText = complete.toFixed(5);
+    // Rounding can show 100.00000 just before the exact end of the interval.
+    const reachedLimit = (complete === 0 || complete === 100) && progress.value !== complete;
+    if (!roll || gapText !== lastGap || reachedLimit) {
+      writeNumber(percent, gapText, roll);
+      progress.value = complete;
+      lastGap = gapText;
+    }
     if (second === lastSecond) return;
     const nearest = events.find(event => event.at && event.finish > now);
-    const left = nearest ? scheduledAt(nearest) - now : Infinity;
+    const left = nearest ? nearest.start - now : Infinity;
     window.countdownSounds?.sync(!timeline?.repeating && left <= 11000 && left >= -2000 ? wallTime + left : null);
     const returning = eventFirst && !focused && left <= 60000 && left > 0 && !document.hidden;
     panel.classList.toggle('is-recalling', returning);
@@ -683,31 +724,32 @@
     write(titleText, underway ? 'In progress' : eventFirst ? 'Next event' : 'Next events');
     const previousClock = activeClock;
     activeClock = rows.find(parts => parts.event === nearest)?.clock;
-    nextTitle.hidden = !nearest;
-    nextTitle.parentElement.hidden = !nearest && !timeline;
+    hide(nextTitle, !nearest);
+    hide(nextTitle.parentElement, !nearest && !timeline);
     const effect = nearest ? countdownEffect(left, nearest.effects) : 'original';
     if (panel.dataset.pulse !== effect) panel.dataset.pulse = effect;
     rows.forEach(parts => {
       parts.row.classList.toggle('is-next', parts.event === nearest);
-      parts.row.inert = focus && parts.event !== nearest;
+      const inert = focus && parts.event !== nearest;
+      if (parts.row.inert !== inert) parts.row.inert = inert;
       if (!parts.event.at) {
-        writeDays(parts.days, 'TBC'); write(parts.label, ''); parts.clock.hidden = true;
+        writeDays(parts.days, 'TBC'); write(parts.label, ''); hide(parts.clock, true);
         return;
       }
-      const value = remaining(now, parts.event.at);
+      const value = remaining(now, parts.event.start);
       const finished = parts.event.finish <= now;
       parts.row.classList.toggle('is-past', finished);
       const destination = finished ? completedList : list;
       if (parts.row.parentElement !== destination) {
         // Keep each section chronological, including when the device clock changes.
-        const after = [...destination.children].find(row => scheduledAt(events.find(event => event.id === row.dataset.event)) > scheduledAt(parts.event));
+        const after = [...destination.children].find(row => startById.get(row.dataset.event) > parts.event.start);
         destination.insertBefore(parts.row, after || null);
       }
-      if (finished) value.days = elapsedDays(now, parts.event.at);
-      else if (value.started) value.elapsed = now - scheduledAt(parts.event);
+      if (finished) value.days = elapsedDays(now, parts.event.start);
+      else if (value.started) value.elapsed = now - parts.event.start;
       renderUnits(parts, value, parts.event === nearest ? stage : null, roll && activeClock === previousClock);
     });
-    completedSection.hidden = !completedList.children.length;
+    hide(completedSection, !completedList.children.length);
     if (!nearest) displayLogo(null);
     featureMedia(nearest);
     syncShowcase(nearest, left);

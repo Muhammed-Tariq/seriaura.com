@@ -9,7 +9,7 @@
 .article-age small{font:400 8px/8px 'Space Grotesk',Arial,sans-serif;color:var(--muted)}
 .age-clock{display:flex;align-items:center;gap:10px}
 .age-clock-unit{min-width:2ch}
-.age-clock-unit::before{content:':';position:absolute;left:-5px;top:50%;transform:translate(-50%,-50%);font:400 12px/1 'Space Grotesk',Arial,sans-serif;color:var(--muted);opacity:var(--age-colon-opacity,.7)}
+.age-clock-unit::before{content:':';position:absolute;left:-5px;top:50%;transform:translate(-50%,-50%);font:400 12px/1 'Space Grotesk',Arial,sans-serif;color:var(--muted);opacity:.7;animation:age-pulse 1s cubic-bezier(.37,0,.63,1) var(--age-phase,0ms) infinite}
 /* Optically centre the smaller colon glyphs against the countdown digits. */
 .post-context .age-clock-unit::before{top:calc(50% - 1px)}
 .post-header .post-context .blog-meta{order:1;display:flex;flex:none;align-items:center;flex-wrap:nowrap;gap:var(--meta-gap);margin:0;min-width:0;font:inherit;color:inherit}
@@ -29,9 +29,11 @@
  .post-context .post-importance>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .post-context .post-flower{width:13.25px;height:13.25px}
 }
+@keyframes age-pulse{0%,100%{opacity:0}50%{opacity:1}}
 @keyframes age-orbit{to{transform:rotate(1turn)}}
 
 .age-paused .age-day-tile::before,.age-paused .age-clock-unit::before,.age-document-hidden .age-day-tile::before,.age-document-hidden .age-clock-unit::before{animation-play-state:paused}
+.age-paused .age-clock-unit::before,.age-document-hidden .age-clock-unit::before{animation:none}
 @media(prefers-reduced-motion:reduce){.age-day-tile::before,.age-clock-unit::before{animation:none}.age-clock-unit::before{opacity:.7}}
 
 /* Keep the index instrument proportional to its summary text at every width. */

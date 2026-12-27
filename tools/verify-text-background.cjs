@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium,webkit}=require('playwright');
 const {createServer}=require('./serve.cjs');
 (async()=>{
- const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/text-art/quintessentially-seri.txt'),'utf8');
+ const source=require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/text-art.txt'),'utf8');
  assert.ok(!/\S\/|\/\S|\/\s*\//.test(source),'Each slash has surrounding spaces and no duplicate separator');
  const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base=`http://127.0.0.1:${server.address().port}`;

@@ -169,7 +169,6 @@ reducedMotion.addEventListener('change', () => {
 function createMedia(media, { controls = true } = {}) {
   if (!media?.src) return null;
   const element = document.createElement(media.type === 'video' ? 'video' : 'img');
-  element.src = media.src;
   if (media.type === 'video') {
     element.controls = controls;
     element.playsInline = true;
@@ -187,7 +186,17 @@ function createMedia(media, { controls = true } = {}) {
     element.loading = 'eager';
     element.fetchPriority = 'low';
     element.decoding = 'async';
+    const name = media.src.split('/').pop(), sizes = window.photoVariants?.[name];
+    if (sizes) {
+      const [small, full] = sizes;
+      const scale = media.gallery === 'closing' ? .85 : .68;
+      const width = (media.width - 24) * scale * 100 / (media.cropBox?.[2] || 100);
+      element.sizes = `(max-width: 1100px) min(65vw, ${Math.ceil(width * 1.4)}px), ${Math.ceil(width / 19.2 * 1.25)}vw`;
+      element.srcset = `assets/photos/small/${name.replace(/\.webp$/i,'')}.webp ${small}w, ${media.src} ${full}w`;
+      element.dataset.original = media.src;
+    }
   }
+  element.src = media.src;
   return element;
 }
 
@@ -249,7 +258,6 @@ content.polaroids.forEach(media => {
       reducedMotion.addEventListener('change', resume);
       if (reducedMotion.matches) element.autoplay = false;
     } else {
-      element.loading = 'eager';
       element.draggable = false;
     }
     slot.append(element);
@@ -272,6 +280,7 @@ function updateSectionNavigation() {
   // The last section may be too close to the footer to reach the usual
   // reading threshold, particularly on a tall desktop display.
   if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) section = 'writings';
+  if (section === previous) return;
   document.querySelectorAll('[data-section]').forEach(link => {
     if (link.dataset.section === section) link.setAttribute('aria-current', section === 'home' ? 'page' : 'location');
     else link.removeAttribute('aria-current');
@@ -444,17 +453,23 @@ function layoutWritingsContour(writings, mainRect, width) {
     left = Math.min(left, edgeAt(y));
   }
   writings.style.setProperty('--writings-outset', `${left - original.left}px`);
-  // Earlier text can wrap differently once inset; measure subsequent blocks
-  // after each change and settle the remaining wrapping in a few passes.
-  for (let pass = 0; pass < 4; pass++) {
-    for (const element of text) {
+  // An earlier inset can change wrapping further down the list. Batch all
+  // reads before changing margins, and stop once the row positions settle.
+  const insets = [];
+  for (let pass = 0; pass < text.length; pass++) {
+    const next = text.map(element => {
       const rect = element.getBoundingClientRect();
       const start = rect.top - mainRect.top, end = rect.bottom - mainRect.top;
       let edge = Math.max(edgeAt(start), edgeAt(end));
       for (let y = start; y < end; y += 4 * scale) edge = Math.max(edge, edgeAt(y));
       const gap = element.matches('.writings-heading,.writings-substack') ? labelGap : textGap;
-      element.style.setProperty('--ribbon-inset', `${Math.max(0, edge - left) + gap}px`);
-    }
+      return Math.max(0, edge - left) + gap;
+    });
+    if (next.every((value,i)=>value===insets[i])) break;
+    next.forEach((value,i)=>{
+      if (insets[i]!==value) text[i].style.setProperty('--ribbon-inset',value+'px');
+      insets[i]=value;
+    });
   }
   // Exaggerate the fade contour inward while keeping its outermost point
   // clear of the portraits.
@@ -554,7 +569,8 @@ function layoutContinuations(main, width) {
       for (let pass = 0; pass < 3; pass++) {
         const startY = sectionRect.top - mainRect.top + top;
         let left = sectionRect.left;
-        for (let y = startY - 30 * scale; y <= startY + closing.offsetHeight + 30 * scale; y += 20 * scale) {
+        const endY = startY + closing.offsetHeight + 30 * scale;
+        for (let y = startY - 30 * scale; y <= endY; y += 20 * scale) {
           left = Math.max(left, mainRect.left + readingRibbonEdge(y,width,35*scale));
         }
         closing.style.setProperty('--closing-left', `${left - sectionRect.left}px`);
@@ -821,12 +837,8 @@ function scheduleLayout() {
 decorateHeading(document.querySelector('#page-title'));
 queueHeadingCycle();
 updateSectionNavigation();
-const ribbonReady = fetch('assets/text-art.txt').then(response => {
-  if (!response.ok) throw new Error('Text could not be loaded');
-  return response.text();
-}).then(text => { ribbonText = text.replace(/\s+/g, ' ').trim(); })
+const ribbonReady = window.siteArtwork().then(text => { ribbonText = text; })
   .catch(() => { /* Use the built-in line if the text file is unavailable. */ });
-const photosReady = Promise.all([...document.querySelectorAll('.polaroid img')].map(image=>image.decode().catch(()=>{})));
 const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() => {
   ribbonFontsReady = true;
   ribbonRenderKey = '';
@@ -834,7 +846,9 @@ const geometryReady = Promise.all([ribbonReady, document.fonts.ready]).then(() =
   cancelAnimationFrame(resizeFrame);
   layoutRibbon();
 });
-window.siteReady = Promise.all([geometryReady,photosReady]);
+// Every frame has explicit dimensions. Fetch the gallery in parallel, without
+// blocking reading or anchor positioning on offscreen decodes.
+window.siteReady = geometryReady;
 window.revealHomeRibbon = async () => {
   const root = document.documentElement;
   await geometryReady;

@@ -1,7 +1,13 @@
 /* Shared inline name pronunciation controls. */
 (() => {
-  if (!document.querySelector('.pronunciation')) return;
   const links = [...document.querySelectorAll('.pronunciation')];
+  if (!links.length) return;
+  const prefetch = !navigator.connection?.saveData;
+  // The manual's whole set of recordings is several screens below the fold.
+  // Keep the single pronunciation in the opening Home copy eager.
+  const naming = document.querySelector('#naming');
+  const nearby = prefetch && naming && 'IntersectionObserver' in window;
+  const deferred = [];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const hovered = new WeakSet();
   const speakerActive = link => hovered.has(link) || link.matches(':focus-visible,.is-playing');
@@ -29,7 +35,10 @@
     // Keep the short local clips buffered and reuse them on subsequent clicks.
     const audio = document.createElement('audio');
     audio.className = 'pronunciation-audio';
-    audio.preload = navigator.connection?.saveData ? 'none' : 'auto';
+    if (nearby && naming.contains(link)) {
+      audio.preload = 'none';
+      deferred.push(audio);
+    } else audio.preload = prefetch ? 'auto' : 'none';
     audio.src = link.href;
     if (!activeAudio) {
       activeAudio = audio;
@@ -60,6 +69,7 @@
       event.preventDefault();
       // Let the current word finish instead of repeatedly clipping its opening.
       if (!audio.paused && !audio.ended) return;
+      if (audio.preload === 'none') audio.preload = 'auto';
       stop();
       if (activeAudio !== audio) {
         activeAudio.replaceWith(audio);
@@ -77,6 +87,14 @@
       }, 180);
     });
   });
+  if (deferred.length) {
+    const warm = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      warm.disconnect();
+      deferred.forEach(audio => { audio.preload = 'auto'; });
+    }, {rootMargin:'600px'});
+    warm.observe(naming);
+  }
   reducedMotion.addEventListener('change', () => links.forEach(syncSpeaker));
 
   document.addEventListener('visibilitychange', () => {

@@ -5,11 +5,15 @@ const overseasEurostarTermini=new Set(['Bruxelles','Paris Gare du Nord','Amsterd
 // Parse once. Render and search the same masked text, including accessible labels.
 export function prepareRouteNames(stations,lines) {
   const index=new Map(), spellings=new Set();
+  // Keep the alias lookup complete, but avoid compiling thousands of names
+  // into the tokeniser when only a few occur literally in a route title.
+  const titles=lines.map(line=>line.name).join('\n').toLowerCase();
   for(const s of stations){
     for(const name of [s.name,...s.aliases]){
-      for(const text of [name,name.replace(/^London /i,''),name.replace(/\s*\([^)]*\)\s*$/,'')]){
+      for(const text of new Set([name,name.replace(/^London /i,''),name.replace(/\s*\([^)]*\)\s*$/,'')])){
         const key=normalise(text);if(!key)continue;
-        if(!index.has(key))index.set(key,new Set());index.get(key).add(s.id);spellings.add(text);
+        if(!index.has(key))index.set(key,new Set());index.get(key).add(s.id);
+        if(titles.includes(text.toLowerCase()))spellings.add(text);
       }
     }
   }
@@ -31,7 +35,7 @@ export function prepareRouteNames(stations,lines) {
     }
     function words(text){
       let last=0;
-      for(const m of text.matchAll(pattern)){parts.push(text.slice(last,m.index));token(m[0],false);last=m.index+m[0].length;}
+      if(spellings.size)for(const m of text.matchAll(pattern)){parts.push(text.slice(last,m.index));token(m[0],false);last=m.index+m[0].length;}
       parts.push(text.slice(last));
     }
     const looseEndpoint={

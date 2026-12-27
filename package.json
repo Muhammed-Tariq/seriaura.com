@@ -2,6 +2,11 @@
   "name": "seriaura-site",
   "private": true,
   "scripts": {
+    "start": "node tools/serve.cjs",
+    "build": "node tools/build-site.cjs",
+    "preview": "node tools/serve.cjs --built",
+    "measure": "node tools/measure-site.cjs",
+    "test:styles": "node tools/verify-styles.cjs",
     "sync:blog": "node tools/sync-substack.cjs",
     "test:blog": "node tools/verify-blog.cjs",
     "test:rail": "node tools/verify-rail.cjs",
@@ -9,8 +14,10 @@
   },
   "dependencies": {
     "cheerio": "1.2.0",
+    "esbuild": "0.27.3",
     "fast-xml-parser": "5.11.2",
-    "sanitize-html": "2.18.0"
+    "sanitize-html": "2.18.0",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "playwright": "1.63.0"

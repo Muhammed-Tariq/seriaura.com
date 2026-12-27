@@ -14,7 +14,7 @@ assert.deepEqual(frameAt(20000),frameAt(0));
 
 function environment(markup){
  const $=cheerio.load(markup),cache=new WeakMap(),frames=new Map(),timers=new Map(),docEvents=new Map(),observers=[];
- let now=0,next=0;
+ let now=0,next=0,layoutReads=0;
  const listen=(map,name,fn)=>{if(!map.has(name))map.set(name,new Set());map.get(name).add(fn);};
  function wrap(node){
   if(!node)return null;if(cache.has(node))return cache.get(node);
@@ -27,13 +27,14 @@ function environment(markup){
    addEventListener:(n,fn)=>listen(events,n,fn),removeEventListener:(n,fn)=>events.get(n)?.delete(fn),
    dispatch:(n,event={})=>events.get(n)?.forEach(fn=>fn(event)),
    append:child=>$(node).append(child.node),before:child=>$(node).before(child.node),remove:()=>$(node).remove(),
-   getBoundingClientRect:()=>({left:10,top:20,width:300,height:75}),matches:()=>true
+   get clientWidth(){layoutReads++;return 300;},get clientHeight(){layoutReads++;return 75;},
+   getBoundingClientRect(){layoutReads++;return {left:10,top:20,width:300,height:75};},matches:()=>true
   };cache.set(node,el);return el;
  }
  const document={currentScript:{src:'http://localhost/brighton-showcase.js'},hidden:false,querySelectorAll:s=>$(s).toArray().map(wrap),createElement:tag=>wrap($('<'+tag+'>')[0]),addEventListener:(n,fn)=>listen(docEvents,n,fn),removeEventListener:(n,fn)=>docEvents.get(n)?.delete(fn)};
  const motionEvents=new Set(),motion={matches:false,addEventListener:(n,fn)=>motionEvents.add(fn),removeEventListener:(n,fn)=>motionEvents.delete(fn)};
  const scope={window:{},document,URL,setTimeout:(fn,delay)=>{timers.set(++next,{fn,at:now+delay});return next;},clearTimeout:id=>timers.delete(id),matchMedia:()=>motion,performance:{now:()=>now},requestAnimationFrame:fn=>{frames.set(++next,fn);return next;},cancelAnimationFrame:id=>frames.delete(id),IntersectionObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}},ResizeObserver:class{observe(){}}};
- return {$,scope,frames,observers,wrap,advance(ms){const until=now+ms;while(now<until){now=Math.min(until,now+16);for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.fn();}const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}},motion(value){motion.matches=value;motionEvents.forEach(fn=>fn());},hidden(value){document.hidden=value;docEvents.get('visibilitychange')?.forEach(fn=>fn());}};
+ return {$,scope,frames,observers,wrap,get layoutReads(){return layoutReads;},advance(ms){const until=now+ms;while(now<until){now=Math.min(until,now+16);for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.fn();}const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn(now));}},motion(value){motion.matches=value;motionEvents.forEach(fn=>fn());},hidden(value){document.hidden=value;docEvents.get('visibilitychange')?.forEach(fn=>fn());}};
 }
 const e=environment('<div class="countdown-event"><h3><a class="event-logo"><img></a></h3><div class="countdown-values"></div></div>');
 vm.runInNewContext(fs.readFileSync('brighton-showcase.js','utf8'),e.scope);
@@ -56,14 +57,19 @@ show.destroy();assert.equal(e.frames.size,0);assert.equal(e.$('.brighton-identit
 const r=environment('<a class="brand"><span class="brand-crop"><img class="logo-white"><img class="logo-orange"></span></a><div class="primary-specimen"><img class="specimen-mark"><img class="specimen-mark primary-orange"></div>');
 const orange=r.wrap(r.$('.logo-orange')[0]);
 orange.complete=false;orange.naturalWidth=0;
-vm.runInNewContext(fs.readFileSync('brand-reveal.js','utf8'),r.scope);
+const footer=fs.readFileSync('footer.js','utf8');
+const reveal=footer.slice(footer.indexOf('  function mountBrandReveals()'),footer.indexOf('  mountBrandReveals();'));
+vm.runInNewContext(reveal+'\nmountBrandReveals();',r.scope);
 assert.equal(r.$('.radial-brand').length,2);
+assert.equal(r.layoutReads,0,'Mounting the idle logos does not force layout');
 const brand=r.wrap(r.$('.brand')[0]),crop=brand.querySelector('.brand-crop'),ink=brand.querySelector('.radial-ink'),base=brand.querySelector('.radial-base');
 const enter=()=>crop.dispatch('pointerenter',{pointerType:'mouse',clientX:40,clientY:35});
 enter();r.advance(400);assert.equal(base.style.opacity,'1','An early hover keeps the white logo visible');
 assert.equal(ink.style.opacity,'0');
 orange.complete=true;orange.naturalWidth=2000;orange.dispatch('load');
+const beforeReveal=r.layoutReads;
 r.advance(200);assert.match(ink.style.maskImage,/at 10% 20%/);
+assert.equal(r.layoutReads,beforeReveal,'Reveal frames reuse the pointer-entry measurements');
 const midway=ink.style.maskImage;crop.dispatch('pointerleave',{clientX:310,clientY:60});assert.equal(ink.style.maskImage,midway,'No jump on leave');
 r.advance(64);assert.notEqual(ink.style.maskImage,midway);const retreat=ink.style.maskImage;
 crop.dispatch('pointerenter',{pointerType:'mouse',clientX:300,clientY:70});

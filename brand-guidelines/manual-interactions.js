@@ -36,15 +36,15 @@
     const live = paragraph.querySelector('.phrase-live');
     const original = button.querySelector('.swap-original');
     const alternative = button.querySelector('.swap-alternative');
-    const oldHeight = paragraph.getBoundingClientRect().height;
     const ghost = !immediate && !reducedMotion.matches ? live.cloneNode(true) : null;
+    const oldHeight = ghost && paragraph.getBoundingClientRect().height;
     button.setAttribute('aria-pressed', String(active));
     button.setAttribute('aria-label', (active ? alternative : original).textContent);
     original.hidden = active;
     alternative.hidden = !active;
     original.setAttribute('aria-hidden', String(active));
     alternative.setAttribute('aria-hidden', String(!active));
-    if (immediate || reducedMotion.matches) return;
+    if (!ghost) return;
     const duration = 200;
     const options = {duration, easing: 'cubic-bezier(.22,.68,0,1)', fill: 'both'};
     const animations = [];
@@ -107,7 +107,9 @@
     });
   });
   window.addEventListener('resize', () => paragraphs.forEach(finish));
-  reducedMotion.addEventListener('change', () => paragraphs.forEach(finish));
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) paragraphs.forEach(finish);
+  });
 
   document.querySelectorAll('.example[data-corrected-label]').forEach(figure => {
     const art = figure.querySelector('.example-art');
@@ -119,6 +121,7 @@
       document.querySelectorAll('#partners .partner-equal .example-art > img').forEach(image => after.append(image.cloneNode(true)));
     } else {
       const image = document.createElement('img');
+      image.loading = 'lazy';
       image.src = '../assets/brand/logo.png'; image.alt = ''; image.width = 1886; image.height = 474;
       image.className = 'specimen-mark'; after.append(image);
     }
@@ -127,8 +130,9 @@
       const six = figure.classList.contains('six-hearts');
       const swap = figure.classList.contains('wrong-order');
       const missingAll = figure.classList.contains('missing-hearts');
-      // Each pixel heart is 72 units wide, with its neighbour 104 units away.
-      const hearts = [595,699,803,907,1011,1115,1219].map((x,index) => {
+      // Seven slots share three distinct pixel crops from the source mark.
+      const hearts = [1,2,3,2,1,2,1].map((crop,index) => {
+        const x = 595 + 104 * index;
         let effect = '', delay = 0;
         if (missingAll || (cutAura && (index < 2 || index > 4))) {
           effect = 'new-heart';
@@ -143,13 +147,13 @@
         } else if (swap && (index === 1 || index === 5)) {
           effect = index === 1 ? 'swap-left' : 'swap-right';
         }
-        return `<img class="rebuild-heart ${effect}" src="../assets/brand/heart-${index+1}.png" alt="" width="72" height="72" style="left:${x/1886*100}%;--pop-delay:${delay}ms">`;
+        return `<img class="rebuild-heart ${effect}" loading="lazy" src="../assets/brand/heart-${crop}.png" alt="" width="72" height="72" style="left:${x/1886*100}%;--pop-delay:${delay}ms">`;
       }).join('');
       // Two complementary clips of the same heart occupy one slot until it breaks.
       const broken = six ? ['left','right'].map(side =>
-        `<img class="rebuild-heart broken-${side}" src="../assets/brand/heart-4.png" alt="" width="72" height="72" style="left:${959/1886*100}%">`).join('') : '';
+        `<img class="rebuild-heart broken-${side}" loading="lazy" src="../assets/brand/heart-2.png" alt="" width="72" height="72" style="left:${959/1886*100}%">`).join('') : '';
       const letters = cutAura ? [['a',735,410],['u',1145,375],['ra',1520,366]].map(([name,x,width],index) =>
-        `<img class="typed-glyph" src="../assets/brand/glyph-${name}.png" alt="" width="${width}" height="367" style="left:${x/1886*100}%;width:${width/1886*100}%;--type-delay:${.13+index*.09}s">`).join('') : '';
+        `<img class="typed-glyph" loading="lazy" src="../assets/brand/glyph-${name}.png" alt="" width="${width}" height="367" style="left:${x/1886*100}%;width:${width/1886*100}%;--type-delay:${.13+index*.09}s">`).join('') : '';
       before.innerHTML = `<div class="logo-rebuild"><img class="rebuild-word" src="../assets/brand/logo.png" alt="Seriaura lettering" width="1886" height="474">${letters}${hearts}${broken}</div>`;
     }
     if (figure.classList.contains('recolouring')) {
@@ -196,35 +200,52 @@
     });
   });
 
-  // Count presses, even when the player combines a burst into a single sound.
-  const name = document.querySelector('#naming .pronunciation[href$="/seriaura-emma.wav"]');
+  // Count each name separately, even if playback coalesces several presses.
   const why = document.querySelector('.naming-why');
-  let presses = [], hideWhy;
-  name.addEventListener('click', () => {
-    const now = performance.now();
-    presses = presses.filter(time => now - time < 3000);
-    presses.push(now);
-    if (presses.length < 3 && why.getAttribute('aria-hidden') === 'true') return;
-    why.setAttribute('aria-hidden', 'false');
-    clearTimeout(hideWhy);
-    hideWhy = setTimeout(() => why.setAttribute('aria-hidden', 'true'), 4200);
+  let hideWhy;
+  document.querySelectorAll('#naming [data-why]').forEach(name => {
+    let older = -Infinity, last = -Infinity;
+    name.addEventListener('click', () => {
+      const now = performance.now();
+      const repeated = now - older < 3000;
+      older = last;
+      last = now;
+      if (!repeated && why.getAttribute('aria-hidden') === 'true') return;
+      why.setAttribute('aria-hidden', 'false');
+      clearTimeout(hideWhy);
+      hideWhy = setTimeout(() => why.setAttribute('aria-hidden', 'true'), 4200);
+    });
   });
 
   const trigger = document.querySelector('.bard-email');
   const warning = document.querySelector('#bard-warning');
   const sirenAudio = document.createElement('audio');
   sirenAudio.className = 'warning-audio';
+  sirenAudio.preload = 'none';
   sirenAudio.src = '../assets/brand/missile-alert-original-light.wav';
   sirenAudio.volume = .6;
   sirenAudio.loop = true;
-  sirenAudio.preload = navigator.connection?.saveData ? 'none' : 'auto';
   document.body.append(sirenAudio);
+  if (!navigator.connection?.saveData && 'IntersectionObserver' in window) {
+    const warmAlarm = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      warmAlarm.disconnect();
+      sirenAudio.preload = 'auto';
+    }, {rootMargin:'600px'});
+    warmAlarm.observe(trigger);
+  }
   let warningFrame;
   const syncWarning = () => {
-    const on = reducedMotion.matches || (!sirenAudio.paused && (window.BARD_ALARM_CUES || []).some(([start,end]) => sirenAudio.currentTime >= start && sirenAudio.currentTime < end));
-    warning.dataset.pulse = on ? 'on' : 'off';
-    if (warning.open) warningFrame = requestAnimationFrame(syncWarning);
+    const time = sirenAudio.currentTime;
+    const on = reducedMotion.matches || (!sirenAudio.paused && window.BARD_ALARM_CUES?.some(([start,end]) => time >= start && time < end));
+    const pulse = on ? 'on' : 'off';
+    if (warning.dataset.pulse !== pulse) warning.dataset.pulse = pulse;
+    if (warning.open && !reducedMotion.matches) warningFrame = requestAnimationFrame(syncWarning);
   };
+  reducedMotion.addEventListener('change', () => {
+    cancelAnimationFrame(warningFrame);
+    if (warning.open && !document.hidden) syncWarning();
+  });
   function silence() {
     cancelAnimationFrame(warningFrame); warning.dataset.pulse = 'off';
     sirenAudio.pause(); sirenAudio.currentTime = 0;

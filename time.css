@@ -1,6 +1,10 @@
-@font-face{font-family:'Space Grotesk';src:url('assets/fonts/SpaceGrotesk-SemiBold.ttf') format('truetype');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url('assets/fonts/SpaceGrotesk-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
 .counting-page{max-width:1080px}
 .counting-page h1{text-align:left}
+/* Keep the final minute's scrollbar state through both snapshots. Restoring
+   overflow inside the View Transition callback can crash WebKit. */
+html[data-countdown-change=finish]{overflow:hidden}
+html[data-countdown-change=finish] body{padding-inline-end:var(--scrollbar-width,0px)}
 .time-notes{--clock-unit:1px;--clock-red:#ba3048;display:flex;flex-direction:column;align-items:center;width:100%;font-family:'Space Grotesk',sans-serif;font-weight:400;font-size:17px;line-height:1.3;text-align:center}
 .time-stats,.countdown-events{width:100%;display:grid;column-gap:32px}
 .time-stats{grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr)}
@@ -219,6 +223,9 @@
 .countdown-event.is-next h3{display:flex;justify-content:center;align-items:center;height:auto;container-type:normal}
 .countdown-event.is-next .event-logo{display:inline-flex;width:fit-content;height:auto!important;min-height:0;padding:0}
 .time-notes .countdown-event.is-next .event-logo img{width:auto;height:auto;max-width:min(45vw,260px);max-height:92px}
+/* Give WebKit a definite height for this square, viewBox-only SVG so the
+   link has the same width as its icon. Responsive max-heights still apply. */
+.time-notes .is-next[data-event=tmua] .event-logo img{height:104px}
 .completed-events .countdown-event[data-event=tmua] h3{padding-left:12px}
 .completed-events .countdown-event[data-event=tmua] .event-logo{width:fit-content;height:auto;padding:0}
 .completed-events .countdown-event[data-event=tmua] .event-logo img{width:auto;max-width:100%;max-height:88px}

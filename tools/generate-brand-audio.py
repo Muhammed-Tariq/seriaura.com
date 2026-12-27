@@ -1,8 +1,11 @@
-"""Rebuild local brand audio. Install numpy, kokoro-onnx and soundfile; set KOKORO_MODEL_DIR to the model folder."""
+"""Rebuild brand audio. --alarm-only needs NumPy and FFmpeg. For names, also
+install kokoro-onnx and soundfile and set KOKORO_MODEL_DIR to the model folder.
+"""
+import argparse
 from pathlib import Path
 import os
+import subprocess
 import sys
-import tempfile
 import wave
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,16 +13,41 @@ sys.path.insert(0, str(ROOT / '.tooling/phoneme-tts'))
 import numpy as np
 
 
+def quiet_alarm_gaps(sound, rate):
+    """Suppress chatter, rumble and hiss between the four recorded blasts."""
+    def ease(x):
+        u = np.clip(x, 0, 1)
+        return u * u * (3 - 2 * u)
+
+    # These resonances recur in all four tails. Keep the echo intact, with
+    # 60 Hz shoulders around each protected band to avoid ringing.
+    freq = np.fft.rfftfreq(len(sound), 1 / rate)
+    bands = [(840, 118), (1185, 140), (1700, 330), (2216, 157), (2565, 150), (5100, 160)]
+    protected = np.maximum.reduce([
+        ease((radius - abs(freq - center)) / 60) for center, radius in bands
+    ])
+    floor = .055 + .23 * ease((freq - 660) / 175) - .07 * ease((freq - 5500) / 300)
+    noise = np.fft.irfft(np.fft.rfft(sound) * (1 - protected) * (1 - floor))
+
+    # Match brand-guidelines/warning-cues.js. Leave every sample of the
+    # sounding windows untouched. Crossfade only the noise at either edge.
+    t = np.arange(len(sound)) % rate / rate
+    gap = ease((t - .675) / .046) * ease((1 - t) / .008)
+    cleaned = sound - gap * noise
+    assert np.array_equal(cleaned[t < .675], sound[t < .675])
+    return cleaned
+
+
 def alarm():
-    import subprocess
     source = ROOT / 'assets/brand/missile-alert-loop.mp3'
-    decoded = ROOT / '.preview-refresh/missile-original.f32'
-    subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-i',str(source),
-                    '-ac','1','-ar','24000','-f','f32le',str(decoded)],check=True)
-    rate=24000
-    recording=np.fromfile(decoded,dtype='<f4').astype(float)
-    # Phase-preserving cleanup with a strict attenuation floor. The final dry/wet
-    # mix can attenuate any frequency by at most 4%, retaining the original punch.
+    rate = 24000
+    decoded = subprocess.check_output([
+        'ffmpeg', '-loglevel', 'error', '-i', str(source),
+        '-ac', '1', '-ar', str(rate), '-f', 'f32le', 'pipe:1'
+    ])
+    recording = np.frombuffer(decoded, dtype='<f4').astype(float)
+    assert len(recording) == 4 * rate, 'Alarm timing changed. Check the cue windows.'
+    # Reproduce the site's original mix before cleaning just the gaps.
     size,hop=2048,256
     window=np.hanning(size)
     padded=np.pad(recording,(size,size))
@@ -35,13 +63,14 @@ def alarm():
         weight[start:start+size]+=window**2
     cleaned=(restored/np.maximum(weight,1e-9))[size:size+len(recording)]
     sound=(recording*.8+cleaned*.2)*.68
+    difference=np.sqrt(np.mean((sound-recording*.68)**2))/np.sqrt(np.mean((recording*.68)**2))
+    assert difference<.015,'The base mix must remain extremely close to the original'
+    sound = quiet_alarm_gaps(sound, rate)
     output=ROOT / 'assets/brand/missile-alert-original-light.wav'
     with wave.open(str(output),'wb') as wav:
         wav.setparams((1,2,rate,len(sound),'NONE','not compressed'))
         wav.writeframes((np.clip(sound,-1,1)*32767).astype('<i2').tobytes())
-    difference=np.sqrt(np.mean((sound-recording*.68)**2))/np.sqrt(np.mean((recording*.68)**2))
-    assert difference<.015,'Cleanup must remain extremely close to the original'
-    print(f'{output.name}: original recording, {difference*100:.3f}% RMS processing difference, lower volume')
+    print(f'{output.name}: 4 seconds, original mix with reduced noise between pulses')
 
 
 def names():
@@ -62,5 +91,9 @@ def names():
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--alarm-only', action='store_true', help='Skip speech generation')
+    args = parser.parse_args()
     alarm()
-    names()
+    if not args.alarm_only:
+        names()

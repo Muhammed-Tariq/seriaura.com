@@ -1,6 +1,14 @@
 /* Hide only when JavaScript is available; always recover from slow assets. */
 (() => {
   const root = document.documentElement;
+  const art = new URL('assets/text-art.txt', document.currentScript.src);
+  let artwork;
+  // The ribbon, page texture and optional editor sample share one text source.
+  window.siteArtwork = () => artwork ??= fetch(art).then(response => {
+    if (!response.ok) throw Error('Text artwork unavailable');
+    return response.text();
+  }).then(text => text.replace(/\s+/g, ' ').trim());
+  if (document.currentScript.hasAttribute('data-artwork')) window.siteArtwork().catch(()=>{});
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.classList.add('site-loading');
   root.classList.add('navigation-pending');

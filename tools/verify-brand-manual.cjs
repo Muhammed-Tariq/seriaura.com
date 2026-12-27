@@ -8,10 +8,10 @@ const {createServer} = require('./serve.cjs');
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const [name, engine, options] of [
-      ['edge', chromium, {channel: 'msedge'}],
-      ['webkit', webkit, {executablePath:process.env.WEBKIT_EXECUTABLE_PATH}]
-    ]) {
+    const channel = process.env.BROWSER_CHANNEL || 'msedge';
+    const engines = [[channel, chromium, {channel}]];
+    if (!process.argv.includes('--chromium-only')) engines.push(['webkit', webkit, {executablePath:process.env.WEBKIT_EXECUTABLE_PATH}]);
+    for (const [name, engine, options] of engines) {
       const browser = await engine.launch(options);
       try {
         const context = await browser.newContext({reducedMotion: 'reduce'});
@@ -77,6 +77,7 @@ const {createServer} = require('./serve.cjs');
         assert.deepEqual(await protectedMark.boundingBox(), homePosition);
         assert.deepEqual(await handle.boundingBox(), partnerStart);
         const palette = page.locator('.colour-regions');
+        assert.equal(await page.locator('.colour-proof figcaption').count(), 0, 'No caption below the diagram');
         assert.deepEqual(await palette.locator('code').allTextContents(), ['#F1F0ED', '#FF8B19', '#1B1B1B']);
         const copied = await palette.evaluate(async region => {
           const codes = [];
@@ -89,6 +90,8 @@ const {createServer} = require('./serve.cjs');
           return codes;
         });
         assert.deepEqual(copied, await palette.locator('code').allTextContents());
+        assert.equal(await palette.locator('.copied').textContent(), '#1B1B1B');
+        assert.equal(await page.locator('.colour-status').textContent(), 'Copied #1B1B1B.');
         const primary = page.locator('.primary-specimen');
         const orangeLayer = primary.locator('.radial-ink');
         await primary.hover();
@@ -135,6 +138,11 @@ const {createServer} = require('./serve.cjs');
         assert.equal(new Set(clips).size, 4, 'Every pronunciation control plays a distinct local clip');
         const why = page.locator('.naming-why');
         assert.equal(await why.getAttribute('aria-hidden'), 'true', 'Trying each recording once is fine');
+        await page.locator('#naming .pronunciation[href$="/sewiauwa-emma.wav"]').click({clickCount:3});
+        assert.equal(await why.getAttribute('aria-hidden'), 'false', 'Repeated Sewiauwa presses reveal Why');
+        assert.equal(await why.innerText(), 'Why');
+        assert.equal(await why.evaluate(el => getComputedStyle(el).opacity), '1');
+        await page.waitForFunction(() => document.querySelector('.naming-why').getAttribute('aria-hidden') === 'true', null, {timeout:6000});
         await page.locator('#naming .pronunciation').first().click({clickCount:3});
         assert.equal(await why.getAttribute('aria-hidden'), 'false', 'Repeated presses reveal why');
         const trigger = page.locator('.bard-email'), warning = page.locator('#bard-warning');
@@ -177,11 +185,21 @@ const {createServer} = require('./serve.cjs');
         await page.emulateMedia({reducedMotion:'reduce'});
         await page.waitForFunction(()=>document.querySelector('#bard-warning').dataset.pulse==='on');
         await page.screenshot({path:`.preview-refresh/manual-warning-${name}.png`});
+        // In WebKit a fresh media query can reflect the emulated value before
+        // the page's existing MediaQueryLists receive their change event.
+        const motion = await page.evaluateHandle(() => matchMedia('(prefers-reduced-motion: reduce)'));
         await page.emulateMedia({reducedMotion:'no-preference'});
         await page.mouse.click(5,5);
+        await page.waitForFunction(query => !query.matches && !document.querySelector('#bard-warning').open &&
+          document.activeElement === document.querySelector('.bard-email'), motion);
+        await motion.dispose();
         const animatedSwap = page.locator('.phrase-live:not(.phrase-ghost) .copy-swap').first();
-        await page.keyboard.press('Tab'); await animatedSwap.focus();
-        assert(await animatedSwap.evaluate(element=>element.closest('p').getAnimations({subtree:true}).length>0),'Crossfade animates');
+        // Observe the 200 ms crossfade in the same task as activation, even
+        // if the browser takes longer than that to hand control back.
+        assert(await animatedSwap.evaluate(element => {
+          element.click();
+          return element.closest('p').getAnimations({subtree:true}).length > 0;
+        }), 'Crossfade animates');
         await animatedSwap.evaluate(element=>Promise.allSettled(element.closest('p').getAnimations({subtree:true}).map(animation=>animation.finished)));
         await page.screenshot({path:`.preview-refresh/manual-crossfade-${name}.png`});
         await animatedSwap.press('Escape'); await animatedSwap.evaluate(element=>element.blur());

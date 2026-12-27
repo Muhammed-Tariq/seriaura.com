@@ -12,12 +12,12 @@ try{for(const [name,engine,opts] of [['edge',chromium,{channel:'msedge'}],['webk
  for(const width of [390,768,1440]){
   await page.setViewportSize({width,height:900});await page.waitForTimeout(100);
   await page.locator('.options-maximize').click();assert(await panel.evaluate(el=>el.getAnimations().length>0));await settle();
-  let b=await panel.boundingBox();assert(Math.abs((width>1100?b.width:b.height)-(width>1100?width/2-12:438))<2,JSON.stringify(b));assert(b.x>=0&&b.y>=0&&b.x+b.width<=width);
-  await panel.screenshot({path:'.preview-refresh/options-half-'+name+'-'+width+'.png'});
+  let b=await panel.boundingBox();assert(Math.abs(b.width-(width>1100?width/2-12:width-16))<2 && Math.abs(b.height-884)<2,JSON.stringify(b));assert(b.x>=0&&b.y>=0&&b.x+b.width<=width);
+  await panel.screenshot({path:'.preview-refresh/options-maximized-'+name+'-'+width+'.png'});
   await page.locator('.options-minimize').click();await panel.waitFor({state:'hidden'});assert(await page.locator('.options-dock').isVisible());
   const dock=await page.locator('.options-dock').boundingBox();assert(dock.height<45&&Math.abs(dock.y+dock.height-900)<1);
   await page.locator('.options-dock').click();await settle();assert(await panel.isVisible());assert(!(await page.locator('.options-dock').isVisible()));
-  b=await panel.boundingBox();assert(Math.abs((width>1100?b.width:b.height)-(width>1100?width/2-12:438))<2);
+  b=await panel.boundingBox();assert(Math.abs(b.width-(width>1100?width/2-12:width-16))<2 && Math.abs(b.height-884)<2);
   await page.locator('.options-maximize').click();await settle();assert(!(await panel.evaluate(el=>el.classList.contains('is-maximized'))));
  }
  await page.locator('.options-minimize').click();await page.waitForTimeout(80);await page.locator('.options-dock').click();await settle();assert(await panel.isVisible());
@@ -38,7 +38,7 @@ try{for(const [name,engine,opts] of [['edge',chromium,{channel:'msedge'}],['webk
  assert(parseFloat(closing.frames.at(-1).maskPosition)<parseFloat(closing.frames[0].maskPosition));assert.deepEqual(await page.locator('.history-menu').boundingBox(),beforeClose);
  await page.screenshot({path:'.preview-refresh/history-horizontal-close-'+name+'.png'});
  await page.locator('.history-reveal').evaluate(el=>el.getAnimations()[0].play());await page.locator('.history-menu').waitFor({state:'hidden'});
- const link=page.locator('#intro-copy a[href="writings/why-im-an-atheist/"]');assert.equal(await link.locator('svg path').getAttribute('d'),'M2.5 13.5 12 4M4 4h8v8');
+ const link=page.locator('#intro-copy a[href="writings/why-im-an-atheist/"]');assert.equal(await link.locator('svg path').getAttribute('d'),'M2 16 14 4M6 4h8v8');
  await page.locator('.site-footer').scrollIntoViewIfNeeded();
  for(let i=0;i<3;i++){const colours=await page.locator('.social-links .social-link').evaluateAll(els=>els.map(el=>getComputedStyle(el).color));assert(colours.every(c=>c==='rgb(201, 198, 193)'),colours.join(','));await page.locator('.social-page').click();await page.waitForTimeout(600);}
  await page.goto(base+'/brand-guidelines/');await page.evaluate(()=>document.fonts.ready);

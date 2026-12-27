@@ -23,6 +23,9 @@ assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),config.birth),18);
 assert.ok(ageInYears(epoch('2026-04-09T05:59:59.999Z'),config.birth)<18);
 assert.equal(ageInYears(epoch('2027-10-09T06:00:00Z'),config.birth),19.5,'Leap birthday year has 366 days');
 assert.equal(ageInYears(epoch('2028-04-09T06:00:00Z'),config.birth),20);
+assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),config.birth),18,'A clock jump back restores the right birthday interval');
+assert.equal(ageInYears(epoch('2026-04-09T06:00:00Z'),'2010-04-09T06:00:00Z'),16,'Changing the birth date resets the interval');
+assert.equal(gapPercent(epoch(config.gapStart)+235*day,epoch(config.gapStart),epoch(config.gapEnd)),50);
 for (const [id,utc] of [
   ['tmua','2026-10-13T12:00:00Z'],
   ['oxford','2026-12-14T12:00:00Z'],
@@ -36,6 +39,7 @@ for (const [id,utc] of [
   assert.equal(epoch(event.at),epoch(utc),'UK daylight-saving offset');
   assert.deepEqual(remaining(epoch(utc)-90061000,event.at),{days:1,hours:1,minutes:1,seconds:1,started:false});
   assert.deepEqual(remaining(epoch(utc)-1,event.at),{days:0,hours:0,minutes:0,seconds:1,started:false});
+  assert.deepEqual(remaining(epoch(utc)-1,epoch(event.at)),remaining(epoch(utc)-1,event.at));
   assert.deepEqual(remaining(epoch(utc),event.at),{days:0,hours:0,minutes:0,seconds:0,started:true});
   assert.deepEqual(remaining(epoch(utc)+1000,event.at),{days:0,hours:0,minutes:0,seconds:0,started:true});
 }
@@ -43,8 +47,16 @@ for (const elapsed of [-1,0,1,86399999,86400000,9*day,10*day,100*day]) assert.eq
 console.log('Date boundaries, leap years, and UK offsets passed.');
 
 const {chromium,webkit} = require('playwright');
+const {createServer} = require('./serve.cjs');
 (async()=>{
   fs.mkdirSync(path.join(__dirname,'../.preview-refresh'),{recursive:true});
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try { await verifyBrowsers(`http://127.0.0.1:${server.address().port}/`); }
+  finally {await new Promise(resolve => server.close(resolve));}
+})().catch(error=>{console.error(error);process.exitCode=1;});
+
+async function verifyBrowsers(base) {
   const engines = [[chromium, {channel:process.env.BROWSER_CHANNEL || 'msedge'}]];
   if (!process.argv.includes('--chromium-only')) engines.push([webkit, {executablePath:process.env.WEBKIT_EXECUTABLE_PATH}]);
   for (const [engine,options] of engines) {
@@ -53,7 +65,7 @@ const {chromium,webkit} = require('playwright');
       const page = await browser.newPage({viewport:{width:1920,height:1080},timezoneId:'America/Los_Angeles'});
       const errors=[]; page.on('pageerror',error=>errors.push(error.message));
       await page.clock.install({time:new Date('2026-09-30T12:00:00Z')});
-      await page.goto('http://127.0.0.1:4173/');
+      await page.goto(base);
       await page.waitForFunction(()=>document.documentElement.classList.contains('entrance-complete'));
       assert.equal(await page.locator('.time-notes').count(),0,'Countdown sidebar removed from Home');
       assert.equal(await page.locator('script[src="time.js"],link[href="time.css"]').count(),0,'Home no longer loads the countdown code');
@@ -126,7 +138,14 @@ const {chromium,webkit} = require('playwright');
       const orbit = await trail();
       const age = await page.locator('[data-exact-age]').innerText();
       const gap = Number(await page.locator('[data-gap-percent]').innerText());
+      await page.evaluate(()=>{
+        window.progressWrites=0;
+        window.progressObserver=new MutationObserver(records=>{window.progressWrites+=records.length;});
+        window.progressObserver.observe(document.querySelector('.gap-horizon progress'),{attributeFilter:['value']});
+      });
       await page.clock.runFor(4500);
+      const writes=await page.evaluate(()=>{window.progressObserver.disconnect();return window.progressWrites;});
+      assert.ok(writes>=1 && writes<=3, `Progress only repaints with its five-decimal number, got ${writes} updates`);
       const gapIncrement = Number(await page.locator('[data-gap-percent]').innerText())-gap;
       assert.ok(gapIncrement>0&&gapIncrement<=0.000021,'Five-decimal gap percentage advances over time');
       await page.clock.runFor(250);
@@ -172,7 +191,7 @@ const {chromium,webkit} = require('playwright');
           const image=document.querySelector('[data-event="tmua"] img').getBoundingClientRect();
           const values=document.querySelector('.is-next .countdown-values').getBoundingClientRect();
           const columnCentre=next.left+next.width/2;
-          return {overflow:document.documentElement.scrollWidth>innerWidth,inside:boxes.every(box=>box.left>=0&&box.right<=innerWidth),separate:panel.top>=heading.bottom,centred:Math.abs(stats.left+stats.width/2-centre)<1,grid:others.every((box,i)=>box.top>=next.bottom&&others.slice(i+1).every(other=>box.right<=other.left+1||other.right<=box.left+1||box.bottom<=other.top+1||other.bottom<=box.top+1)),fillsPage:Math.abs(document.querySelector('.countdown-events').getBoundingClientRect().width-panel.width)<1,artContained:image.top>=art.top-1&&image.bottom<=art.bottom+1,artClear:((art.right+20<=values.left)||(art.bottom+20<=values.top))&&image.left>=art.left-1&&image.right<=art.right+1,clockCentred:innerWidth<1400||Math.abs(values.left+values.width/2-columnCentre)<1};
+          return {overflow:document.documentElement.scrollWidth>innerWidth,inside:boxes.every(box=>box.left>=0&&box.right<=innerWidth),separate:panel.top>=heading.bottom,centred:Math.abs(stats.left+stats.width/2-centre)<1,grid:others.every((box,i)=>box.top>=next.bottom&&others.slice(i+1).every(other=>box.right<=other.left+1||other.right<=box.left+1||box.bottom<=other.top+1||other.bottom<=box.top+1)),fillsPage:Math.abs(document.querySelector('.countdown-events').getBoundingClientRect().width-panel.width)<1,artContained:image.width>0&&image.height>0&&image.top>=art.top-1&&image.bottom<=art.bottom+1,artClear:((art.right+20<=values.left)||(art.bottom+20<=values.top))&&image.left>=art.left-1&&image.right<=art.right+1,clockCentred:innerWidth<1400||Math.abs(values.left+values.width/2-columnCentre)<1};
         });
         assert.deepEqual(layout,{overflow:false,inside:true,separate:true,centred:true,grid:true,fillsPage:true,artContained:true,artClear:true,clockCentred:true},`${engine.name()} ${width}`);
         if([1920,1001,900,390].includes(width)) await page.screenshot({path:path.join(__dirname,`../.preview-refresh/time-${engine.name()}-${width}.png`)});
@@ -198,6 +217,9 @@ const {chromium,webkit} = require('playwright');
       assert.equal(completedStyle.duration,'5s');
       assert.match(completedStyle.background,/75, 154, 112/,'Completed border is green');
       assert.equal(await page.locator('[data-event="oxford"] .countdown-clock').isVisible(),true);
+      const oxfordSeconds = await page.locator('[data-event="oxford"] [data-seconds]').evaluate(el=>[Date.now(),Number(el.textContent)]);
+      const untilOxford = remaining(oxfordSeconds[0],config.events.find(event=>event.id==='oxford').at);
+      assert.ok((oxfordSeconds[1]-untilOxford.seconds+60)%60<=1,'A newly featured clock catches up before display');
       assert.equal(await page.locator('.time-notes').getAttribute('data-pulse'),'original','Effect resets for the next event');
       assert.ok(await page.evaluate(()=>document.querySelector('[data-event="oxford"]').getBoundingClientRect().bottom<=document.querySelector('[data-event="tmua"]').getBoundingClientRect().top),'New nearest event moves to the top');
       assert.equal(await page.locator('[data-event="oxford"] .countdown-frame').evaluate(el=>getComputedStyle(el).animationDuration),'3s');
@@ -294,4 +316,4 @@ const {chromium,webkit} = require('playwright');
       console.log(`${engine.name()}: responsive layout, ticking, next-event handover, reduced motion and offscreen pause passed.`);
     } finally {await browser.close();}
   }
-})().catch(error=>{console.error(error);process.exitCode=1;});
+}

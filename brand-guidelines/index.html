@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <link rel="preload" as="image" fetchpriority="high" href="../assets/logo.png">
+  <link rel="preload" as="image" fetchpriority="high" href="../assets/brand/logo.png">
   <script src="../entrance.js"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#1b1b1b">
@@ -18,7 +18,6 @@
   <link rel="stylesheet" href="../mediaqueries.css">
   <link rel="stylesheet" href="../footer.css">
   <link rel="stylesheet" href="../info-pages.css">
-  <link rel="stylesheet" href="../article-arcs.css">
   <link rel="stylesheet" href="../image-preview.css">
   <link rel="stylesheet" href="manual-navigation.css">
   <link rel="stylesheet" href="brand-guidelines.css">
@@ -28,8 +27,6 @@
   <link rel="stylesheet" href="../pronunciation.css">
   <script src="../pronunciation.js" defer></script>
   <script src="../site-options.js"></script>
-  <script src="../ribbon-renderer.js" defer></script>
-  <script src="../article-arcs.js" defer></script>
   <script src="../sidebar.js" defer></script>
   <script src="manual-navigation.js" defer></script>
   <script src="logo-clearspace.js" defer></script>
@@ -45,7 +42,7 @@
 <body class="info-layout brand-guidelines">
   <a class="skip-link" href="#guidelines">Skip to guidelines</a>
   <!-- Brand copy and examples. -->
-  <main id="guidelines" class="brand-page" tabindex="-1" data-arc-page>
+  <main id="guidelines" class="brand-page" tabindex="-1">
     <div class="info-page reference-page brand-navigation">
       <a class="back-home" href="../home">Home</a>
     </div>
@@ -68,7 +65,7 @@
 
           <section id="logotype" class="guideline-section" tabindex="-1"><header class="section-heading"><h2>Primary Logotype</h2></header>
             <p class="manual-copy">The first way we signal the presence of Seri's Aura is with our Primary Logotype. It's the clearest way I can identify my <span role="button" tabindex="0" class="copy-swap" aria-pressed="false"><span class="swap-original">brand</span><span class="swap-alternative" hidden>weird autistic obsession with self-branding</span></span> visually. If our communications aren't signed off with this, it's not me!</p>
-            <div class="primary-specimen" tabindex="0" role="img" aria-label="Seriaura primary logotype"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" loading="lazy" width="1886" height="474"><img class="specimen-mark primary-orange" src="../assets/brand/logo-orange.png" alt="" aria-hidden="true" loading="eager" width="1886" height="474"></div>
+            <div class="primary-specimen" tabindex="0" role="img" aria-label="Seriaura primary logotype"><img class="specimen-mark" src="../assets/brand/logo.png" alt="Seriaura primary logotype" width="1886" height="474"><img class="specimen-mark primary-orange" src="../assets/brand/logo-orange.png" alt="" aria-hidden="true" fetchpriority="low" width="1886" height="474"></div>
             <a class="logo-download" href="../assets/brand/seriaura-logotypes.zip" download="seriaura-logotypes.zip">Download logotype <svg class="download-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="download-arrow" d="M12 3v12m-4-4 4 4 4-4"/><path class="download-tray" d="M4 15v5h16v-5"/></svg></a>
 
             <section id="clearspace" class="guideline-subsection" tabindex="-1"><header class="subsection-heading"><h3>Clearspace</h3></header>
@@ -166,16 +163,13 @@
                   <button type="button" class="colour-black" aria-label="Copy black hex code #1B1B1B"><span>Black<code>#1B1B1B</code></span></button>
                 </div>
               </div>
-              <figcaption>
-                <strong>Fig. 1 &nbsp; Proof by elimination</strong>
-                <span role="status">Select a colour to copy its hex code.</span>
-              </figcaption>
+              <span class="colour-status" role="status"></span>
             </figure>
           </section>
 
           <section id="naming" class="guideline-section" tabindex="-1"><header class="section-heading"><h2>Naming</h2></header>
-            <p class="manual-copy">My name is <span class="name-with-sound">Seriaura <a href="../assets/brand/seriaura-emma.wav" class="pronunciation" aria-label="Hear Seriaura, ˌsɛɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛɹiˈɔːɹə/</span></a></span>. Not <span class="name-with-sound">Siriaura <a href="../assets/brand/siriaura-emma.wav" class="pronunciation" aria-label="Hear Siriaura, ˌsɪɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɪɹiˈɔːɹə/</span></a></span>, <span class="name-with-sound">Ser-eye-aura <a href="../assets/brand/ser-eye-aura-emma.wav" class="pronunciation" aria-label="Hear Ser-eye-aura, sɜːɹˈaɪˌɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/sɜːɹˈaɪˌɔːɹə/</span></a></span>, or <span class="name-with-sound">Sewiauwa <a href="../assets/brand/sewiauwa-emma.wav" class="pronunciation" aria-label="Hear Sewiauwa, ˌsɛwiˈɔːwə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛwiˈɔːwə/</span></a></span>. Correct pronunciation must be followed to preserve your skeletal system. This may, at limited discretion, be shortened to "Seri".</p>
-            <span class="naming-why" aria-hidden="true">why</span>
+            <p class="manual-copy">My name is <span class="name-with-sound">Seriaura <a href="../assets/brand/seriaura-emma.wav" class="pronunciation" data-why aria-label="Hear Seriaura, ˌsɛɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛɹiˈɔːɹə/</span></a></span>. Not <span class="name-with-sound">Siriaura <a href="../assets/brand/siriaura-emma.wav" class="pronunciation" aria-label="Hear Siriaura, ˌsɪɹiˈɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɪɹiˈɔːɹə/</span></a></span>, <span class="name-with-sound">Ser-eye-aura <a href="../assets/brand/ser-eye-aura-emma.wav" class="pronunciation" aria-label="Hear Ser-eye-aura, sɜːɹˈaɪˌɔːɹə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/sɜːɹˈaɪˌɔːɹə/</span></a></span>, or <span class="name-with-sound">Sewiauwa <a href="../assets/brand/sewiauwa-emma.wav" class="pronunciation" data-why aria-label="Hear Sewiauwa, ˌsɛwiˈɔːwə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5V4Z"/><path class="speaker-wave wave-near" d="M15 8q4 4 0 8"/><path class="speaker-wave wave-far" d="M18 5q7 7 0 14"/></svg> <span lang="en-fonipa">/ˌsɛwiˈɔːwə/</span></a></span>. Correct pronunciation must be followed to preserve your skeletal system. This may, at limited discretion, be shortened to "Seri".</p>
+            <span class="naming-why" aria-hidden="true">Why</span>
           </section>
 
         </div>

@@ -17,8 +17,17 @@ function siteVersion() {
   }
 }
 
-function stampSite(directory = '.') {
-  fs.writeFileSync(path.join(directory,'site-version.json'), JSON.stringify(siteVersion(),null,2)+'\n');
+function stampSite(directory = '.', {embedFooter = false} = {}) {
+  const version = siteVersion();
+  fs.writeFileSync(path.join(directory,'site-version.json'), JSON.stringify(version,null,2)+'\n');
+  if (embedFooter) {
+    const file = path.join(directory, 'footer.js');
+    const source = fs.readFileSync(file, 'utf8');
+    const stamped = source.replace(/\/\/ updated-at:start[\s\S]*?\/\/ updated-at:end/,
+      `showUpdated(${JSON.stringify(version.updatedAt)});`);
+    if (stamped === source) throw new Error('Missing footer deployment timestamp markers');
+    fs.writeFileSync(file, stamped);
+  }
 }
 if (require.main === module) stampSite();
 module.exports = {stampSite};

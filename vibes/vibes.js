@@ -24,8 +24,16 @@
       if(item.group)figure.dataset.group=item.group;
       figure.style.setProperty('--photo-angle',angle+'deg');
       figure.style.setProperty('--photo-ratio',ratio);
-      image.src=new URL(item.src,root).href;image.alt=item.alt||'';image.width=item.width;image.height=item.height;
+      image.alt=item.alt||'';image.width=item.width;image.height=item.height;
       image.loading=imageIndex++<6?'eager':'lazy';image.decoding='async';image.draggable=false;
+      const url=new URL(item.src,root),name=item.src.split('/').pop(),sizes=window.photoVariants?.[name];
+      if(sizes){
+        const [small,full]=sizes;
+        image.sizes='(max-width: 700px) 94vw, min(40vw, 540px)';
+        image.srcset=new URL('small/'+encodeURIComponent(name.replace(/\.webp$/i,''))+'.webp',url).href+' '+small+'w, '+url.href+' '+full+'w';
+        image.dataset.original=url.href;
+      }
+      image.src=url.href;
       slot.append(image);figure.append(slot);gallery.append(figure);
       return {figure,ratio,sourceWidth:item.width,maxDisplayWidth:item.maxDisplayWidth??Infinity,angle:Math.abs(angle)*Math.PI/180,size:Math.random(),stagger:Math.random()};
     });
@@ -38,7 +46,7 @@
     const density=Math.max(1.5,Math.min(2,devicePixelRatio||1));
     if(!width||(width===previousWidth&&density===previousDensity))return;
     previousWidth=width;previousDensity=density;
-    const narrow=width<600,placed=[];
+    const narrow=width<600,placed=[],byTop=[];
     for(const unit of units){
       const gutter=8,gap=(narrow?18:12)+unit.gap*(narrow?16:20),clusterGap=18;
       const sideBySide=width>=700&&unit.photos.length>1&&Math.max(...unit.photos.map(p=>p.ratio))/Math.min(...unit.photos.map(p=>p.ratio))<1.5;
@@ -61,11 +69,13 @@
       const positions=[gutter,maxLeft,...unit.candidates.map(x=>gutter+x*(maxLeft-gutter)),...placed.flatMap(p=>[p.right+gap,p.left-gap-boundsWidth])].filter(x=>x>=gutter&&x<=maxLeft);
       const options=positions.map(left=>{
         const x=(left-gutter)/Math.max(1,maxLeft-gutter);
-        let top=12+unit.y*(narrow?12:22),blocked;
-        do {
-          blocked=placed.find(p=>left<p.right+gap&&left+boundsWidth>p.left-gap&&top<p.bottom+gap&&top+boundsHeight>p.top-gap);
-          if(blocked)top=blocked.bottom+gap;
-        } while(blocked);
+        let top=12+unit.y*(narrow?12:22);
+        // Scan a lane once, in vertical order. After clearing a rectangle
+        // the candidate only moves down, so it can never touch it again.
+        for(const p of byTop){
+          if(top+boundsHeight<=p.top-gap)break;
+          if(top<p.bottom+gap&&left<p.right+gap&&left+boundsWidth>p.left-gap)top=p.bottom+gap;
+        }
         return {left,top,score:top+Math.abs(x-unit.x)*12};
       });
       const {left,top}=options.reduce((a,b)=>a.score<b.score?a:b);
@@ -74,7 +84,11 @@
         photo.figure.style.left=(left+x+(w-imageWidth)/2)+'px';
         photo.figure.style.top=(top+y+(h-imageHeight)/2)+'px';
       }
-      placed.push({left,top,right:left+boundsWidth,bottom:top+boundsHeight});
+      const box={left,top,right:left+boundsWidth,bottom:top+boundsHeight};
+      placed.push(box); // Preserve tie-breaking order for candidate positions.
+      let at=byTop.length;
+      while(at>0&&byTop[at-1].top>top)at--;
+      byTop.splice(at,0,box);
     }
     gallery.style.height=Math.ceil(Math.max(0,...placed.map(p=>p.bottom))+32)+'px';
   }

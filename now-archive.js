@@ -14,15 +14,18 @@
   const revealFrame=document.createElement('div');revealFrame.className='history-reveal';revealFrame.hidden=true;revealFrame.append(menu);document.body.append(revealFrame);
   const status=menu.querySelector('.history-menu-status'),list=menu.querySelector('.history-versions'),retry=menu.querySelector('.history-retry');
   const live=document.createElement('span');live.className='history-announcement';live.setAttribute('role','status');document.body.append(live);
-  const format=key=>new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'-01T12:00:00Z'));
+  const monthLabel=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+  const format=key=>monthLabel.format(new Date(key+'-01T12:00:00Z'));
   trigger.setAttribute('aria-label',`Past updates, ${format(selected)} selected`);
   const refreshMask=()=>window.dispatchEvent(new Event('readingartchange'));
   // At UTC midnight London reads 00 in winter and 01 in summer. Use the
   // actual UK month boundaries so clock changes don't move the deadline.
   const londonHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',hourCycle:'h23'});
+  const boundaries=new Map();
   function monthStart(year,month){
     const utc=Date.UTC(year,month,1);
-    return utc-Number(londonHour.format(utc))*3600000;
+    if(!boundaries.has(utc))boundaries.set(utc,utc-Number(londonHour.format(utc))*3600000);
+    return boundaries.get(utc);
   }
   function calendarMonth(time){
     const date=new Date(time),year=date.getUTCFullYear();

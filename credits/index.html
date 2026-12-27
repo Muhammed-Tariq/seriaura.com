@@ -29,6 +29,7 @@
   <script src="../footer.js" defer></script>
   <script src="../links.js" defer></script>
   <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <noscript><style>video.film-thumbnail{display:none}</style></noscript>
 </head>
 <body class="info-layout">
   <a class="skip-link" href="#credits-title">Skip to credits</a>
@@ -122,7 +123,7 @@
         <section id="media" tabindex="-1" class="credit-section" aria-labelledby="sound-title">
           <h2 id="sound-title">Sound</h2>
           <div class="reference-copy body-copy">
-            <p>The Bard alarm uses <a href="https://soundbible.com/2056-Missile-Alert.html">Missile Alert</a> by BOMB SIREN, trimmed, very lightly denoised, and reduced in volume.<sup data-footnote><template>Can anyone <a href="mailto:hi@muhammedtariq.com">tell</a> me where this sound effect originates from?</template></sup></p>
+            <p>The Bard alarm uses a quieter, trimmed excerpt of <a href="https://soundbible.com/2056-Missile-Alert.html">Missile Alert</a> by BOMB SIREN, with reduced background noise between blasts.<sup data-footnote><template>Can anyone <a href="mailto:hi@muhammedtariq.com">tell</a> me where this sound effect originates from?</template></sup></p>
             <p>All name pronunciations use <a href="https://huggingface.co/hexgrad/Kokoro-82M">Kokoro</a> with the British Emma voice, rendered through <a href="https://github.com/thewh1teagle/kokoro-onnx">kokoro-onnx</a>.</p>
           </div>
         </section>
@@ -138,23 +139,28 @@
             <p>The race countdowns use silent excerpts and stills from these films.</p>
             <div class="film-credits" id="film-previews">
               <a href="https://www.youtube.com/watch?v=xnMkWfiJgvc">
-                <video class="film-thumbnail" src="../assets/events/battersea-5k-loop.mp4" poster="../assets/events/battersea-5k-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <video class="film-thumbnail" src="../assets/events/battersea-5k-loop.mp4" data-poster="../assets/events/battersea-5k-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <noscript><img class="film-thumbnail" loading="lazy" alt="" src="../assets/events/battersea-5k-poster.webp"></noscript>
                 <span class="film-caption"><span class="film-title">Battersea Park 5K, 10K &amp; Half Marathon</span><small>RunThrough · May 2026</small></span>
               </a>
               <a href="https://www.youtube.com/watch?v=s-gc6XwEmnw">
-                <video class="film-thumbnail" src="../assets/events/chase-the-moon-loop.mp4" poster="../assets/events/chase-the-moon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <video class="film-thumbnail" src="../assets/events/chase-the-moon-loop.mp4" data-poster="../assets/events/chase-the-moon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <noscript><img class="film-thumbnail" loading="lazy" alt="" src="../assets/events/chase-the-moon-poster.webp"></noscript>
                 <span class="film-caption"><span class="film-title">Battersea Park Chase the Moon 5K &amp; 10K</span><small>RunThrough · October 2023</small></span>
               </a>
               <a href="https://www.youtube.com/watch?v=ZixL16g_TWg">
-                <video class="film-thumbnail" src="../assets/events/bath-half-loop.mp4" poster="../assets/events/bath-half-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <video class="film-thumbnail" src="../assets/events/bath-half-loop.mp4" data-poster="../assets/events/bath-half-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <noscript><img class="film-thumbnail" loading="lazy" alt="" src="../assets/events/bath-half-poster.webp"></noscript>
                 <span class="film-caption"><span class="film-title">Bath Half 2022</span><small>My redemption half-marathon (hopefully).</small></span>
               </a>
               <a href="https://www.youtube.com/watch?v=EAES_u-VKyA">
-                <video class="film-thumbnail" src="../assets/events/brighton-marathon-loop.mp4" poster="../assets/events/brighton-marathon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <video class="film-thumbnail" src="../assets/events/brighton-marathon-loop.mp4" data-poster="../assets/events/brighton-marathon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <noscript><img class="film-thumbnail" loading="lazy" alt="" src="../assets/events/brighton-marathon-poster.webp"></noscript>
                 <span class="film-caption"><span class="film-title">2026 Brighton Marathon Weekend</span><small>Did Not Fail.</small></span>
               </a>
               <a href="https://www.youtube.com/watch?v=ULPyw2EkQns">
-                <video class="film-thumbnail" src="../assets/events/ironman-france-loop.mp4" poster="../assets/events/ironman-france-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <video class="film-thumbnail" src="../assets/events/ironman-france-loop.mp4" data-poster="../assets/events/ironman-france-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+                <noscript><img class="film-thumbnail" loading="lazy" alt="" src="../assets/events/ironman-france-poster.webp"></noscript>
                 <span class="film-caption"><span class="film-title">2025 IRONMAN France, Nice &amp; IRONMAN 70.3 Nice</span><small>My gap year's ultimate project.</small></span>
               </a>
             </div>

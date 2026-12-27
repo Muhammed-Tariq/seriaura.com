@@ -90,6 +90,7 @@
     }
     function setOpen(open, returnFocus = false) {
       open = Boolean(open && mobile.matches);
+      if (!returnFocus && sidebar.dataset.menuOpen === String(open) && nav.inert === (mobile.matches && !open)) return;
       sidebar.dataset.menuOpen = String(open);
       nav.inert = mobile.matches && !open;
       toggle.setAttribute('aria-expanded',String(open));
@@ -132,7 +133,7 @@
     });
     new MutationObserver(syncCurrent).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});
     // The dropdown overlays the page; its open state never moves the ribbon.
-    new ResizeObserver(updateClearance).observe(sidebar);
+    new ResizeObserver(()=>requestAnimationFrame(updateClearance)).observe(sidebar);
     syncCurrent();setOpen(false);
   }
   setupFoldawayMenu();
@@ -153,7 +154,7 @@
       updateClearance();
     }
     new IntersectionObserver(([entry]) => {visible = entry.isIntersecting;update();}).observe(footerLogo);
-    if (brand) new ResizeObserver(update).observe(brand);
+    if (brand) new ResizeObserver(()=>requestAnimationFrame(update)).observe(brand);
     compact.addEventListener('change',update);
     document.fonts.ready.then(update);
     update();

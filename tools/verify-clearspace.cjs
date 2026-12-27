@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
+const {chromium, webkit} = require('playwright');
 const {createServer} = require('./serve.cjs');
 
 async function checkChase(browser, base, mobile) {
@@ -62,7 +62,7 @@ async function checkChase(browser, base, mobile) {
   // causes the same cancellation or page scroll a phone user would see.
   const cdp = mobile && await page.context().newCDPSession(page);
   const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
-  async function corner(full) {
+  async function corner(full, {reduced = false, escapeAtCrack = false} = {}) {
     const area = await (full ? dialog : field).boundingBox();
     const box = await partner.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -81,7 +81,7 @@ async function checkChase(browser, base, mobile) {
         await page.waitForTimeout(25);
       }
       const trapped = await mark.boundingBox();
-      assert(await example.evaluate(el => el.classList.contains('is-cornered')), 'The cornered logo starts shaking');
+      assert(await example.evaluate(el => el.classList.contains('is-cornered')), 'The cornered logo starts the hold');
       assert(!(await dashed()), 'Dragging hides the dashed outline');
       const side = Math.min(trapped.x - area.x, area.x + area.width - trapped.x - trapped.width);
       const top = trapped.y - area.y, bottom = area.y + area.height - trapped.y - trapped.height;
@@ -89,6 +89,17 @@ async function checkChase(browser, base, mobile) {
       // The full-screen field leaves space above the logos for the exit button.
       const atEnd = top < (full ? 64 : inset) || bottom < inset;
       assert(side >= 0 && side < inset && top >= 0 && bottom >= 0 && atEnd, 'The logo retreats to a real corner');
+      if (reduced) {
+        assert.equal(await mark.evaluate(el => el.getAnimations({subtree:true}).length), 0);
+        await stage(full ? 'box' : 'full');
+        assert.equal(await pieces.count(), 0);
+        return;
+      }
+      await page.waitForFunction(() => {
+        const line = document.querySelector('.clearspace-proof rect');
+        const remaining = parseFloat(getComputedStyle(line).strokeDashoffset);
+        return remaining > .1 && remaining < .95;
+      }, null, {timeout:750});
       if (!full) {
         // Push into the shaking mark, even if a near miss already pinned it.
         const point = {x:trapped.x + trapped.width/2, y:trapped.y + trapped.height/2};
@@ -96,11 +107,16 @@ async function checkChase(browser, base, mobile) {
         else await page.mouse.move(point.x,point.y);
         await checkCaption(true);
         await stage('cracking');
+        assert.equal(await pieces.count(), 17, 'Five split letters and seven individual hearts');
         await page.waitForFunction(() => {
           const shards = document.querySelectorAll('.space-good[data-stage="cracking"] .clearspace-fragments img');
           return new Set([...shards].map(img => getComputedStyle(img).transform)).size > 1;
         }, null, {timeout:1500});
         assert(!(await dialog.isVisible()), 'The first crack happens inside the example');
+        if (escapeAtCrack) {
+          await page.keyboard.press('Escape');
+          return;
+        }
         await stage('expanding');
         await checkFrame();
         assert.equal(await pieces.count(), 0);
@@ -114,10 +130,13 @@ async function checkChase(browser, base, mobile) {
   }
   async function checkReset() {
     await stage('box');
+    await example.evaluate(el => Promise.allSettled(el.getAnimations({subtree:true}).map(animation => animation.finished)));
     assert(!(await dialog.isVisible()));
     assert(await dashed(), 'Reset restores the clearspace outline');
     await checkCaption(false);
     assert.equal(await example.locator('.clearspace-fragments').count(), 0);
+    assert.equal(await example.locator('.clearspace-hearts').count(), 0);
+    assert.equal(await mark.locator('.specimen-mark').evaluate(el => getComputedStyle(el).clipPath), 'none');
     assert(await mark.locator('.specimen-mark').isVisible(), 'The intact logo is visible again');
     assert.equal(await page.evaluate(() => scrollY), scroll, 'The page stays at the example');
     for (const [element, original] of [[mark,home],[partner,start]]) {
@@ -145,8 +164,16 @@ async function checkChase(browser, base, mobile) {
   assert(await pieces.count() > 1, 'The trapped logo breaks into pieces');
   await stage('returning');
   await checkFrame();
-  assert(await pieces.evaluateAll(images => images.every(image => getComputedStyle(image).opacity === '0')),
-    'All pieces fade away before the arena closes');
+  assert.equal(await pieces.count(), 0, 'No burst fragments remain on return');
+  assert.equal(await mark.locator('.clearspace-hearts img').count(), 7, 'The seven hearts land individually');
+  await checkReset();
+  if (!mobile) {
+    await corner(false, {escapeAtCrack:true});
+    await checkReset();
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await corner(false, {reduced:true});
+  await corner(true, {reduced:true});
   await checkReset();
   assert.deepEqual(errors, []);
   await page.close();
@@ -159,9 +186,11 @@ async function checkChase(browser, base, mobile) {
   const base = `http://127.0.0.1:${server.address().port}`;
   let browser;
   try {
-    browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'});
+    const useWebKit = process.argv.includes('--webkit');
+    browser = await (useWebKit ? webkit.launch({executablePath:process.env.WEBKIT_EXECUTABLE_PATH}) :
+      chromium.launch({channel:process.env.BROWSER_CHANNEL || 'chrome'}));
     await checkChase(browser, base, false);
-    await checkChase(browser, base, true);
+    if (!useWebKit) await checkChase(browser, base, true); // Native touch injection uses CDP.
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

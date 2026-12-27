@@ -1,17 +1,12 @@
 /* Lay out the source once per width, then rasterize the visible strip directly
    at display resolution. Hover copies native pixels into a small glow canvas. */
 (async()=>{
- const root=new URL('.',document.currentScript.src);
  const main=document.querySelector('[data-text-background]')||document.querySelector('main');
  if(!main||document.querySelector('.lyric-field'))return;
  // Join the copy's fade even if the artwork arrives partway through it.
  const layer=document.createElement('div');layer.className='lyric-field';layer.setAttribute('aria-hidden','true');
  main.prepend(layer);
- const response=await fetch(new URL('assets/text-art/quintessentially-seri.txt',root));
- if(!response.ok)throw new Error('The text-art source could not be loaded.');
- const source=(await response.text()).replace(/\s+/g,' ').trim();
- await document.fonts.load('800 11px "Glow Source Code"');
- await document.fonts.load('800 11px "Source Code Pro"');
+ const [source]=await Promise.all([window.siteArtwork(),document.fonts.load('800 11px "Glow Source Code"'),document.fonts.load('800 11px "Source Code Pro"')]);
  const rest=document.createElement('canvas');rest.className='lyric-rest';
  const lit=document.createElement('canvas');lit.className='lyric-lit';
  layer.append(rest,lit);
@@ -391,6 +386,7 @@
   restContext.restore();
   needsMask=false;
  }
+ let gradient,gradientSize;
  function drawGlow(x,y){
   if(readingLayoutDirty)cacheReadingAreas();
   paintWordMask();
@@ -402,8 +398,11 @@
   litContext.setTransform(1,0,0,1,0,0);litContext.clearRect(0,0,pixels,pixels);
   litContext.drawImage(rest,Math.round(left*ratio),Math.round((top-stripTop)*ratio),pixels,pixels,0,0,pixels,pixels);
   litContext.globalCompositeOperation='source-in';
-  const gradient=litContext.createRadialGradient(pixels/2,pixels/2,0,pixels/2,pixels/2,pixels/2);
-  for(const [stop,color] of (window.SiteOptions?.gradientStops()||[[0,'#f5f5f5'],[.22,'#e7e7e7'],[.48,'#d8d8d8a8'],[.72,'#c9c9c933'],[1,'#c9c9c900']]))gradient.addColorStop(stop,color);
+  if(!gradient||gradientSize!==pixels){
+    gradientSize=pixels;
+    gradient=litContext.createRadialGradient(pixels/2,pixels/2,0,pixels/2,pixels/2,pixels/2);
+    for(const [stop,color] of (window.SiteOptions?.gradientStops()||[[0,'#f5f5f5'],[.22,'#e7e7e7'],[.48,'#d8d8d8a8'],[.72,'#c9c9c933'],[1,'#c9c9c900']]))gradient.addColorStop(stop,color);
+  }
   litContext.fillStyle=gradient;litContext.fillRect(0,0,pixels,pixels);
   litContext.globalCompositeOperation='destination-out';
   litContext.drawImage(wordMask,left,top-wordMaskTop,pixels/ratio,pixels/ratio,0,0,pixels,pixels);
@@ -464,7 +463,12 @@
  document.documentElement.addEventListener('pointerleave',event=>{if(event.pointerType!=='touch'&&!touchActive)hide();});
  window.addEventListener('blur',hide);
  window.addEventListener('siteoptionsopen',hide);
- window.addEventListener('siteoptionschange',event=>{if(event.detail.keys.includes('radius'))needsLayout=true;if(event.detail.keys.some(key=>key==='backgroundOpacity'||key==='backgroundColor'))needsTint=true;schedule();});
+ window.addEventListener('siteoptionschange',({detail:{keys}})=>{
+  if(keys.includes('radius'))radius=width*window.SiteOptions.get().radius/100;
+  if(keys.some(key=>key==='backgroundOpacity'||key==='backgroundColor'))needsTint=true;
+  if(keys.some(key=>['core','inner','outer','edge','spread','feather'].includes(key)))gradient=null;
+  if(target||needsTint)schedule();
+ });
  document.addEventListener('visibilitychange',()=>{if(document.hidden){hide();cancelAnimationFrame(frame);frame=0;}else schedule();});
  window.addEventListener('scroll',()=>{
   if(touchAnchor&&!touchActive&&target){target=current={x:touchAnchor.x,y:touchAnchor.y-scrollY};}
