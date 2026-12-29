@@ -121,7 +121,7 @@ async function run() {
         await page.locator('.footer-bottom small').click();await page.mouse.move(0,0);
         await page.locator('.site-footer').screenshot({path:`.preview-refresh/footer-page-1-${width}.png`});
       }
-      for (const [name,value] of [['Email','hi@muhammedtariq.com'],['Discord','seriaura'],['Signal','seriaura.53']]) {
+      for (const [name,value] of [['Email','hi@seriaura.com'],['Discord','seriaura'],['Signal','seriaura.53']]) {
         await page.getByRole('button',{name:`Copy ${name}: ${value}`,exact:true}).click();
         await page.waitForFunction(value=>document.querySelector('.copy-status').textContent.includes(`copied: ${value}`),value);
         assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),value);

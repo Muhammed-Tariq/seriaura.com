@@ -82,7 +82,7 @@
 };
   // social-art:end
   const profiles = [
-    { name: 'Email', icon: 'envelope', copy: 'hi@muhammedtariq.com' },
+    { name: 'Email', icon: 'envelope', copy: 'hi@seriaura.com' },
     { name: 'LinkedIn', icon: 'linkedin-in', href: 'https://www.linkedin.com/in/muhammed5371/' },
     { name: 'Personal website', icon: 'globe', href: 'https://www.muhammedtariq.com/' },
     { name: 'Substack', icon: 'substack', href: 'https://substack.com/@seriaura' },
