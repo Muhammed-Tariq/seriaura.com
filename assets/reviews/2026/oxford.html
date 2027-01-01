@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Oxford · The final minute</title>
+  <link rel="stylesheet" href="../../../style.css">
+  <link rel="stylesheet" href="../../../rolling-number.css">
+  <link rel="stylesheet" href="../../../time.css">
+  <link rel="stylesheet" href="../../../counting-wide.css">
+  <link rel="stylesheet" href="../../../countdown-focus.css">
+  <style>
+    /* A fixed stage for the original countdown's transition to full screen. */
+    html, body { margin:0; overflow:hidden; background:#100e10; }
+    .info-page.counting-page, .counting-page .time-notes {
+      width:100%; max-width:none; margin:0; padding:0; min-height:0;
+    }
+    .time-notes .countdown-heading {
+      display:flex; justify-content:center; position:absolute; top:0; height:14.7svh;
+      margin:0; padding:0; width:100%; pointer-events:none;
+    }
+    .time-notes>.countdown-events { margin:0; padding:0; }
+    .time-notes:not(.is-focusing) .countdown-heading,
+    .time-notes .event-film-toggle, .time-notes .time-stats { display:none; }
+    .time-notes.is-close:not(.is-focusing)>.countdown-events>.countdown-event.is-next {
+      width:100%; margin:0; height:100dvh; padding:0; border:none;
+    }
+    .time-notes.is-focusing { --start-bottom:0px; }
+    /* The inset has no surrounding page to reveal as the minute begins. */
+    .time-notes.event-first.is-focusing>.countdown-events>.countdown-event.is-next {
+      -webkit-mask-image:none;
+      mask-image:none;
+    }
+    .is-focusing .next-event-title .event-logo {
+      left:50%;
+      translate:-50% -50%;
+      filter:drop-shadow(0 1px 5px #0009);
+    }
+    .is-focusing .is-next .countdown-values { top:50dvh; }
+    .is-focusing .next-event-title .event-logo img { max-height:8.8svh; max-width:21.5vw; }
+    .is-focusing .next-event-title { display:grid; place-items:center; }
+  </style>
+  <script src="../../../content.js" defer></script>
+  <script src="../../../rolling-number.js" defer></script>
+  <script src="minute.js" defer></script>
+  <script src="../../../time.js" defer></script>
+</head>
+<body class="info-layout">
+  <main class="info-page counting-page">
+    <section class="time-notes" hidden>
+      <div class="time-stats" hidden>
+        <span data-gap-percent></span><span data-exact-age></span><progress class="gap-progress"></progress>
+        <button class="age-horizon"><progress class="life-progress"></progress><span data-horizon-label></span><span data-life-percent></span></button>
+      </div>
+      <div class="countdown-heading"><h2 class="next-event-title"><span></span></h2></div>
+      <ol class="countdown-events"></ol>
+      <section class="completed-events" hidden><ol class="countdown-events"></ol></section>
+    </section>
+  </main>
+</body>
+</html>

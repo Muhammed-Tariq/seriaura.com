@@ -3,6 +3,7 @@ const path = require('node:path');
 const { stampSite } = require('./stamp-site.cjs');
 const { packRail } = require('./pack-rail.cjs');
 const { optimizeSite } = require('./optimize-site.cjs');
+const { reviewYears, tileReviews } = require('./review-tiles.cjs');
 
 // The same static files serve every route; RSS and GitHub access are unnecessary at build time.
 const output = path.resolve(__dirname, '..', '_site');
@@ -14,6 +15,7 @@ if (fs.existsSync(output)) {
 }
 fs.mkdirSync(output, { recursive: true });
 const directories = [
+  ...reviewYears.map(String),
   'assets',
   'brand-guidelines',
   'countdowns',
@@ -38,7 +40,7 @@ for (const name of fs.readdirSync('.')) {
 if (process.env.VERCEL_ENV === 'production') {
   const analytics = '<script defer src="/analytics.js"></script>';
   for (const name of fs.readdirSync(output, { recursive: true })) {
-    if (!name.endsWith('.html')) continue;
+    if (!name.endsWith('.html') || name === path.join('assets', 'reviews', '2026', 'oxford.html')) continue;
     const file = path.join(output, name);
     const html = fs.readFileSync(file, 'utf8');
     if (/<meta\b[^>]*http-equiv=["']refresh["']/i.test(html) || html.includes('src="/analytics.js"'))
@@ -47,7 +49,7 @@ if (process.env.VERCEL_ENV === 'production') {
   }
 }
 stampSite(output, { embedFooter: true });
-optimizeSite(output).catch((error) => {
+tileReviews(output).then(() => optimizeSite(output)).catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

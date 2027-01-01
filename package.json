@@ -10,6 +10,8 @@
     "sync:blog": "node tools/sync-substack.cjs",
     "test:blog": "node tools/verify-blog.cjs",
     "test:rail": "node tools/verify-rail.cjs",
+    "test:reviews": "node tools/verify-reviews.cjs",
+    "preview:reviews": "node tools/preview-reviews.cjs",
     "data:rail": "node tools/build-rail-data.cjs"
   },
   "dependencies": {

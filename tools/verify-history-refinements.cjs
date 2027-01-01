@@ -12,18 +12,27 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
    await page.goto(base+'/');await page.evaluate(()=>window.siteReady);await page.locator('html.entrance-complete').waitFor();
    const trigger=page.locator('.history-trigger'),menu=page.locator('#now-archive');
    assert.equal(await page.locator('#opening-sentence').textContent(),"There's an inevitable gap between who I am and how I describe myself.");
-   const checkDecember=async()=>{
-    const copy=page.locator('#now-copy[data-month="2026-12"]');
+   const checkUpdate=async month=>{
+    const copy=page.locator('#now-copy[data-month="'+month+'"]');
     await copy.waitFor();
-    assert.equal(await page.evaluate(()=>NowArchive.selected()),'2026-12');
-    assert((await copy.textContent()).startsWith("Recently, I've finished my Oxford interviews, returned to running, and had a brief foray into philosophy."));
+    assert.equal(await page.evaluate(()=>NowArchive.selected()),month);
+    const text=(await copy.textContent()).replaceAll('\u2060','');
+    if(month==='2027-01'){
+     assert(text.startsWith("Recently, I made a beautiful collage to review 2026, finished my Oxford interviews, returned to running, and had a brief foray into philosophy."));
+     assert(!text.includes('creating my next year-in-review collage'));
+     const collage=copy.getByRole('link',{name:'collage',exact:true});
+     assert.equal(await collage.getAttribute('href'),'/2026');
+     assert.equal(await collage.getAttribute('target'),null);
+    }else{
+     assert(text.startsWith("Recently, I've finished my Oxford interviews, returned to running, and had a brief foray into philosophy."));
+    }
     assert.equal(await copy.locator('.footnote-trigger').count(),1);
     assert.equal(await copy.getByRole('link',{name:'red square',exact:true}).getAttribute('href'),'countdowns/');
     const song=copy.getByRole('link',{name:'what happens now',exact:true});
     assert.equal(await song.getAttribute('href'),'https://www.youtube.com/watch?v=IhDNUQAvoIw');
     assert.equal(await song.getAttribute('target'),'_blank');
    };
-   await checkDecember();
+   await checkUpdate('2027-01');
    for(const width of [320,390,768,1440,1920]){
     await page.setViewportSize({width,height:1000});await trigger.scrollIntoViewIfNeeded();await page.waitForTimeout(100);
     const geometry=await page.evaluate(()=>{const copy=document.querySelector('#now-copy').getBoundingClientRect(),parent=document.querySelector('#intro-copy').getBoundingClientRect(),brace=document.querySelector('.history-brace').getBoundingClientRect(),clock=document.querySelector('.history-clock').getBoundingClientRect();return {fullWidth:Math.abs(copy.width-parent.width)<1,braceOutside:brace.left>=copy.right,clockOutside:clock.left>=copy.right,clockFits:clock.right<=innerWidth,braceFits:Math.abs(brace.height-copy.height)<2,overflow:document.documentElement.scrollWidth>innerWidth};});
@@ -34,7 +43,7 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
     assert((width<=1100||menuBox.width<=240)&&menuBox.height<250&&menuBox.x>=0&&menuBox.x+menuBox.width<=width);
     if(width>=1440)assert(menuBox.x>buttonBox.x+buttonBox.width,'picker opens to the right');
     assert.equal(await page.locator('dialog:modal').count(),0);
-    assert.deepEqual(await page.locator('.history-version').evaluateAll(els=>els.map(el=>el.dataset.month)),['2026-12','2026-11','2026-10']);
+    assert.deepEqual(await page.locator('.history-version').evaluateAll(els=>els.map(el=>el.dataset.month)),['2027-01','2026-12','2026-11','2026-10']);
     const grid=await menu.evaluate(el=>{
      const row=el.querySelector('.history-version'),divider=getComputedStyle(row,'::after');
      return {rule:getComputedStyle(el,'::before').backgroundColor,shade:getComputedStyle(el,'::after').maskImage,rowImage:divider.backgroundImage,rowColour:divider.backgroundColor,hover:getComputedStyle(row,'::before').transitionProperty};
@@ -53,7 +62,9 @@ const {chromium,webkit}=require('playwright');const {createServer}=require('./se
     assert((await page.locator('#now-copy').textContent()).includes("slept over at Cambridge in a place I definitely wasn't allowed to"));
     assert((await page.locator('#now-copy').textContent()).includes('constitutional classifiers for the Impact First residency.'));
     await page.getByRole('menuitemradio',{name:/December 2026/}).click();
-    await checkDecember();
+    await checkUpdate('2026-12');
+    await page.getByRole('menuitemradio',{name:/January 2027/}).click();
+    await checkUpdate('2027-01');
     await trigger.click();await menu.waitFor({state:'hidden'});
    }
    await page.setViewportSize({width:1440,height:1000});await trigger.scrollIntoViewIfNeeded();
