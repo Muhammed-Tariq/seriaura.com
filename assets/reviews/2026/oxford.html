@@ -6,6 +6,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="icon" href="data:,">
   <title>Oxford · The final minute</title>
+  <style>
+    /* Size the observed root even before the page stylesheets arrive.
+       WebKit can initialise the timer while those sheets are loading. */
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#100e10; }
+  </style>
   <link rel="stylesheet" href="../../../style.css">
   <link rel="stylesheet" href="../../../rolling-number.css">
   <link rel="stylesheet" href="../../../time.css">
@@ -13,13 +18,12 @@
   <link rel="stylesheet" href="../../../countdown-focus.css">
   <style>
     /* A fixed stage for the original countdown's transition to full screen. */
-    html, body { margin:0; overflow:hidden; background:#100e10; }
     .info-page.counting-page, .counting-page .time-notes {
       width:100%; max-width:none; margin:0; padding:0; min-height:0;
     }
-    .time-notes .countdown-heading {
+    .counting-page .time-notes.is-focusing .countdown-heading {
       display:flex; justify-content:center; position:absolute; top:0; height:14.7svh;
-      margin:0; padding:0; width:100%; pointer-events:none;
+      left:0; margin:0; padding:0; width:100%; pointer-events:none;
     }
     .time-notes>.countdown-events { margin:0; padding:0; }
     .time-notes:not(.is-focusing) .countdown-heading,
@@ -33,14 +37,29 @@
       -webkit-mask-image:none;
       mask-image:none;
     }
-    .is-focusing .next-event-title .event-logo {
+    .is-focusing .is-next .countdown-values { top:50dvh; }
+    /* The three print sizes have the same proportions as the 800 × 468
+       original. Override responsive page breakpoints inside this inset. */
+    .time-notes.is-focusing .is-next:is([data-unit="seconds"],[data-unit="elapsed"]) {
+      --square-limit:44svh;
+      --square-size:61vw;
+    }
+    .time-notes.is-focusing .countdown-heading .next-event-title {
+      display:grid; place-items:center; width:100%; height:100%;
+      min-height:0; margin:0; padding:0;
+    }
+    .time-notes.is-focusing .next-event-title .event-logo {
       left:50%;
       translate:-50% -50%;
-      filter:drop-shadow(0 1px 5px #0009);
+      filter:drop-shadow(0 .125vw .625vw #0009);
     }
-    .is-focusing .is-next .countdown-values { top:50dvh; }
-    .is-focusing .next-event-title .event-logo img { max-height:8.8svh; max-width:21.5vw; }
-    .is-focusing .next-event-title { display:grid; place-items:center; }
+    .time-notes.is-focusing .next-event-title .event-logo img {
+      max-height:8.8svh; max-width:21.5vw;
+    }
+    .time-notes.is-focusing .is-next .countdown-square::after { inset:1vw; }
+    .time-notes.is-focusing .is-next .countdown-days .countdown-label {
+      top:calc(100% + 1.5svh); font-size:1.5vw; line-height:1.35;
+    }
   </style>
   <script src="../../../content.js" defer></script>
   <script src="../../../rolling-number.js" defer></script>

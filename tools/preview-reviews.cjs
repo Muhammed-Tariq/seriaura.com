@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { build } = require('esbuild');
-const { reviewYears } = require('./review-tiles.cjs');
+const { reviewYears, lensMasks } = require('./review-tiles.cjs');
 
 const output = path.resolve(__dirname, '../.preview-refresh/year-in-review');
 const read = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
@@ -17,6 +17,9 @@ const local = `
   }
   export async function scoreFor(folder) {
     return years[folder.split('/').at(-2)].score;
+  }
+  export async function photoMap(folder) {
+    return years[folder.split('/').at(-2)].photos;
   }
   export async function pageFor(link) {
     const year = link.textContent;
@@ -39,7 +42,8 @@ const local = `
 async function preview() {
   const bundle = await build({
     entryPoints: [path.join(__dirname, '../assets/reviews/viewer.js')],
-    bundle: true, format: 'iife', write: false,
+    bundle: true, format: 'iife', write: false, minify: true, charset: 'utf8',
+    define: { LENS_MASKS: JSON.stringify(await lensMasks(path.resolve(__dirname, '..'))) },
     plugins: [{
       name: 'local-review-art',
       setup(builder) {
@@ -54,9 +58,9 @@ async function preview() {
   fs.mkdirSync(output, { recursive: true });
   for (const year of reviewYears) {
     const base = 'assets/reviews/' + year + '/';
-    const names = ['wordmark.webp','sky.webp','cuts.webp','overview.webp'];
+    const names = ['wordmark.webp','hearts.webp','sky.webp','cuts.webp','overview.webp'];
     if (year === 2026) names.push('lights.webp','quiet.webp','objectives.webp','ink.webp','window.webp',
-      'albums.webp','emblem.webp','outlines.webp','ribbons.webp');
+      'albums.webp','emblem.webp','outlines.webp','ribbons.webp','ribbons-hd.webp','orbit.webp','impact.webp','meteor.webp','inlays.webp');
     const images = Object.fromEntries(names.map(name => {
       const bytes = fs.readFileSync(path.resolve(__dirname, '..', base + name));
       return [name, 'data:image/' + name.split('.').pop() + ';base64,' + bytes.toString('base64')];
@@ -68,18 +72,28 @@ async function preview() {
       .replace('href="/home"', 'href="https://www.seriaura.com/home"')
       .replaceAll('"/assets/', '"../../assets/');
     const score = JSON.parse(read(base + 'motion.json'));
+    const photos = JSON.parse(read(base + 'photos.json'));
     const data = 'window.reviewArchive[' + year + ']=' +
-      JSON.stringify({ html, score, images }).replaceAll('<', '\\u003c') + ';';
+      JSON.stringify({ html, score, photos, images }).replaceAll('<', '\\u003c') + ';';
     fs.writeFileSync(path.join(output, year + '-art.js'), data);
-    const preview = html.replace('</head>', () => '<style>' + css + '</style></head>')
+    // Reuse the year file for both a direct open and year switching. Keep
+    // the HTML small enough to parse while the artwork loads from disk.
+    const preview = html.replace('</head>', () => `<style>${css}</style>
+        <script>window.reviewArchive = {};</script>
+        <script defer src="${year}-art.js"></script>
+      </head>`)
       .replace('</body>', () => `<script>
         const requested = new URL(location.href).searchParams.get('year');
         if (${JSON.stringify(reviewYears.map(String))}.includes(requested) && requested !== document.documentElement.dataset.year) {
           location.replace(requested + '.html');
         } else {
-          window.reviewArchive = {};
-          ${data}
-          ${js}
+          document.addEventListener('DOMContentLoaded', () => {
+            if (!window.reviewArchive[${year}]) {
+              document.documentElement.classList.remove('pending');
+              return;
+            }
+            ${js}
+          }, { once: true });
         }
       </script></body>`);
     fs.writeFileSync(path.join(output, year + '.html'), preview);
@@ -87,4 +101,3 @@ async function preview() {
   console.log('Open ' + path.join(output, '2026.html'));
 }
 preview().catch(err => { console.error(err); process.exitCode = 1; });
-

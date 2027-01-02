@@ -39,10 +39,31 @@ const inverse = [
   .000292129, .0323990382, -.01964468,
   -.0000788838, .0023367657,
 ];
+// Let the viewer's high resolution emblem show through the moving covers.
+// Keep the translucent contact shadow on the covers, including the narrow
+// gaps between the rays. Otherwise the end of the projection cuts a line
+// straight through the sharper emblem when zoomed in.
+function foreground(emblem) {
+  const c = canvas(612, 285).getContext('2d', { willReadFrequently: true });
+  c.drawImage(emblem, 0, 0);
+  const shape = c.getImageData(0, 0, 612, 285);
+  const alpha = new Uint8Array(612 * 285);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = shape.data[i * 4 + 3];
+  for (let i = 0; i < alpha.length; i++) {
+    // Keep the antialiased exterior on the moving strip. An old album
+    // must never peek through at the curved edge of a gold ray.
+    const opacity = Math.min(alpha[i], alpha[i-1] ?? 0, alpha[i+1] ?? 0,
+      alpha[i-612] ?? 0, alpha[i+612] ?? 0);
+    shape.data[i * 4 + 3] = 255 * ease((opacity - 163) / 84);
+  }
+  c.putImageData(shape, 0, 0);
+  return c.canvas;
+}
+
 const levels = [14, 18, 24, 32, 44, 60, 80, 108, 144, 192, 256];
-function projection(image, emblem, step, textures) {
+function projection(image, emblem, step, textures, reveal) {
   const width = 612 / step, height = 800 / step;
-  const c = canvas(width, height).getContext('2d', { alpha: false });
+  const c = canvas(width, height).getContext('2d', { alpha: Boolean(reveal) });
   const buffer = c.createImageData(width, height);
   const pixels = new Uint32Array(buffer.data.buffer);
   const [a,b,cx,d,e,cy,g,h] = inverse;
@@ -104,6 +125,10 @@ function projection(image, emblem, step, textures) {
       c.rect(0, first, width, last - first);
       c.clip();
       c.drawImage(emblem, 0, 520 / step, width, 285 / step);
+      if (reveal) {
+        c.globalCompositeOperation = 'destination-out';
+        c.drawImage(reveal, 0, 520 / step, width, 285 / step);
+      }
       c.restore();
     }
     return c.canvas;
@@ -112,12 +137,21 @@ function projection(image, emblem, step, textures) {
 
 export function albumFlow(albums, emblem) {
   const textures = new Map(), projections = new Map();
-  return (ctx, t) => {
+  let reveal;
+  return (ctx, t, moving) => {
     const age = t - 4260;
     if (age < 0) return;
     const { a: scale, f: y } = ctx.getTransform();
-    const step = scale > 7 ? .5 : scale > 4.5 ? 2 / 3 : scale > 2 ? 1 : scale > 1 ? 2 : 4;
-    if (!projections.has(step)) projections.set(step, projection(albums, emblem, step, textures));
+    let step = scale > 7 ? .5 : scale > 4.5 ? 2 / 3 : scale > 2 ? 1 : scale > 1 ? 2 : 4;
+    // A pinch may cross four resolutions in a fraction of a second.
+    // Reuse the closest available projection until the camera settles.
+    if (moving && !projections.has(step)) {
+      step = [step, 2 / 3, 1, 2, 4].find(n => n >= step && projections.has(n)) ?? 4;
+    }
+    if (!projections.has(step)) {
+      if (step < 1 && !reveal) reveal = foreground(emblem);
+      projections.set(step, projection(albums, emblem, step, textures, step < 1 && reveal));
+    }
     const travel = age < 1200 ? age * age / 2400 : age - 600;
     const rows = travel / 3100;
     const distance = rows < lead ? rows : lead + (rows - lead) % period;

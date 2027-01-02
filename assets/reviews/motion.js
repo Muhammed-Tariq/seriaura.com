@@ -1,16 +1,17 @@
 import { W, H, canvas, ease, glow, pulse } from './drawing.js';
-import { signature, saveHearts, reveal, morph, carriedHearts } from './logo.js';
+import { signature, reveal, flyHearts, morph, drawLogo } from './logo.js';
 import { raster } from './sources.js';
 
-export async function load(url, bitmap = false) {
+export async function load(url, bitmap = false, signal) {
   const src = raster(url);
   // A decoded <img> can still need a full software decode on its first
   // canvas read. Prepare the larger moving textures ahead of their cues.
   if (bitmap && typeof createImageBitmap === 'function') {
     try {
-      const response = await fetch(src);
+      const response = await fetch(src, { signal });
       if (response.ok) return await createImageBitmap(await response.blob());
-    } catch {
+    } catch (error) {
+      if (signal?.aborted) throw error;
       // Older browsers can display WebP without supporting it in ImageBitmap.
     }
   }
@@ -181,6 +182,19 @@ function paintPiece(ctx, atlas, p, t) {
       size = 1 + .6 * spring;
       angle = .14 * spring;
       break;
+    case 'train':
+      // Follow the tilt of the tracks and ease the cab to a stop.
+      dx = 136 * q - 2 * pulse(t);
+      dy = -39 * q + .7 * pulse(t * 1.45);
+      angle = -.055 * q;
+      break;
+    case 'flight':
+      // Bank the little plane into the space below the train.
+      dx = -44 * q + 6 * pulse(t);
+      dy = 98 * q - 4 * pulse(t);
+      angle = .48 * q - .14 * pulse(t);
+      size = 1 - .34 * spring;
+      break;
     case 'meteor':
       dx = -144 * q;
       dy = -86 * q;
@@ -294,7 +308,7 @@ export function playIntro({ surface, print, year, folder, score, from, effects, 
   const settled = canvas();
   const still = settled.getContext('2d');
   let raf, stopped = false, atlas, sky, paper, ready = false;
-  const timeout = setTimeout(stop, 14500);
+  let timeout = setTimeout(stop, 14500);
   function stop(silent = false) {
     if (stopped) return;
     stopped = true;
@@ -308,32 +322,35 @@ export function playIntro({ surface, print, year, folder, score, from, effects, 
     if (!silent) onFinish();
   }
 
-  // Load the silhouette independently so the first tease doesn't have to
-  // wait for the full overview. A year switch instead starts on the old frame.
-  const brand = Promise.all([score, effects?.word ?? load(folder + 'wordmark.webp')]).then(([data, image]) => {
+  // Prepare the lettering and the separate heart sprites independently
+  // of the larger print and cutout map.
+  const brand = Promise.all([
+    score, effects?.word ?? load(folder + 'wordmark.webp'), load(folder + 'hearts.webp'),
+  ]).then(([data, image, row]) => {
     const items = data.pieces.map(([x,y,w,h,start,duration,kind,anchorX,anchorY], i) =>
       ({ id: i + 1, x, y, w, h, start, duration, kind, anchorX, anchorY }));
-    const logo = signature(data, image, items);
+    const logo = signature(data, image, items, row);
     if (!stopped) onLogo(logo);
     return { ...data, items, logo };
   });
-  Promise.all([brand, load(folder + 'cuts.webp'), load(folder + 'sky.webp'), print.decode(), effects?.ready])
-    .then(async ([{ items, fills, logo }, cuts, background]) => {
+  Promise.all([brand, load(folder + 'cuts.webp'), load(folder + 'sky.webp'), effects?.first ?? print.decode()])
+    .then(async ([{ items, fills }, cuts, background]) => {
       if (stopped) return;
       sky = background;
       paper = effects?.paper() || print;
       atlas = await cutPrint(paper, cuts, items, fills, () => stopped);
       if (stopped) return;
-      saveHearts(logo, atlas);
       ready = true;
       clearTimeout(timeout);
+      timeout = 0;
+      effects?.ready.then(ok => { if (!ok) stop(); });
     }).catch(() => stop());
 
   brand.then(({ duration, items, logo }) => {
     if (stopped) return;
-    const queue = items.filter(p => p !== logo.word && !(from && logo.hearts.includes(p)))
+    const queue = items.filter(p => p !== logo.word && !logo.hearts.includes(p))
       .sort((a, b) => a.start - b.start);
-    let elapsed = 0, last = 0, index = 0;
+    let elapsed = 0, last = 0, index = 0, previous = -1;
     const active = new Set();
     const offset = from ? resumeAt - handoff : 0;
     function draw(now) {
@@ -341,7 +358,22 @@ export function playIntro({ surface, print, year, folder, score, from, effects, 
       if (last && !document.hidden) elapsed += Math.max(0, Math.min(now - last, elapsed < resumeAt ? 45 : 75));
       last = now;
       if (!ready) elapsed = Math.min(elapsed, from ? 0 : resumeAt);
+      else if (effects) elapsed = Math.min(elapsed, effects.through - offset);
       const t = elapsed + offset;
+      // A slow connection can hold the playhead at the next artwork cue.
+      // Keep that frame intact instead of repainting it every refresh.
+      if (t === previous) {
+        // Time out an individual stalled batch, never the combined time
+        // spent playing the opening and downloading on a slow connection.
+        if (!timeout && ready && t === effects?.through) timeout = setTimeout(stop, 14500);
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      if (ready && timeout) {
+        clearTimeout(timeout);
+        timeout = 0;
+      }
+      previous = t;
       if (t >= duration) return stop();
       onProgress(elapsed / (duration - offset));
       if (from && elapsed < handoff) {
@@ -358,10 +390,8 @@ export function playIntro({ surface, print, year, folder, score, from, effects, 
         ctx.globalAlpha = 1;
       }
       atmosphere(ctx, t, year);
-      if (from) {
-        ctx.drawImage(logo.image, logo.word.x, logo.word.y);
-        carriedHearts(ctx, logo, t);
-      } else reveal(ctx, logo, year, t);
+      if (from) drawLogo(ctx, logo, t);
+      else reveal(ctx, logo, year, t);
       if (ready) {
         while (index < queue.length && queue[index].start <= t) active.add(queue[index++]);
         // Bake each finished piece once, including hundreds of little pen strokes.
@@ -372,6 +402,8 @@ export function playIntro({ surface, print, year, folder, score, from, effects, 
         }
         ctx.drawImage(settled, 0, 0);
         for (const p of active) paintPiece(ctx, atlas, p, (t - p.start) / p.duration);
+        // The flying hearts pass in front of the border and incoming photos.
+        if (!from) flyHearts(ctx, logo, t);
         // Bring the remaining subpixel edges and shadows up in place.
         if (t > duration - 520) {
           ctx.globalAlpha = ease((t - duration + 520) / 460);

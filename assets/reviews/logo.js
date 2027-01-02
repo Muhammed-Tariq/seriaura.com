@@ -2,7 +2,7 @@ import { canvas, clamp, ease, glow, pulse, W, H } from './drawing.js';
 
 // The artwork has seven disconnected pen strokes. The points in each pair
 // of contours run clockwise from the same point at equal arc-length steps.
-export function signature(score, image, pieces) {
+export function signature(score, image, pieces, row) {
   const word = pieces.find(p => p.kind === 'word');
   const hearts = pieces.slice(word.id, word.id + 7);
   const white = canvas(word.w, word.h);
@@ -11,21 +11,17 @@ export function signature(score, image, pieces) {
   ink.globalCompositeOperation = 'source-in';
   ink.fillStyle = '#fff';
   ink.fillRect(0, 0, word.w, word.h);
-  return { ...score.logo, word, image, white, hearts };
+  const firstHeart = Math.min(...hearts.map(p => p.start));
+  return { ...score.logo, word, image, white, hearts, row, firstHeart };
 }
 
-export function saveHearts(logo, atlas) {
-  // Keep just the seven tiny silhouettes for the next page transition.
-  logo.row = canvas(64 * 7, 64);
-  const c = logo.row.getContext('2d');
-  logo.hearts.forEach(({ sx, sy, w, h }, i) => c.drawImage(atlas, sx, sy, w, h, i * 64, 0, w, h));
-}
+const revealEnd = 2020;
 
 // Angled shutters cut the white silhouette itself. Until the final sweep
 // the rest of the lettering contributes no light, even on an OLED screen.
 export function reveal(ctx, logo, year, t) {
   const { word: { x, y, w, h }, white, image } = logo;
-  if (t >= 2020) {
+  if (t >= revealEnd) {
     ctx.drawImage(image, x, y);
     return;
   }
@@ -70,9 +66,7 @@ export function reveal(ctx, logo, year, t) {
     const open = ease((t - 1130) / 495);
     const color = ease((t - 1610) / 410);
     const span = (w + h * Math.abs(slope) + 28) * open;
-    if (color) {
-      ctx.drawImage(image, 0, 0);
-    }
+    if (color) ctx.drawImage(image, 0, 0);
     for (const sign of [-1, 1]) {
       const frontier = (w + span * sign) / 2;
       glow(ctx, frontier, h / 2, 224, '#d5e3ff', pulse(open) * .15);
@@ -122,6 +116,40 @@ function heart(ctx, logo, i, x, y, w, h, alpha) {
   ctx.drawImage(logo.row, i * 64, 0, p.w, p.h, x - w / 2, y - h / 2, w, h);
 }
 
+// The original cues set each year's order. Start the first heart as the
+// lettering finishes changing colour, and leave the row intact on morphs.
+export function flyHearts(ctx, logo, t) {
+  if (t < revealEnd) return;
+  const elapsed = t - revealEnd + logo.firstHeart;
+  logo.hearts.forEach((p, i) => {
+    const age = elapsed - p.start;
+    if (age <= 0) return;
+    const x = p.x + p.w / 2, y = p.y + p.h / 2;
+    if (age >= p.duration + 170) {
+      heart(ctx, logo, i, x, y, p.w, p.h, 1);
+      return;
+    }
+
+    // Fan in from beyond the top edge. Brake smoothly on approach, then
+    // compress on contact and spring back to the exact printed silhouette.
+    const u = clamp(age / p.duration);
+    const travel = u * (.8 + u * (1.4 - 1.2 * u));
+    const fan = (i - 3) / 3;
+    const air = pulse(u) ** 2;
+    const land = pulse((age - p.duration + 150) / 320) ** 2;
+    const dx = fan * (110 * (1 - ease(u)) - 10 * air);
+    const cy = mix(-p.h * .8, y, travel) + p.h * .1 * land;
+    const scale = .78 + .22 * travel;
+    ctx.save();
+    ctx.translate(x + dx, cy);
+    ctx.rotate(-fan * (.3 * (1 - travel) + .12 * air));
+    glow(ctx, 0, 0, p.w, '#ffae51', .28 * air + .14 * land);
+    heart(ctx, logo, i, 0, 0, p.w * scale * (1 + .07 * land),
+      p.h * scale * (1 + .07 * air - .075 * land), 1);
+    ctx.restore();
+  });
+}
+
 export function morph(ctx, from, next, t, year, atmosphere) {
   const a = from.logo || next;
   const sign = Math.sign(year - from.year);
@@ -166,9 +194,11 @@ export function morph(ctx, from, next, t, year, atmosphere) {
   ctx.restore();
 }
 
-export function carriedHearts(ctx, logo, t) {
+export function drawLogo(ctx, logo, t) {
+  ctx.drawImage(logo.image, logo.word.x, logo.word.y);
   logo.hearts.forEach((p, i) => {
-    const beat = 1 + .12 * pulse((t - p.start) / 340);
+    // The small ripple begins only once the whole mark is in colour.
+    const beat = 1 + .12 * pulse((t - p.start - 340) / 340);
     heart(ctx, logo, i, p.x + p.w / 2, p.y + p.h / 2, p.w * beat, p.h * beat, 1);
   });
 }

@@ -1,4 +1,4 @@
-import { canvas, clamp, ease, glow } from './drawing.js';
+import { canvas, clamp, ease, glow, drawWindow } from './drawing.js';
 
 // Derive the halo from this year's actual letter contours once. A broad band
 // of light travels over the rim without shifting or blurring the type itself.
@@ -43,53 +43,9 @@ export function wordLight(image, pieces, colors) {
     b.fillStyle = sweep;
     b.fillRect(0, 0, band.width, band.height);
     ctx.globalAlpha = ease((t - 1530) / 680) * (.42 + .05 * Math.sin(phase * 3.1));
-    ctx.drawImage(band, x - pad, y - pad, 2 * band.width, 2 * band.height);
+    drawWindow(ctx, band, 0, 0, band.width, band.height, x - pad, y - pad, 2 * band.width, 2 * band.height);
     ctx.globalAlpha = 1;
   };
-}
-
-const ice = ['#40a5ff00', '#62caffde', '#efffff', '#52baff'];
-const amber = ['#ff840000', '#ffb22ade', '#fff6ba', '#ffa52b'];
-const mint = ['#28faba00', '#5dffbbde', '#effff6', '#30fbb4'];
-const figures = [
-  // Print bounds, mask origin, entrance, time per pass, direction and ink.
-  [1040, 38, 205, 76, 80, 16, 4260, 3140, 1, ice],
-  [1000, 153, 269, 77, 0, 246, 4660, 3660, -1, amber],
-  [1040, 268, 212, 77, 80, 476, 5020, 3370, 1, ice],
-  [1498, 363, 143, 42, 0, 640, 5590, 3020, -1, amber],
-  [1373, 741, 56, 42, 286, 640, 8040, 2380, 1, mint],
-  [1776, 392, 44, 21, 420, 640, 6770, 2430, 1, ice],
-  [1754, 479, 65, 22, 516, 640, 6976, 2810, -1, ice],
-  [1815, 485, 47, 20, 656, 640, 7022, 2610, 1, ice],
-];
-
-export function figureLight(ctx, band, lights, t, inView) {
-  const c = band.getContext('2d');
-  for (const [x,y,w,h,sx,sy,start,travel,direction,colors] of figures) {
-    if (t <= start || !inView(x, y, w, h)) continue;
-    const [edge, middle, core, halo] = colors;
-    const center = .5 - direction * .47 * Math.cos(Math.PI * (t - start) / travel);
-    const width = 2 * w, height = 2 * h;
-    const u = center * width;
-    const intensity = ease((t - start) / 460);
-    const size = Math.min(1, w / 184, h / 67);
-    c.globalCompositeOperation = 'copy';
-    c.drawImage(lights, sx, sy, width, height, 0, 0, width, height);
-    c.globalCompositeOperation = 'source-in';
-    const wash = c.createLinearGradient(u - 122 * size, 0, u + 148 * size, 46 * size);
-    wash.addColorStop(0, edge);
-    wash.addColorStop(.32, middle);
-    wash.addColorStop(.5, core);
-    wash.addColorStop(.68, middle);
-    wash.addColorStop(1, edge);
-    c.fillStyle = wash;
-    c.fillRect(0, 0, width, height);
-    // Small figures sit next to fine type. Only light their printed contours.
-    if (w > 100) glow(ctx, x + u / 2, y + h / 2, 51 * size, halo, intensity * .26, 'source-over');
-    ctx.globalAlpha = intensity * .79;
-    ctx.drawImage(band, 0, 0, width, height, x, y, w, h);
-    ctx.globalAlpha = 1;
-  }
 }
 
 // Zephyrus Flow. The 70 narrow slots are parallel to the lid edge, not the
@@ -149,15 +105,44 @@ const planes = [
   [1, 13, 6.6, .024],
 ];
 
-export function floatCards(ctx, sheet, cards, t, inView) {
+// The introductory atlas is at print resolution. Load the original clippings
+// by neighbourhood only while they are visible under magnification.
+export function cardSheets(folder) {
+  const sheets = new Map();
+  let frame = 0;
+  function get(id) {
+    let item = sheets.get(id);
+    if (!item) {
+      const image = new Image();
+      image.decoding = 'async';
+      image.fetchPriority = 'low';
+      image.src = folder + 'cards/' + id + '.webp';
+      item = { image };
+      sheets.set(id, item);
+      image.decode().then(() => { item.ready = true; }).catch(() => {});
+    }
+    item.frame = frame;
+    return item.ready ? item.image : null;
+  }
+  function begin() {
+    frame++;
+    for (const [id, item] of sheets) {
+      if (item.frame < frame - 20) sheets.delete(id);
+    }
+    return get;
+  }
+  return { begin, clear: () => sheets.clear() };
+}
+
+export function floatCards(ctx, sheet, cards, t, inView, detail) {
   if (t <= 5610) return;
   const age = t - 5610;
   ctx.save();
   ctx.scale(.25, .25);
   ctx.translate(2240, 1072);
-  ctx.drawImage(sheet, 0, 0, 960, 888, 0, 0, 960, 888);
+  drawWindow(ctx, sheet, 0, 0, 960, 888, 0, 0, 960, 888);
   for (let i = 0; i < cards.length; i++) {
-    const [x, y, w, h, u, v, depth] = cards[i];
+    const [x, y, w, h, u, v, depth, index, left, top] = cards[i];
     // Allow an extra 20 print pixels on each side for lift and rotation.
     if (!inView(x / 4 - 5, y / 4 - 5, w / 4 + 10, h / 4 + 10)) continue;
     const [rate, rise, drift, tilt] = planes[depth];
@@ -168,9 +153,19 @@ export function floatCards(ctx, sheet, cards, t, inView) {
     ctx.save();
     ctx.translate(x - 2240 + w / 2 + dx, y - 1072 + h / 2 + dy);
     ctx.rotate(tilt * Math.sin(p + .39) * lift);
-    ctx.drawImage(sheet, u, v, w, h, -w / 2, -h / 2, w, h);
+    const paper = detail && detail(index);
+    if (paper) drawWindow(ctx, paper, left, top, w * 4, h * 4, -w / 2, -h / 2, w, h);
+    else drawWindow(ctx, sheet, u, v, w, h, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
-  ctx.drawImage(sheet, 0, 888, 960, 888, 0, 0, 960, 888);
+  // Keep the small pieces of the arrow which cross the paper in front.
+  if (inView(588, 369, 119, 113)) {
+    drawWindow(ctx, sheet, 112, 888 + 404, 476, 450, 112, 404, 476, 450);
+  }
+  if (inView(585, 366, 109, 73)) {
+    const heading = detail && detail('heading');
+    if (heading) drawWindow(ctx, heading, 0, 0, heading.naturalWidth, heading.naturalHeight, 100, 392, 436, 292);
+    else drawWindow(ctx, sheet, 0, 888, 436, 292, 100, 392, 436, 292);
+  }
   ctx.restore();
 }

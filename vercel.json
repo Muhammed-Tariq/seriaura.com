@@ -10,6 +10,16 @@
     "api/writings.mjs": { "includeFiles": "{assets/icons/growth-*.svg,writings/posts.json}" }
   },
   "routes": [
+    {
+      "src": "^/2026(?:/index\\.html|/)?$",
+      "has": [{
+        "type": "header",
+        "key": "user-agent",
+        "value": ".*(?:Discordbot|Twitterbot|Slackbot-LinkExpanding|TelegramBot|WhatsApp/|facebookexternalhit|Facebot|LinkedInBot|SkypeUriPreview|Iframely|Embedly|redditbot|Bluesky Cardyb).*"
+      }],
+      "status": 204,
+      "headers": { "Cache-Control": "private, no-store", "Vary": "User-Agent" }
+    },
     { "src": "^/writings/([a-z0-9-]+)(?:/index\\.html|/)?$", "dest": "/api/writings?slug=$1" }
   ]
 }

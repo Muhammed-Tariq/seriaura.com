@@ -2,6 +2,7 @@ import { capture, load, playIntro } from './motion.js';
 import { illumination } from './effects.js';
 import { pageFor, raster, scoreFor } from './sources.js';
 import { detailView } from './detail.js';
+import { reviewNote } from './info.js';
 
 const root = document.documentElement;
 const download = document.querySelector('.download');
@@ -32,7 +33,9 @@ playback.className = 'playback';
 const lighting = document.createElement('button');
 lighting.className = 'lighting';
 lighting.hidden = true;
-document.querySelector('.actions').prepend(playback, lighting);
+const actions = document.querySelector('.actions');
+actions.prepend(playback, lighting);
+const closeNote = reviewNote(actions);
 shelf.insertAdjacentHTML('beforeend', `
   <div class="hint" id="hint">${svg('zoom')}<span></span></div>
   <div class="map" aria-hidden="true"><div></div></div>
@@ -68,7 +71,7 @@ let logo, score, effects, paused = false;
 let stopIntro, enabled, magnified = false, expanded = false;
 let view, target, rect, home, tween, paintFrame, inertia;
 const fingers = new Map();
-let gesture, lastTap = 0, lastPoint, mapDrag;
+let gesture, lastTap = 0, lastPoint, mapDrag, inspected;
 
 function updateControls() {
   const zoom = magnified ? Math.max(1, target.w / fitWidth(rect)) : 1;
@@ -82,7 +85,8 @@ function updateControls() {
   if (magnified || expanded) {
     if (lighting.parentElement !== zoomControls) zoomControls.prepend(lighting);
   } else if (lighting.parentElement === zoomControls) playback.after(lighting);
-  scale.textContent = Number(zoom.toFixed(1)) + '×';
+  const label = Number(zoom.toFixed(1)) + '×';
+  if (scale.textContent !== label) scale.textContent = label;
   const message = magnified
     ? (touch.matches ? 'Drag to pan · Pinch to zoom' : 'Drag to pan · Double-click to reset')
     : (touch.matches ? 'Tap or pinch to zoom' : 'Click or scroll to zoom');
@@ -92,7 +96,8 @@ function updateControls() {
 function getLighting() {
   if (motion.matches || paused) return;
   score ??= scoreFor(folder);
-  effects ??= illumination({ year, surface, print, folder, score, load });
+  effects ??= illumination({ year, surface, print, folder, score, load,
+    cameraPending: () => Boolean(paintFrame) });
   return effects;
 }
 function syncLighting() {
@@ -127,7 +132,11 @@ function finishIntro() {
   playback.title = 'Replay animation (R)';
   updateControls();
   syncLighting();
-  if (print.naturalWidth) detail.sharpen(fitWidth(bounds()));
+  if (print.naturalWidth) {
+    // Also warm the first zoom for visitors who skip the opening.
+    if (!motion.matches) detail.prepare();
+    detail.sharpen(fitWidth(bounds()));
+  }
 }
 function startIntro(from = null) {
   if (stopIntro || magnified || expanded) return;
@@ -148,6 +157,12 @@ function startIntro(from = null) {
     onLogo: result => { logo = result; },
     onProgress(progress) {
       const next = Math.floor(progress * 100);
+      if (percent < 55 && next >= 55) {
+        // The optional 4K zoom preview should never delay the last cues.
+        const preview = detail;
+        if (effects) effects.ready.then(() => preview.prepare());
+        else preview.prepare();
+      }
       if (next !== percent) playback.style.setProperty('--progress', next + '%');
       percent = next;
     },
@@ -181,7 +196,7 @@ print.addEventListener('error', fallbackPrint);
 // The camera is measured in CSS pixels, relative to the visible surface.
 // Preserve an image coordinate under the cursor or the centre of a pinch.
 function limit() {
-  return Math.max(4 * fitWidth(rect), detail.width * 2.5);
+  return Math.max(4 * fitWidth(rect), detail.maxWidth(target));
 }
 function constrain({x, y, w}) {
   const h = w / ratio;
@@ -220,16 +235,29 @@ function paint(now) {
     if (Math.hypot(inertia.x, inertia.y) < .03) inertia = null;
     else requestPaint();
   }
-  detail.draw(view, Boolean(tween || inertia || fingers.size || mapDrag));
-  effects?.place(view, rect);
+  const moving = Boolean(tween || inertia || fingers.size || mapDrag);
+  detail.draw(view, moving, target);
+  // A new position or a late photo map can change the local zoom limit.
+  const atLimit = target.w >= limit() - 1;
+  if (more.disabled !== atLimit) more.disabled = atLimit;
+  effects?.place(view, rect, now, moving);
   const visible = (pos, w, dim) => [clamp(-pos / w, 0, 1), Math.min(1, dim / w)];
   const [x, w] = visible(view.x, view.w, rect.width);
   const [y, h] = visible(view.y, view.w / ratio, rect.height);
-  marker.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
+  const area = `${x},${y},${w},${h}`;
+  if (area !== markerArea) {
+    markerArea = area;
+    marker.style.cssText = `left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${h * 100}%`;
+  }
 }
-function move(next, duration = 0, exiting = false) {
+let markerArea;
+function move(next, duration = 0, exiting = false, focusPoint) {
   inertia = null;
+  const resizing = next.w !== target.w;
   target = exiting ? next : constrain(next);
+  // Plan the first event immediately. For a burst of trackpad or pointer
+  // moves, draw() will use the latest destination on the very next frame.
+  if (!exiting && (!paintFrame || focusPoint)) detail.aim(target, focusPoint);
   if (duration && !motion.matches) {
     tween = { time: performance.now(), duration, from: { ...view }, exiting };
   } else {
@@ -238,9 +266,10 @@ function move(next, duration = 0, exiting = false) {
     view = { ...target };
   }
   requestPaint();
-  updateControls();
+  if (resizing || close.hidden) updateControls();
 }
 function enterZoom() {
+  closeNote();
   home = bounds();
   const initial = fit(home);
   magnified = true;
@@ -253,8 +282,6 @@ function enterZoom() {
   };
   target = { ...view };
   detail.size(rect.width, rect.height);
-  detail.draw(view, true);
-  effects?.place(view, rect);
 }
 function fadeOverview() {
   if (motion.matches || expanded) return;
@@ -268,6 +295,7 @@ function fadeOverview() {
 function leaveZoom() {
   magnified = false;
   lastTap = 0;
+  inspected = null;
   inertia = tween = null;
   const restoreFocus = document.activeElement === close || document.activeElement === scale ||
     document.activeElement === less;
@@ -294,17 +322,26 @@ function zoomAt(factor, point, destination = point, duration = 220, focus = fals
   const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   const from = point || center;
   const to = focus || !destination ? center : destination;
+  // A tap near a corner cannot always be centred at the first zoom.
+  // Keep that point for subsequent +/- presses until the user pans or
+  // chooses another centre with the wheel, a pinch or the map.
+  const anchor = !point && inspected ? inspected : {
+    u: (from.x - rect.left - target.x) / target.w,
+    v: (from.y - rect.top - target.y) / target.w,
+  };
+  if (point) inspected = focus ? anchor : null;
   move({
-    x: to.x - rect.left - (from.x - rect.left - target.x) * w / target.w,
-    y: to.y - rect.top - (from.y - rect.top - target.y) * w / target.w,
+    x: to.x - rect.left - anchor.u * w,
+    y: to.y - rect.top - anchor.v * w,
     w,
-  }, duration);
+  }, duration, false, factor > 1 ? anchor : null);
 }
 function inspect(point) {
   const width = fitWidth(bounds());
   zoomAt(clamp(3100 / width, 2.35, 4.8), point, null, 360, true);
 }
 function pan(dx, dy, duration) {
+  inspected = null;
   if (magnified) move({ x: target.x + dx, y: target.y + dy, w: target.w }, duration);
 }
 
@@ -312,6 +349,7 @@ more.onclick = () => zoomAt(1.65);
 less.onclick = () => zoomAt(1 / 1.65);
 scale.onclick = () => reset();
 function setExpanded(value) {
+  closeNote();
   if (value === expanded) return;
   const focal = magnified && value ? {
     u: (rect.width / 2 - target.x) / target.w,
@@ -440,8 +478,10 @@ for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) surface
 function navigateMap(e) {
   if (!mapDrag || !magnified) return;
   const r = map.getBoundingClientRect();
-  move({ x: rect.width / 2 - target.w * (e.clientX - r.left) / r.width,
-    y: rect.height / 2 - target.w / ratio * (e.clientY - r.top) / r.height, w: target.w });
+  inspected = { u: clamp((e.clientX - r.left) / r.width, 0, 1),
+    v: clamp((e.clientY - r.top) / r.height, 0, 1) / ratio };
+  move({ x: rect.width / 2 - target.w * inspected.u,
+    y: rect.height / 2 - target.w * inspected.v, w: target.w });
 }
 map.addEventListener('pointerdown', e => {
   map.setPointerCapture(e.pointerId);
@@ -499,6 +539,7 @@ const links = [...shelf.querySelectorAll('nav a')];
 const initialYear = year;
 let navigation = 0;
 async function selectYear(link, push) {
+  closeNote();
   const token = ++navigation;
   const next = Number(link.textContent);
   if (year === next) return;
@@ -518,7 +559,7 @@ async function selectYear(link, push) {
     const from = motion.matches ? null : capture(surface, logo, year);
     stopIntro?.(true);
     stopIntro = null;
-    effects?.pause();
+    effects?.destroy();
     score = effects = logo = null;
     detail.destroy();
     enabled = false;
@@ -529,7 +570,11 @@ async function selectYear(link, push) {
     else delete root.dataset.tiles;
     document.title = page.title;
     document.querySelector('link[rel="canonical"]').href = page.querySelector('link[rel="canonical"]').href;
-    document.querySelector('meta[name="description"]').content = image.alt;
+    // 2026 opts out of previews. Use the same metadata as a direct
+    // visit in both directions, including browser history navigation.
+    const previewTags = 'meta[name="description"], meta[name="robots"]';
+    document.head.querySelectorAll(previewTags).forEach(tag => tag.remove());
+    document.head.append(...page.head.querySelectorAll(previewTags));
     document.querySelector('h1').replaceChildren(heading);
     for (const a of links) {
       if (a === link) a.setAttribute('aria-current', 'page');

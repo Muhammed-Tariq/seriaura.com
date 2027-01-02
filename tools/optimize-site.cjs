@@ -2,7 +2,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { transformSync } = require('esbuild');
+const { buildSync, transformSync } = require('esbuild');
+const { load } = require('cheerio');
+const { reviewYears, lensMasks } = require('./review-tiles.cjs');
 const sharp = require('sharp');
 
 // Only generate a second file when it actually saves bytes. Leave the original
@@ -58,11 +60,36 @@ async function thumbnails(output) {
 // Keep each classic script's scope and original directory. Only coalesce
 // consecutive styles or deferred scripts with simple local URLs. In particular
 // inline scripts, modules, data attributes, and third-party libraries stay put.
-function optimize(output) {
+async function optimize(output) {
   const read = (name) => fs.readFileSync(path.join(output, name), 'utf8');
   const files = fs.readdirSync(output, { recursive: true });
   const bundles = new Map();
   const articleSources = new Map();
+  // Include only the fields replaced during a year switch. This keeps the
+  // authored pages authoritative and removes a round trip before the next
+  // image can start loading. Never copy analytics or page scripts here.
+  const pages = {};
+  for (const year of reviewYears) {
+    const $ = load(read(year + '/index.html'));
+    $('head').children().not('title,link[rel="canonical"],meta[name="description"],meta[name="robots"]').remove();
+    const nodes = $('h1,.download,#print');
+    if (nodes.length !== 3 || +$('html').attr('data-year') !== year) throw Error('Invalid review page ' + year);
+    $('body').empty().append(nodes);
+    pages[year] = $.html().replace(/>\s+</g, '><');
+  }
+  // All three review pages share this entry point. Resolve its static
+  // imports at build time so a cold visit needs just one module request.
+  const viewer = path.join('assets', 'reviews', 'viewer.js');
+  const entry = path.join(output, viewer);
+  const review = buildSync({
+    entryPoints: [entry], bundle: true, write: false, minify: true,
+    format: 'esm', charset: 'utf8',
+    define: {
+      REVIEW_PAGES: JSON.stringify(pages),
+      LENS_MASKS: JSON.stringify(await lensMasks(output)),
+    },
+  });
+  fs.writeFileSync(entry, review.outputFiles[0].contents);
   function bundle(sources, extension, article) {
     const key = (article ? 'article:' : '') + sources.join('|');
     if (bundles.has(key)) return bundles.get(key);
@@ -83,7 +110,7 @@ function optimize(output) {
   }
   // Inline same-directory CSS imports before joining stylesheets.
   for (const file of files) {
-    if (!/\.(m?js|css)$/.test(file) || /(^|[\\/])vendor[\\/]/.test(file)) continue;
+    if (file === viewer || !/\.(m?js|css)$/.test(file) || /(^|[\\/])vendor[\\/]/.test(file)) continue;
     let source = read(file);
     const loader = file.endsWith('.css') ? 'css' : 'js';
     if (loader === 'css')
@@ -147,6 +174,6 @@ async function optimizeSite(output) {
     photos(output, 'photos', 'script.js', 480),
     photos(output, 'vibes', 'vibes/vibes.js', 800),
   ]);
-  optimize(output);
+  await optimize(output);
 }
 module.exports = { optimizeSite };

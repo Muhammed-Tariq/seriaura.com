@@ -1,9 +1,13 @@
 import { W, H, canvas, ease, glow } from './drawing.js';
-import { wordLight, figureLight, slash, floatCards } from './accents.js';
+import { wordLight, slash, floatCards, cardSheets } from './accents.js';
 import { oxford, mockfish } from './insets.js';
 import { albumFlow } from './albums.js';
 import { flexOutlines } from './contours.js';
 import { ribbons } from './ribbons.js';
+import { spiral } from './spiral.js';
+import { impact } from './impact.js';
+import { textRibbon } from './inlays.js';
+import { illuminationSheet } from './sheen.js';
 
 // Pixel-registered windows into the artwork at 7680 × 4320. The quiet
 // plate has 8 px between patches to prevent colour bleeding at deep zoom.
@@ -28,15 +32,16 @@ function unmarked(print, quiet, card, marked) {
     ctx.drawImage(quiet, u, v, w, h, x / 4, y / 4, w / 4, h / 4);
   }
   // Land the card on the real first frame, even before its document loads.
-  ctx.drawImage(card, 0, 263, 430, 263, 3650/4, 1222/4, 430/4, 263/4);
+  if (card) ctx.drawImage(card, 0, 263, 430, 263, 3650/4, 1222/4, 430/4, 263/4);
   return paper;
 }
 
-function blink(ctx, marked, quiet, t, opening) {
+function blink(ctx, marked, quiet, t, opening, inView) {
   // The label starts earlier. Both stars join it on the same one-second beat.
   const beat = (t - 150) % 2000;
   const pulse = ease(beat / 94) * (1 - ease((beat - 1000) / 94));
   for (const [x, y, w, h, u, v, cue, cross] of marks) {
+    if (!inView(x/4, y/4, w/4, h/4)) continue;
     const phase = Math.max(0, t - cue) % 1980;
     const on = cross ? ease(phase / 146) * (1 - ease((phase - 950) / 146))
       : t >= cue ? pulse : 0;
@@ -59,9 +64,9 @@ const routes = [
   // Layer, first light, travel time, interval, tail length.
   [5, 4480, 960, 2490, 41],
   [16, 4570, 1050, 2490, 43],
-  [384, 5280, 770, 2630, 36],
-  [356, 5380, 1070, 2630, 57],
-  [440, 6420, 4650, 3410, 138],
+  // One measured path runs from FINISH, across the dashes and through
+  // the fork to the Gap Year arrowhead. Allow the tail to clear first.
+  [440, 6420, 5460, 5980, 138],
   [536, 7120, 6260, 3920, 168],
   ['oxford', 7180, 540, 3920, 17],
   [133, 7270, 630, 2760, 22],
@@ -74,7 +79,7 @@ const routes = [
 // The travelling light is wider than the ribbon before masking. Thus even
 // where the centre curve is approximate, the lit pixels can only be actual
 // dashes from the print. Work on a small region around the moving tip.
-function illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power) {
+function illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power, crossings, stencil) {
   // The trail can never be wider than its own arc length. Measure the
   // active span to keep the mask passes small on phones and in WebKit.
   let left = x, top = y, right = x, bottom = y;
@@ -121,8 +126,23 @@ function illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power) {
   c.globalAlpha = 1;
   glow(c, x, y, 11, '#ffffff', .82, 'source-over');
   glow(c, x, y, 6, '#ffffff', 1, 'source-over');
+  // Near a junction the halo also reaches the neighbouring line. The top
+  // margin of the ink atlas holds isolated patches from each source layer.
+  // Replace only the part of the mask which overlaps this moving light.
+  let mask;
+  if (crossings) for (const [u, v, width, height, sx, sy] of crossings) {
+    if (u >= left + w || v >= top + h || u + width <= left || v + height <= top) continue;
+    if (!mask) {
+      mask = stencil.getContext('2d');
+      mask.clearRect(0, 0, w * 2, h * 2);
+      mask.drawImage(ink, left * 2, top * 2, w * 2, h * 2, 0, 0, w * 2, h * 2);
+    }
+    const dx = (u - left) * 2, dy = (v - top) * 2;
+    mask.clearRect(dx, dy, width * 2, height * 2);
+    mask.drawImage(ink, sx, sy, width * 2, height * 2, dx, dy, width * 2, height * 2);
+  }
   c.globalCompositeOperation = 'source-in';
-  c.drawImage(ink, left * 2, top * 2, w * 2, h * 2, left, top, w, h);
+  c.drawImage(mask ? stencil : ink, mask ? 0 : left * 2, mask ? 0 : top * 2, w * 2, h * 2, left, top, w, h);
   c.restore();
   ctx.globalAlpha = power * .96;
   ctx.drawImage(chip, 0, 0, w * 2, h * 2, left, top, w, h);
@@ -131,7 +151,7 @@ function illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power) {
 
 // Long routes can carry more than one charge. Let each one reach the
 // arrowhead before it cools, even if the next has already left the start.
-function charge(ctx, chip, ink, inView, points, t, start, duration, period, tail) {
+function charge(ctx, chip, ink, inView, points, t, start, duration, period, tail, crossings, stencil) {
   const elapsed = t - start;
   if (elapsed < 0) return;
   const end = points.length / 2 - 1;
@@ -145,55 +165,117 @@ function charge(ctx, chip, ink, inView, points, t, start, duration, period, tail
     const y = (points[k + 1] * (1 - f) + points[k + 3] * f) / 4;
     if (!inView(x - reach, y - reach, reach * 2, reach * 2)) continue;
     const power = ease(age / 115) * (1 - ease((age - duration) / decay));
-    illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power);
+    illuminateInk(ctx, chip, ink, inView, points, i, x, y, tail, power, crossings, stencil);
   }
 }
 
-// Fan each wave out through the actual Photoshop beams above the torn
-// race bib. The GPS traces remain readable between the shafts of light.
-function rays(ctx, fan, lights, t) {
-  if (t < 5070) return;
-  const energy = ease((t - 5070) / 1100);
-  const x = 1616, y = 277;
-  const c = fan.getContext('2d');
-  c.clearRect(0, 0, 600, 320);
-  c.drawImage(lights, 560, 0, 1200, 640, 0, 0, 600, 320);
-  c.globalCompositeOperation = 'source-in';
-  const wash = c.createRadialGradient(x - 1280, y - 30, 0, x - 1280, y - 30, 370);
-  for (let i = 0; i <= 32; i++) {
-    const light = .5 + .5 * Math.cos(i * .34 - (t - 5070) * .0022);
-    wash.addColorStop(i / 32, 'rgba(255,220,162,' + (.055 + .32 * light * light) + ')');
+// Include sparks and the last falling fragments as well as the logo.
+const impactBounds = [178, 712, 104, 116];
+
+// Hold the overlay completely still while reading a photo or document.
+// Index whole paths, including portions that will light up later, so a
+// travelling pulse always wakes up before it reaches the viewport.
+function motionMap(data, current) {
+  const cell = 16, cols = W / cell, rows = Math.ceil(H / cell);
+  const field = new Uint8Array(cols * rows);
+  const index = value => Math.max(0, Math.floor(value / cell));
+  function mark(x, y, w, h) {
+    const left = index(x), right = Math.min(cols, index(x+w)+1);
+    for (let j = index(y); j <= index(y+h) && j < rows; j++)
+      field.fill(1, j * cols + left, j * cols + right);
   }
-  c.fillStyle = wash;
-  c.fillRect(0, 0, 600, 320);
-  c.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = energy;
-  ctx.drawImage(fan, 1280, 30);
-  ctx.globalAlpha = 1;
-  glow(ctx, x, y, 54, '#ffcc82', energy * (.09 + .16 * (.5 + .5 * Math.cos((t - 5070) * .0022))), 'source-over');
+  function trace(points, stride, margin, closed = false) {
+    // Use the convex hull of each segment's anchors and control handles.
+    // Quarter scale matches the stage, and signed X denotes a pen lift.
+    for (let i = 0; i < points.length; i += stride) {
+      const next = (i + stride) % points.length;
+      if (!next && !closed) break;
+      let x = Math.abs(points[i]), y = points[i+1], r = x, b = y;
+      for (const k of stride === 6 ? [i+4, next+2, next] : [next]) {
+        x = Math.min(x, Math.abs(points[k]));
+        r = Math.max(r, Math.abs(points[k]));
+        y = Math.min(y, points[k+1]);
+        b = Math.max(b, points[k+1]);
+      }
+      mark(x/4-margin,y/4-margin,(r-x)/4+2*margin,(b-y)/4+2*margin);
+    }
+  }
+  mark(240,350,1440,422);
+  if (current) {
+    for (const [x,y,w,h] of marks) mark(x/4,y/4,w/4,h/4);
+    for (const {coords,stroke} of data.outlines) trace(coords,stroke ? 6 : 2,9,true);
+    for (const points of Object.values(data.paths)) trace(points,2,13);
+    mark(180,0,153,202);
+    mark(1250,28,185,246);
+    mark(930,169,72,47);
+    mark(560,268,240,222);
+    mark(...impactBounds);
+  }
+  function visible({x,y,w,width,height}) {
+    const k = W / w;
+    const left = index(-x*k), right = Math.min(cols,index((width-x)*k)+1);
+    const bottom = Math.min(rows-1,index((height-y)*k));
+    for (let j = index(-y*k); j <= bottom; j++) {
+      for (let i = j * cols + left; i < j * cols + right; i++) if (field[i]) return true;
+    }
+    return false;
+  }
+  return { mark, visible };
 }
 
-export function illumination({ year, surface, print, folder, score, load }) {
+export function illumination({ year, surface, print, folder, score, load, cameraPending = () => false }) {
   const current = year === 2026;
-  const fan = current && canvas(600, 320);
-  const band = current && canvas(538, 154);
   const chip = current && canvas(400, 400);
+  const stencil = current && canvas(400, 400);
+  const papers = current && cardSheets(folder);
   const clock = current && oxford(surface, folder);
   const chess = current && mockfish(surface, folder);
   let layers, overlay, frame, last, elapsed, camera;
-  const assets = current ? ['quiet', 'lights', 'ink', 'objectives', 'window', 'albums', 'emblem', 'outlines', 'ribbons'] : [];
+  const downloads = new AbortController();
+  // Leave the connection free for the first frame. The album covers, paper
+  // cut-outs and asteroid are only needed at 4.26, 5.61 and 8.38 seconds.
+  // Each batch can be transferred while the previous one animates.
+  // Each effect has an exact still underneath. A missing texture should
+  // leave just that still visible and let the rest of the sequence play.
+  function texture(name) {
+    return load(folder + name + '.webp', name !== 'window', downloads.signal).catch(error => {
+      if (downloads.signal.aborted) throw error;
+      return null;
+    });
+  }
+  const batch = (...names) => Promise.all(names.map(texture));
+  let through = current ? 4259 : Infinity;
   const word = load(folder + 'wordmark.webp');
-  const ready = Promise.all([score, word,
-    ...assets.map(name => load(folder + name + '.webp', name !== 'window'))])
-    .then(([data, word, quiet, lights, ink, objectives, card, albums, emblem, outlines, cloth]) => {
-      const radiance = wordLight(word, data.pieces, data.logo.colors);
-      const flow = current && albumFlow(albums, emblem);
-      const marked = current && canvas(quiet.width / 4, quiet.height / 4);
-      layers = { quiet, marked, lights, ink, objectives, card, flow, outlines, flags: current && ribbons(cloth),
-        paths: data.paths, cards: data.cards, lines: data.outlines, radiance, duration: data.duration };
-      elapsed = data.duration;
-      return true;
-    }).catch(() => false);
+  const first = Promise.all([score, word, print.decode(),
+    current && texture('quiet'), current && texture('window')]).then(([data, image, , quiet, card]) => {
+    const radiance = wordLight(image, data.pieces, data.logo.colors);
+    const marked = quiet && canvas(quiet.width / 4, quiet.height / 4);
+    layers = { quiet, marked, card, radiance, motion: motionMap(data, current), duration: data.duration,
+      paths: data.paths, crossings: data.crossings, cards: data.cards, lines: data.outlines };
+    elapsed = data.duration;
+    return data;
+  });
+  const ready = first.then(async data => {
+    if (!current) return true;
+    const { mark } = layers.motion;
+    const [lights, ink, albums, emblem, cloth, accents] =
+      await batch('lights', 'ink', 'albums', 'emblem', 'ribbons', 'inlays');
+    layers.ink = ink;
+    if (albums && emblem) layers.flow = albumFlow(albums, emblem);
+    if (cloth) layers.flags = ribbons(cloth, () => texture('ribbons-hd'), mark);
+    if (lights && accents) layers.shine = illuminationSheet(lights, accents, folder, mark);
+    if (accents) layers.text = textRibbon(accents, data.ribbon);
+    through = 5389;
+    const [outlines, objectives, orbit] = await batch('outlines', 'objectives', 'orbit');
+    layers.outlines = outlines;
+    layers.objectives = objectives;
+    if (orbit) layers.wind = spiral(orbit, data.spiral);
+    through = 8383;
+    const [badge, rock] = await batch('impact', 'meteor');
+    if (badge && rock) layers.explode = impact(badge, rock, data.impact);
+    through = Infinity;
+    return true;
+  }).catch(() => false);
 
   // Reject offscreen groups before drawing their intermediate canvases.
   function inView(x, y, w, h) {
@@ -209,28 +291,35 @@ export function illumination({ year, surface, print, folder, score, load }) {
       if (showGlow) layers.radiance(ctx, t);
       return;
     }
-    const { paths, quiet, lights, ink, objectives, cards } = layers;
-    if (inView(180, 0, 153, 202)) layers.flow(ctx, t);
-    layers.flags(ctx, t, inView);
-    if (t >= 5330) clock.show(camera);
+    const { paths, quiet, ink, objectives, cards } = layers;
+    if (inView(180, 0, 153, 202)) layers.flow?.(ctx, t, camera?.moving);
+    layers.flags?.(ctx, t, inView, camera?.moving);
+    if (layers.card && t >= 5330) clock.show(camera);
     if (t >= 7210) chess.show(camera);
     ctx.save();
-    blink(ctx, layers.marked, quiet, t, opening);
-    figureLight(ctx, band, lights, t, inView);
-    if (inView(1280, 30, 600, 320)) rays(ctx, fan, lights, t);
+    if (quiet) blink(ctx, layers.marked, quiet, t, opening, inView);
+    if (inView(1250, 28, 185, 246)) layers.text?.(ctx, t);
+    layers.shine?.(ctx, t, inView, camera ? ctx.getTransform().a : 0, camera?.moving);
     if (inView(930, 169, 72, 47)) slash(ctx, t);
-    if (inView(560, 268, 240, 222)) floatCards(ctx, objectives, cards, t, inView);
-    if (t >= 5390) flexOutlines(ctx, layers.outlines, layers.lines, t, inView);
-    for (const [id, ...timing] of routes) {
-      charge(ctx, chip, ink, inView, paths[id], t, ...timing);
+    const detail = camera && ctx.getTransform().a > 4.5 && !navigator.connection?.saveData && papers.begin();
+    if (objectives && inView(560, 268, 240, 222)) floatCards(ctx, objectives, cards, t, inView, detail);
+    if (inView(620, 265, 99, 116)) layers.wind?.(ctx, t);
+    if (inView(...impactBounds)) layers.explode?.(ctx, t);
+    if (layers.outlines && t >= 5390) flexOutlines(ctx, layers.outlines, layers.lines, t, inView);
+    if (ink) for (const [id, ...timing] of routes) {
+      charge(ctx, chip, ink, inView, paths[id], t, ...timing, layers.crossings[id], stencil);
     }
     // The light reaches the papers and their background in one pass.
     if (showGlow) layers.radiance(ctx, t);
     ctx.restore();
   }
 
-  function paint() {
+  function paint(now) {
     if (!overlay) return;
+    if (now > last) {
+      elapsed += now - last;
+      last = now;
+    }
     const c = overlay.getContext('2d');
     c.resetTransform();
     c.clearRect(0, 0, overlay.width, overlay.height);
@@ -243,12 +332,30 @@ export function illumination({ year, surface, print, folder, score, load }) {
     draw(c, elapsed);
   }
 
-  function place(view, rect) {
-    camera = view && { ...view, width: rect.width, height: rect.height };
+  function place(view, rect, now, moving = false) {
+    // New photo tiles repaint the print independently. They do not move
+    // the camera or require another frame of every animation and inset.
+    if (overlay && view && camera && view !== camera &&
+        camera.x === view.x && camera.y === view.y && camera.w === view.w &&
+        camera.width === rect.width && camera.height === rect.height && camera.moving === moving) return;
+    camera = view && { ...view, width: rect.width, height: rect.height, moving, changed: now };
+    if (!camera && papers) papers.clear();
     if (clock) clock.place(camera);
     if (chess) chess.place(camera);
     if (!overlay) return;
-    const density = camera && Math.min(devicePixelRatio, 4096 / Math.max(rect.width, rect.height));
+    if (camera && !layers.motion.visible(camera)) {
+      if (!overlay.hidden) {
+        overlay.hidden = true;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (papers) papers.clear();
+      }
+      return;
+    }
+    if (overlay.hidden) overlay.hidden = false;
+    // The moving overlay has a separate budget. Keep photos at the full
+    // device density even while panning on a high-density phone.
+    const density = camera && Math.min(devicePixelRatio, 2, 4096 / Math.max(rect.width, rect.height));
     const fitted = !camera && Math.min(surface.clientWidth, surface.clientHeight * W / H);
     const w = camera ? Math.round(camera.width * density)
       : 16 * Math.round(Math.min(3840, Math.max(960, fitted * devicePixelRatio)) / 16);
@@ -257,15 +364,18 @@ export function illumination({ year, surface, print, folder, score, load }) {
       overlay.width = w;
       overlay.height = h;
     }
-    paint();
+    paint(now);
+    if (!frame) frame = requestAnimationFrame(run);
   }
 
   function run(now) {
     frame = requestAnimationFrame(run);
-    if (document.hidden || now - last < 1000 / 30 - 1) return;
-    elapsed += now - last;
-    last = now;
-    paint();
+    // The viewer already draws a synchronised frame when it moves.
+    if (document.hidden || cameraPending() || now - last < 1000 / 30 - 1) return;
+    // A held finger can be completely still. Bring the moving art up to
+    // full detail without waiting for the user to lift it.
+    if (camera?.moving && now - camera.changed > 110) camera.moving = false;
+    paint(now);
   }
 
   function play() {
@@ -274,12 +384,15 @@ export function illumination({ year, surface, print, folder, score, load }) {
     overlay.className = 'ambient';
     overlay.setAttribute('aria-hidden', 'true');
     surface.append(overlay);
-    place(camera, camera);
+    if (clock && layers.card) clock.show(camera);
+    if (chess) chess.show(camera);
     last = performance.now();
-    frame = requestAnimationFrame(run);
+    place(camera, camera);
   }
   function pause() {
     cancelAnimationFrame(frame);
+    frame = 0;
+    if (papers) papers.clear();
     if (clock) clock.hide();
     if (chess) chess.hide();
     overlay?.remove();
@@ -290,5 +403,9 @@ export function illumination({ year, surface, print, folder, score, load }) {
     elapsed = layers.duration;
     return layers.quiet ? unmarked(print, layers.quiet, layers.card, layers.marked) : print;
   }
-  return { ready, word, draw, place, play, pause, paper };
+  function destroy() {
+    downloads.abort();
+    pause();
+  }
+  return { first, ready, word, draw, place, play, pause, destroy, paper, get through() { return through; } };
 }
