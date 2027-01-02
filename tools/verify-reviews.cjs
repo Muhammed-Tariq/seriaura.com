@@ -23,6 +23,15 @@ async function checkLens(year, folder, width, height) {
     assert.equal(meta.width, (right - left) * 2);
     assert.equal(meta.height, (bottom - top) * 2);
     assert(!meta.exif && !meta.icc && !meta.xmp && !meta.iptc);
+    if (year === 2026) {
+      // Sample both tiles across the desk photo and the area above its tilted edge.
+      for (const [px,py,expected] of [[5503,3352,0], [5567,3402,0], [5650,3350,255]]) {
+        if (px < left || px >= right || py < top || py >= bottom) continue;
+        const sample = await tile.clone().extract({left:(px-left)*2, top:(py-top)*2,
+          width:1, height:1}).extractChannel(3).raw().toBuffer();
+        assert.equal(sample[0], expected, 'Keep the desk photo at print resolution');
+      }
+    }
     for (const [l,t,r,b] of protectedAreas[year]) {
       if (l >= right || r <= left || t >= bottom || b <= top) continue;
       const alpha = await tile.clone().extract({
@@ -124,6 +133,7 @@ async function checkPhotos(year, folder) {
   assert(names.size > 0 && fs.readdirSync(path.join(folder, 'photos')).length === names.size);
   if (year === 2026) {
     assert(train, 'Full-size Class 390 detail is present over the cab');
+    assert(!map.some(([key]) => key.startsWith('iod7-')), 'No higher-resolution desk photo');
     // Each source is split into zoom levels and tiles. Require final detail,
     // not just its small intermediate preview.
     for (const id of [4342, 4343, 347, 551, 554, 555]) {

@@ -106,12 +106,21 @@ const protectedAreas = {
 function image(data, year, x, y, w, h) {
   const rects = protectedAreas[year].filter(([x0, y0, x1, y1]) =>
     x < x1 + 6 && x+w > x0 - 6 && y < y1 + 6 && y+h > y0 - 6);
+  // The 2026 desk photo stays at print resolution. Match its 7.5° tilt
+  // so the neighbouring photos can still sharpen right up to its edges.
+  const desk = year === 2026 && x < 5670 && x+w > 5464 && y < 3471 && y+h > 3333;
   const raw = {width:w*2, height:h*2, channels:3};
-  if (!rects.length) return sharp(data, {raw});
+  if (!rects.length && !desk) return sharp(data, {raw});
   const rgba = Buffer.alloc(16*w*h);
   for (let v = 0; v < h*2; v++) for (let u = 0; u < w*2; u++) {
     const X = x + (u+.5)/2, Y = y + (v+.5)/2;
     let fade = 1;
+    if (desk) {
+      const dx = X - 5566.97, dy = Y - 3402.11;
+      const distance = max(abs(dx*.991445 + dy*.130526) - 90.30,
+                           abs(dy*.991445 - dx*.130526) - 50.88);
+      fade = clamp((distance-1)/5, 0, 1);
+    }
     for (const [l,t,r,b] of rects) {
       const distance = max(l-X, X-r, t-Y, Y-b);
       fade = min(fade, clamp((distance-1)/5, 0, 1));
